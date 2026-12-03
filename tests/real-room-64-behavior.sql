@@ -35,7 +35,11 @@ begin
  perform set_config('request.jwt.claim.sub','f0000000-0000-4000-8000-000000000003',true);
  insert into public.resident_round_attendance(session_id,user_id,role_at_check_in,checked_in_at) values(v_s,auth.uid(),'resident',clock_timestamp());
  begin perform public.hold_resident_seat(v_s,'B8');raise exception 'collision allowed';exception when others then if sqlerrm not like '%Seat is not available%' then raise;end if;end;
- perform public.hold_resident_seat(v_s,'H2');perform public.confirm_resident_seat(v_s,'H2');
+ foreach v_code in array array['H2','S15'] loop
+  begin perform public.hold_resident_seat(v_s,v_code);raise exception 'resident held reserved seat';exception when others then if sqlerrm <> 'Reserved staff seat' then raise;end if;end;
+  begin perform public.confirm_resident_seat(v_s,v_code);raise exception 'resident confirmed reserved seat';exception when others then if sqlerrm <> 'Reserved staff seat' then raise;end if;end;
+ end loop;
+ perform public.hold_resident_seat(v_s,'B1');perform public.confirm_resident_seat(v_s,'B1');
  raise notice 'PASS Resident/Staff contention rejected, other zones still available';
  perform set_config('request.jwt.claim.sub','f0000000-0000-4000-8000-000000000002',true);
  perform public.release_resident_seat(v_s);

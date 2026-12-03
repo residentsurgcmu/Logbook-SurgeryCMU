@@ -27,7 +27,7 @@ export function Modal({ title, onClose, error, children }) {
 // A seat is a real button (44 px); its state is a symbol and a label as well as a colour. Which seats are enabled depends on the role.
 export function SeatButton({ seat, map, onSeat, showName = true }) {
   const cell = seatCell(seat, map);
-  const enabled = (canManageSeats(map) && (map.me.role === "admin" || map.manage_seats)) || (canPickSeat(map) && (cell.state === "free" || cell.state === "myhold"));
+  const enabled = (canManageSeats(map) && (map.me.role === "admin" || map.manage_seats)) || (canPickSeat(map, seat) && (cell.state === "free" || cell.state === "myhold"));
   return <button type="button" className={`seatmap-seat seatmap-seat-${cell.state}`} style={{ gridColumn: seat.col_no, gridRow: seat.row_no }}
     data-seat={seat.seat_code} disabled={!enabled} aria-label={seatAriaLabel(seat, cell)} onClick={() => onSeat(seat)}>
     <strong><span aria-hidden="true">{cell.symbol}</span> {seat.seat_code}</strong>

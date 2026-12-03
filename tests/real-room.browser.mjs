@@ -18,10 +18,14 @@ try {
  await page.goto(`http://127.0.0.1:5182/tests/real-room-browser.html?role=${role}`);
  await page.getByText('เลือกที่นั่งจากผังด้านล่าง',{exact:true}).waitFor();
  assert.equal(await page.locator('.seatmap-desktop-view .seatmap-seat').count(),64);
- if(width<900){await page.getByRole('button',{name:/^เปิดStaff ด้านหลัง/}).click();await page.locator('.seatmap-mobile-view [data-seat="S15"]').click();}
- else await page.locator('.seatmap-desktop-view [data-seat="S15"]').click();
+ const code=role==='resident'?'B1':'S15';
+ for(const restricted of ['H1','H2','S1','S15']){
+   assert.equal(await page.locator(`.seatmap-desktop-view [data-seat="${restricted}"]`).isDisabled(),role==='resident');
+ }
+ if(width<900) await page.getByRole('button',{name:role==='resident'?/^เปิดเก้าอี้เสริมท้ายห้อง/:/^เปิดStaff ด้านหลัง/}).click();
+ await page.locator(`.${width<900?'seatmap-mobile-view':'seatmap-desktop-view'} [data-seat="${code}"]`).click();
  await page.getByRole('button',{name:'ยืนยันที่นั่งนี้',exact:true}).click();
- await page.getByText('ที่นั่ง S15',{exact:true}).waitFor();assert.equal(calls.filter(c=>c.name==='hold_resident_seat').length,1);assert.ok(calls.some(c=>c.name==='confirm_resident_seat'));
+ await page.getByText(`ที่นั่ง ${code}`,{exact:true}).waitFor();assert.equal(calls.filter(c=>c.name==='hold_resident_seat').length,1);assert.ok(calls.some(c=>c.name==='confirm_resident_seat'));
  assert.equal(await page.getByRole('button',{name:'ใช้พื้นที่นั่งเสริม',exact:true}).count(),0,'numbered spare chairs replace anonymous reserve action');
  if(role==='staff'){
  await page.getByRole('button',{name:'จัดที่นั่งให้ Resident',exact:true}).click();
