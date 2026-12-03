@@ -5,10 +5,12 @@ import { loadAdmissionCases, loadCaseMedia, loadCasePeople, loadCasesByIds, load
 import { exportWeekDeck } from "../casePptxExport";
 import { agendaCandidates, buildAgenda, canManageConference, conferenceRangeProblem, includedRows, moveId, moveToIndex } from "../conferenceAgenda";
 import ConferenceProjector from "./ConferenceProjector";
+import { ConferenceDesk, ProjectedCaseDetail, ProjectedCasePhotos } from "./ConferenceDesk";
+import "./conferenceDesk.css";
 import CasePhoto from "./CasePhoto";
 import ConferenceDateFilter from "../components/ConferenceDateFilter";
 import { includesConferenceDay } from "../conferenceDisplayDates";
-import { PhotoIcon } from "../components/Icons";
+import { CalendarIcon, DownloadIcon, TeachingIcon, PhotoIcon } from "../components/Icons";
 import { CaseModal, CaseNotes, CaseTreatmentSummary, CaseTypeChip, CaseTypeDot, CaseTypeLegend, personName, thaiDate } from "./CaseParts";
 
 function ConferenceCaseIndicators({ row, onOpenDeck }) {
@@ -26,6 +28,7 @@ function ConferenceCaseIndicators({ row, onOpenDeck }) {
 // left out, plus older cases they added, in the order they chose. The organiser's changes are saved per meeting
 // date, so everyone sees the same list. Table = the list; Deck = present one case at a time.
 export default function ResidentConference({ user, initialCase = null }) {
+  const [task, setTask] = useState(initialCase ? "prepare" : "present");
   const [weekStart, setWeekStart] = useState(
     // An admission on or after Friday is presented at the following Friday conference; with
     // no case selected, open the week that contains (or just ended before) today.
@@ -42,7 +45,9 @@ export default function ResidentConference({ user, initialCase = null }) {
   const deckPane = useRef(null);
   const view = requestedView === "split" && !splitAvailable ? (splitSelected ? "deck" : "table") : requestedView;
   const split = view === "split";
-  const showDeck = view === "projectorDeck" || view === "deck" || (split && splitSelected);
+  const showDeck = view === "deck" || (split && splitSelected);
+  const presenting = ["projector", "projectorDeck", "projectorPhoto"].includes(view);
+  const needsMedia = showDeck || view === "projectorDeck" || view === "projectorPhoto";
   useEffect(() => {
     if (typeof ResizeObserver !== "function") return;
     const host = panel.current.closest(".conference-main") || panel.current;
@@ -136,17 +141,21 @@ export default function ResidentConference({ user, initialCase = null }) {
   useEffect(() => {
     if (split && deckPane.current) deckPane.current.scrollTop = 0;
   }, [split, current?.id]);
-  const media = mediaResult?.caseId === current?.id ? (mediaResult?.rows || []) : [];
+  const currentMedia = mediaResult?.caseId === current?.id ? mediaResult : null;
+  const media = currentMedia?.rows || [];
+  const reloadMedia = () => { setMedia(null); setMediaVersion(n => n + 1); };
   useEffect(() => {
     const mine = ++mediaSeq.current;
 
-    if (!current || !showDeck) return;
+    if (!current || !needsMedia) return;
     loadCaseMedia(current.id)
       .then((rows) => { if (mine === mediaSeq.current) setMedia({ caseId: current.id, rows }); })
-      .catch((nextError) => { if (mine === mediaSeq.current) setError(caseErrorMessage(nextError)); });
+      .catch((nextError) => {
+        if (mine === mediaSeq.current) setMedia({ caseId: current.id, rows: [], error: caseErrorMessage(nextError) });
+      });
     return () => { ++mediaSeq.current; };
-  }, [current?.id, showDeck, mediaVersion]);
-  useEffect(() => { setPhoto(0); }, [current?.id, showDeck]);
+  }, [current?.id, needsMedia, mediaVersion]);
+  useEffect(() => { setPhoto(0); }, [current?.id, needsMedia]);
 
   function resetSelection() {
     setIndex(0);
@@ -184,17 +193,27 @@ export default function ResidentConference({ user, initialCase = null }) {
   }
 
   const label = `ประชุมวันศุกร์ที่ ${thaiDate(meetingDate)}`;
+  const prepare = task === "prepare";
+  function projectCase(position) {
+    setIndex(position);
+    setView("projectorDeck");
+  }
+  function switchTask(next) {
+    if (next === task) return;
+    setTask(next);
+    setView("table");
+  }
   const changed = session && (session.excluded_case_ids.length || session.added_case_ids.length || session.case_order.length);
   const deck = cases && showDeck && current && (
     <section ref={deckPane} className="conf-deck-pane" aria-label="Deck" tabIndex={split ? 0 : undefined}>
-      {view !== "projectorDeck" && <div className="case-weekbar">
+      <div className="case-weekbar">
         <select aria-label="เลือกเคส" value={Math.min(index, shown.length - 1)} onChange={(event) => setIndex(Number(event.target.value))}>
           {shown.map((row, position) => <option key={row.id} value={position}>{row.case_code} · {row.diagnosis}</option>)}
         </select>
         <button type="button" className="secondary-button" disabled={index === 0} onClick={() => setIndex(index - 1)}>ก่อนหน้า</button>
         <strong>{Math.min(index, shown.length - 1) + 1} / {shown.length}</strong>
         <button type="button" className="secondary-button" disabled={index >= shown.length - 1} onClick={() => setIndex(index + 1)}>ถัดไป</button>
-      </div>}
+      </div>
       <div className="case-split">
         <div>
           <p><span className="case-count">{current.case_code}</span> <span className="case-count">{caseUnitLabel(current.unit_name)}</span> <CaseTypeChip type={current.treatment_type} /></p>
@@ -207,7 +226,9 @@ export default function ResidentConference({ user, initialCase = null }) {
           <div className="case-present-image">
             {media[photo] ? <CasePhoto key={current.id} src={media[photo].url}
               label={media[photo].caption || `ภาพที่ ${photo + 1}`} photos={media} startIndex={photo}
-              onRefresh={() => setMediaVersion(n => n + 1)} /> : <span>ยังไม่มีภาพแนบ</span>}
+              onRefresh={reloadMedia} /> : currentMedia?.error
+              ? <button type="button" className="secondary-button" onClick={reloadMedia}>โหลดรูปล่าสุด</button>
+              : <span>{currentMedia ? "ยังไม่มีภาพแนบ" : "กำลังโหลดภาพ…"}</span>}
           </div>
           <div className="button-row">
             {media.map((item, position) => <button key={item.id} type="button" className={position === photo ? "primary-button" : "secondary-button"} onClick={() => setPhoto(position)}>ภาพ {position + 1}</button>)}
@@ -218,16 +239,26 @@ export default function ResidentConference({ user, initialCase = null }) {
     </section>
   );
   return (
-    <section ref={panel} className={split ? "resident-panel case-present case-present--split" : "resident-panel case-present"}>
+    <section ref={panel} className={`resident-panel case-present conference-control${split ? " case-present--split" : ""}`}>
+      <div className="conf-toolbar">
+        <div className="conf-toolbar-title"><span className="conf-toolbar-icon"><CalendarIcon size={26} /></span><div>
+          <strong className="case-week-label">{label}</strong><span>{cases ? `${shown.length} เคส${filtersActive ? ` จาก ${included.length} เคส` : ""}` : "กำลังโหลดรายการ"}</span>
+        </div></div>
+        <button type="button" className="primary-button conf-primary" disabled={!shown.length} onClick={() => setView("projector")}><TeachingIcon size={20} /> เริ่มฉาย</button>
+      </div>
+      <div className="conf-task-switch" role="group" aria-label="งานประชุม">
+        <button type="button" aria-pressed={task === "present"} onClick={() => switchTask("present")}>คุมการฉาย</button>
+        <button type="button" aria-pressed={task === "prepare"} onClick={() => switchTask("prepare")}>เตรียมรายการ</button>
+      </div>
+      {prepare && <div className="conf-prep-tools">
       <div className="case-weekbar">
         <div className="case-week-navigation">
         <button type="button" className="secondary-button" onClick={() => changeWeek(shiftIsoDate(weekStart, -7))}>สัปดาห์ก่อน</button>
-        <strong className="case-week-label">{label}</strong>
         <button type="button" className="secondary-button" onClick={() => changeWeek(shiftIsoDate(weekStart, 7))}>สัปดาห์ถัดไป</button>
         <button type="button" className="link-button" onClick={() => changeWeek(conferenceWeek(bangkokIsoDate()).start)}>สัปดาห์นี้</button>
         </div><div className="case-week-actions">
         {canManage && <button type="button" className="secondary-button" disabled={!cases} onClick={() => setEditing(true)}>จัดรายการประชุม</button>}
-        <button type="button" className="primary-button" disabled={exporting || !included.length} onClick={() => exportWeek(included)}>ส่งออก PowerPoint ทั้งวาระ ({included.length} เคส)</button>
+        <button type="button" className="secondary-button conf-export" disabled={exporting || !included.length} onClick={() => exportWeek(included)}><DownloadIcon size={16} /> ส่งออก PowerPoint ทั้งวาระ ({included.length} เคส)</button>
         {filtersActive && <button type="button" className="secondary-button" disabled={exporting || !shown.length}
           onClick={() => exportWeek(shown, true)}>ส่งออกเฉพาะที่แสดง ({shown.length} เคส)</button>}
         {exporting && <span role="status">กำลังสร้างไฟล์ PowerPoint…</span>}
@@ -236,18 +267,17 @@ export default function ResidentConference({ user, initialCase = null }) {
       <small className="case-muted">
         รวมเคสที่รับตั้งแต่ {thaiDate(range.from)} ถึง {thaiDate(range.to)}
         {session ? (changed ? ` · จัดรายการแล้ว (ยกเว้น ${session.excluded_case_ids.length} · เพิ่มเคสเก่า ${session.added_case_ids.length})` : " · ช่วงวันที่ที่บันทึกไว้") : " · รายการอัตโนมัติ"}
-      </small>
+      </small></div>}
       {error && <p className="form-error" role="alert">{error}</p>}
       {notice && <p className="form-success" role="status">{notice}</p>}
       {!cases && !error && <p className="case-muted">กำลังโหลดเคส…</p>}
 
       {cases && (
         <>
-          <div className="conf-controls">
+          {prepare && <div className="conf-controls">
             <div className="case-view-switch" role="group" aria-label="รูปแบบการแสดงรายการประชุม">
               <button type="button" className={view === "table" ? "active" : ""} aria-pressed={view === "table"} onClick={() => setView("table")}>Table</button>
               <button type="button" className={view === "deck" ? "active" : ""} aria-pressed={view === "deck"} onClick={() => setView("deck")}>Deck</button>
-              <button type="button" disabled={!shown.length} onClick={() => setView("projector")}>โหมดฉาย</button>
               {splitAvailable && <button type="button" className={split ? "active" : ""} aria-pressed={split} onClick={openSplit}>Table + Deck</button>}
             </div>
             <label>Type<select value={typeFilter} onChange={(event) => { setTypeFilter(event.target.value); resetSelection(); }}><option value="all">ทุก Type</option>{CASE_TYPES.map(([value, name]) => <option key={value} value={value}>{name}</option>)}<option value="unset">ยังไม่ระบุ</option></select></label>
@@ -257,18 +287,28 @@ export default function ResidentConference({ user, initialCase = null }) {
             </select></label>
             <ConferenceDateFilter key={weekStart} value={dateFilter} initialDate={range.from}
               onChange={(value) => { setDateFilter(value); resetSelection(); }} />
-          </div>
-          {included.length === 0 && <p className="case-muted">ไม่มีเคสในรายการประชุมสัปดาห์นี้{canManage ? ' กด "จัดรายการประชุม" เพื่อเพิ่มเคส' : ""}</p>}
+          </div>}
+          {included.length === 0 && <p className="case-muted">ไม่มีเคสในรายการประชุมสัปดาห์นี้{canManage && (prepare ? ' กด "จัดรายการประชุม" เพื่อเพิ่มเคส' : ' เปิด “เตรียมรายการ” เพื่อจัดเคส')}</p>}
           {included.length > 0 && shown.length === 0 && <p className="case-muted">ไม่มีเคสที่ตรงกับตัวกรอง</p>}
         </>
       )}
 
-      {(view === "projector" || view === "projectorDeck") && <ConferenceProjector rows={shown} index={index} setIndex={setIndex}
+      {presenting && <ConferenceProjector rows={shown} index={index} setIndex={setIndex}
         size={projectorSize} setSize={setProjectorSize} onExit={() => setView("table")}
-        onDeck={(position) => { setIndex(position); setView("projectorDeck"); }} onBack={() => setView("projector")} showingDeck={view === "projectorDeck"}>
-        {deck}
+        onDeck={projectCase} onBack={() => setView("projector")} showingDeck={view === "projectorDeck"}
+        onPhoto={position => { setIndex(position); setView("projectorPhoto"); }}
+        photoViewer={view === "projectorPhoto" && current && <ProjectedCasePhotos key={current.id}
+          mediaState={currentMedia} onClose={() => setView("projector")} onRefresh={reloadMedia} />}>
+        {view === "projectorDeck" && current && <>
+          <ProjectedCaseDetail row={current} index={Math.min(index, shown.length - 1)} total={shown.length}
+            media={media} mediaState={currentMedia} photo={photo} onSelectPhoto={setPhoto} onRefresh={reloadMedia} />
+          <details key={current.id} className="conf-discussion"><summary>ข้ออภิปราย / Learning points</summary>
+            <CaseNotes caseId={current.id} user={user} people={people} meetingDate={meetingDate} />
+          </details>
+        </>}
       </ConferenceProjector>}
-      <div className={split ? "conf-workspace conf-workspace-split" : "conf-workspace"}>
+      {!prepare && cases && shown.length > 0 && <ConferenceDesk rows={shown} index={Math.min(index, shown.length - 1)} onSelect={setIndex} onOpenDeck={projectCase} />}
+      {prepare && <div className={split ? "conf-workspace conf-workspace-split" : "conf-workspace"}>
         {cases && (view === "table" || split) && shown.length > 0 && (
           <section className="conf-agenda-pane" aria-label="ตารางประชุม">
             <CaseTypeLegend />
@@ -332,8 +372,8 @@ export default function ResidentConference({ user, initialCase = null }) {
           <h2>Deck</h2><p>เลือกเคสจากตารางด้านซ้ายเพื่อดูรายละเอียด ภาพ และข้ออภิปราย</p>
         </section>}
 
-        {view !== "projectorDeck" && deck}
-      </div>
+        {deck}
+      </div>}
 
       {editing && (
         <AgendaEditor

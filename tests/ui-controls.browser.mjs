@@ -19,6 +19,7 @@ try{for(const width of [390,768,1280])for(const kind of ['round','cases','confer
   await page.locator('.admission-tools-more summary').click();const filters=page.locator('.history-filters');await filters.waitFor();for(const c of await filters.locator('input:not([type=checkbox]),select,.case-view-switch').all())assert.equal((await box(c)).height,46);
   const search=page.getByRole('searchbox',{name:'ค้นหาเคส'});assert.equal((await box(search)).height,46);await search.fill('fixture');assert.equal(await search.inputValue(),'fixture');const cards=filters.getByRole('button',{name:'Flashcards',exact:true});if(await cards.count()){await cards.click();assert.equal(await cards.getAttribute('aria-pressed'),'true');}await filters.getByLabel('แสดงเคสที่ถูกลบ').check();assert.equal(await filters.getByLabel('แสดงเคสที่ถูกลบ').isChecked(),true);
  }else{
+  await page.getByRole('button',{name:'เตรียมรายการ',exact:true}).click();
   await page.locator('.conf-controls select').first().waitFor();for(const c of await page.locator('.conf-controls select,.conf-controls .case-view-switch,.case-weekbar button').all())assert.equal((await box(c)).height,46);
   const old=await page.locator('.case-week-label').textContent();await page.getByRole('button',{name:'สัปดาห์ถัดไป',exact:true}).click();assert.notEqual(await page.locator('.case-week-label').textContent(),old);await page.getByRole('button',{name:'Deck',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Deck',exact:true}).getAttribute('aria-pressed'),'true');
  }

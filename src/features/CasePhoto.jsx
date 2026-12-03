@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
-export default function CasePhoto({ src, label, onRefresh, photos, startIndex = 0, canSave, onSave }) {
+export function CasePhotoViewer({ src, label, onRefresh, photos, startIndex = 0, canSave, onSave, onClose }) {
   const viewer = useRef(null);
   const viewport = useRef(null);
   const center = useRef(null);
@@ -11,12 +11,11 @@ export default function CasePhoto({ src, label, onRefresh, photos, startIndex = 
   const picture = photos?.[index];
   const photoSrc = photos ? picture?.url : src;
   const photoLabel = picture?.caption || (photos ? `ภาพที่ ${index + 1}` : label);
-  const [open, setOpen] = useState(false);
-  const [angle, setAngle] = useState(0);
-  const [baseline, setBaseline] = useState(0);
+  const savedAngle = photos?.[startIndex]?.rotation_deg || 0;
+  const [angle, setAngle] = useState(savedAngle);
+  const [baseline, setBaseline] = useState(savedAngle);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
-  const thumbnailAngle = photos?.[startIndex]?.rotation_deg || 0;
   function selectPhoto(next) {
     const saved = photos?.[next]?.rotation_deg || 0;
     setAngle(saved);
@@ -39,13 +38,11 @@ export default function CasePhoto({ src, label, onRefresh, photos, startIndex = 
   const [scale, setScale] = useState(1);
   const [failedSrc, setFailedSrc] = useState(null);
 
-
   useEffect(() => {
-    if (!open) return;
     const dialog = viewer.current;
     dialog.showModal();
     return () => { if (dialog.open) dialog.close(); };
-  }, [open]);
+  }, []);
 
   useLayoutEffect(() => {
     const frame = viewport.current;
@@ -59,7 +56,7 @@ export default function CasePhoto({ src, label, onRefresh, photos, startIndex = 
   function close() {
     if (saving) return;
     viewer.current?.close();
-    setOpen(false);
+    onClose();
   }
 
   function move(next) {
@@ -94,12 +91,7 @@ export default function CasePhoto({ src, label, onRefresh, photos, startIndex = 
     setScale(next);
   }
 
-  return <>
-    <button type="button" className={thumbnailAngle ? "case-photo-trigger rotated-thumb" : "case-photo-trigger"} aria-label={`ดูรูปใหญ่: ${label}`}
-      onClick={() => { selectPhoto(startIndex); setScale(1); setHand(true); setFailedSrc(null); setOpen(true); }}>
-      {src ? <img style={thumbnailAngle ? { transform: `translate(-50%, -50%) rotate(${thumbnailAngle}deg)`, width: thumbnailAngle % 180 ? "100cqh" : "100%", height: thumbnailAngle % 180 ? "100cqw" : "100%" } : undefined} src={src} alt={label} /> : <span className="case-media-empty">โหลดภาพไม่สำเร็จ · เปิดเพื่อลองใหม่</span>}
-    </button>
-    {open && <dialog ref={viewer} className="case-photo-dialog" aria-labelledby={title}
+  return <dialog ref={viewer} className="case-photo-dialog" aria-labelledby={title}
       onKeyDown={(event) => {
         if (event.key === "Escape") event.stopPropagation();
         if (photos?.length > 1 && event.target !== viewport.current && ["ArrowLeft", "ArrowRight"].includes(event.key)) {
@@ -139,6 +131,18 @@ export default function CasePhoto({ src, label, onRefresh, photos, startIndex = 
           </div>}
         </div>
       </div>
-    </dialog>}
+    </dialog>;
+}
+
+export default function CasePhoto({ src, label, onRefresh, photos, startIndex = 0, canSave, onSave }) {
+  const [open, setOpen] = useState(false);
+  const thumbnailAngle = photos?.[startIndex]?.rotation_deg || 0;
+  return <>
+    <button type="button" className={thumbnailAngle ? "case-photo-trigger rotated-thumb" : "case-photo-trigger"} aria-label={`ดูรูปใหญ่: ${label}`}
+      onClick={() => setOpen(true)}>
+      {src ? <img style={thumbnailAngle ? { transform: `translate(-50%, -50%) rotate(${thumbnailAngle}deg)`, width: thumbnailAngle % 180 ? "100cqh" : "100%", height: thumbnailAngle % 180 ? "100cqw" : "100%" } : undefined} src={src} alt={label} /> : <span className="case-media-empty">โหลดภาพไม่สำเร็จ · เปิดเพื่อลองใหม่</span>}
+    </button>
+    {open && <CasePhotoViewer src={src} label={label} photos={photos} startIndex={startIndex}
+      canSave={canSave} onSave={onSave} onRefresh={onRefresh} onClose={() => setOpen(false)} />}
   </>;
 }

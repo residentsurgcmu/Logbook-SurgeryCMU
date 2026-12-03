@@ -685,3 +685,9 @@ button.admission-archive-heading { cursor: pointer; }
 
 .case-photo-trigger.rotated-thumb { position:relative; container-type:size; aspect-ratio:4/3; overflow:hidden; }
 .case-photo-trigger.rotated-thumb img { position:absolute; inset:auto; left:50%; top:50%; max-width:none; max-height:none; object-fit:contain; }
+
+
+.submitted-requests, .submitted-requests form { scroll-margin-block-start: 1rem; }
+.submitted-requests-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+.submitted-requests-heading h2 { margin:0; }
+.submitted-requests:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }

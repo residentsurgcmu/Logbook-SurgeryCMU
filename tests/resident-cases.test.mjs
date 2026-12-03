@@ -15,6 +15,7 @@ import {
   caseSexLabel,
   caseTypeLabel,
   CASE_TYPES,
+  conferenceTreatmentField,
   conferenceWeek,
   conferenceWeekForCase,
   conferenceWindow,
@@ -254,4 +255,12 @@ test("clinical detail (present illness, vital signs, physical examination) is no
   assert.equal(helpers.CASE_LIMITS.physicalExam, undefined);
   // Stray values in a form are ignored, never validated or kept.
   assert.equal(validateCaseForm({ ...good, heart_rate: "999", present_illness: "x".repeat(5000) }, NOW), "");
+});
+
+test("projected treatment uses the declared type and retains text from older untyped admissions", () => {
+  const old = { operation: "Saved operation", management: "Saved management" };
+  assert.equal(conferenceTreatmentField(old), "operation");
+  assert.equal(conferenceTreatmentField({ ...old, operation: " " }), "management");
+  assert.equal(conferenceTreatmentField({ ...old, treatment_type: "conservative" }), "management");
+  assert.equal(conferenceTreatmentField({ ...old, treatment_type: "operative", operation: "" }), "operation");
 });

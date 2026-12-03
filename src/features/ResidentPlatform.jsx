@@ -880,7 +880,10 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
     return () => window.clearTimeout(timeout);
   }, [currentConference]);
 
-  const [tab, setTab] = useState(initialTab);
+  const [page, setTab] = useState(initialTab);
+  const fromMySpace = page === "myspace-requests";
+  const submittedRequestsLink = useRef(null);
+  const tab = fromMySpace ? "request" : page;
   const [quickAttendanceScan, setQuickAttendanceScan] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuTrigger = useRef(null);
@@ -975,6 +978,10 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
     setTab(id);
     setSelectedRequest(null);
     setMenuOpen(false);
+  }
+  function returnToMySpace() {
+    goTo("myspace");
+    requestAnimationFrame(() => submittedRequestsLink.current?.focus());
   }
   const openScannedRequest = (request) => {
     setSelectedRequest(request);
@@ -1082,6 +1089,8 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
             workspace={workspace}
             onOpenHistory={() => goTo("history")}
             onOpenRequest={() => goTo("request")}
+            submittedRequestsLink={submittedRequestsLink}
+            onOpenSubmittedRequests={() => goTo("myspace-requests")}
           />
         ) : tab === "cases" ? (
           <ResidentCases
@@ -1125,7 +1134,8 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
         ) : tab === "request" ? (
           <>
             <ResidentRequestForm workspace={workspace} onSaved={onRefresh} />
-            <ResidentRequestHistory workspace={workspace} onRefresh={onRefresh} />
+            <ResidentRequestHistory workspace={workspace} onRefresh={onRefresh}
+              onBackToMySpace={fromMySpace ? returnToMySpace : undefined} />
           </>
         ) : tab === "pending" ? (
           selectedRequest ? (
