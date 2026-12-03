@@ -4,6 +4,14 @@ import { thaiDate } from "./CaseParts";
 import "./conferenceProjector.css";
 import { ChevronIcon, PhotoIcon, SettingsIcon } from "../components/Icons";
 
+const WHEEL_PAUSE_MS = 200;
+
+// The sticky column headings cover the top of the scrollable reading area.
+function tableReadingArea(pane) {
+  const { top, bottom } = pane.getBoundingClientRect();
+  return { top: top + pane.querySelector("thead").getBoundingClientRect().height, bottom };
+}
+
 export default function ConferenceProjector({ rows, index, setIndex, size, setSize, onExit, onDeck, onBack, onPhoto, photoViewer, showingDeck, children }) {
   const dialog = useRef(null);
   const toggle = useRef(null);
@@ -52,23 +60,81 @@ export default function ConferenceProjector({ rows, index, setIndex, size, setSi
   const current = rows[selected];
   const page = (direction) => setIndex(Math.max(0, Math.min(start + direction * size, Math.floor((rows.length - 1) / size) * size)));
   const step = (direction) => setIndex(Math.max(0, Math.min(selected + direction, rows.length - 1)));
+  const previousSelection = useRef(selected);
+  const selectionFromScroll = useRef(null);
+  const touchStart = useRef(null);
+
+  function followTableScroll(event) {
+    if (!current || showingDeck) return;
+    const pane = event.currentTarget;
+    const active = pane.querySelector("tr[aria-current]");
+    if (!active) return;
+    const area = tableReadingArea(pane);
+    const rect = active.getBoundingClientRect();
+    if (rect.bottom > area.top + 1 && rect.top < area.bottom - 1) return;
+    const pageRows = Array.from(active.parentElement.rows);
+    // After dragging the scrollbar or swiping, follow the nearest row in view.
+    const row = rect.bottom <= area.top + 1
+      ? pageRows.find(tr => tr.getBoundingClientRect().bottom > area.top + 1)
+      : pageRows.reverse().find(tr => tr.getBoundingClientRect().top < area.bottom - 1);
+    if (row && row !== active) {
+      const position = start + row.sectionRowIndex;
+      selectionFromScroll.current = rows[position].id;
+      setIndex(position);
+    }
+  }
+
+  function rememberTouch(event) {
+    touchStart.current = null;
+    if (showingDeck || !current || event.touches.length !== 1) return;
+    const pane = event.currentTarget;
+    const { clientX: x, clientY: y } = event.touches[0];
+    touchStart.current = { x, y, atTop: pane.scrollTop <= 1, atBottom: pane.scrollHeight - pane.clientHeight - pane.scrollTop <= 1 };
+  }
+  function finishTouch(event) {
+    const origin = touchStart.current;
+    touchStart.current = null;
+    if (!origin || event.touches.length || showingDeck) return;
+    const { clientX, clientY } = event.changedTouches[0];
+    const dy = origin.y - clientY;
+    if (Math.abs(dy) < 40 || Math.abs(dy) <= Math.abs(origin.x - clientX)) return;
+    // A new outward swipe at the edge can continue into the next case or page.
+    if (dy > 0 ? origin.atBottom : origin.atTop) {
+      if (event.cancelable) event.preventDefault();
+      step(Math.sign(dy));
+    }
+  }
+
   useLayoutEffect(() => {
     const pane = viewport.current;
+    const backwards = selected === previousSelection.current - 1;
+    previousSelection.current = selected;
+    const reading = current && selectionFromScroll.current === current.id;
+    selectionFromScroll.current = null;
     if (showingDeck) {
       pane.scrollTop = 0;
       return;
     }
     const row = pane.querySelector('tr[aria-current="true"]');
     if (!row) return;
-    function revealSelection() {
-      const bounds = pane.getBoundingClientRect();
-      const top = bounds.top + pane.querySelector("thead").getBoundingClientRect().height;
+    function revealSelection(keepReadingPosition = false) {
+      const { top, bottom } = tableReadingArea(pane);
       const rect = row.getBoundingClientRect();
-      if (rect.top < top || rect.height > bounds.bottom - top) pane.scrollTop += rect.top - top;
-      else if (rect.bottom > bounds.bottom) pane.scrollTop += rect.bottom - bounds.bottom;
+      if (rect.height > bottom - top) {
+        if (keepReadingPosition && rect.top < bottom && rect.bottom > top) return;
+        pane.scrollTop += backwards ? rect.bottom - bottom : rect.top - top;
+      } else if (rect.top < top) pane.scrollTop += rect.top - top;
+      else if (rect.bottom > bottom) pane.scrollTop += rect.bottom - bottom;
     }
-    revealSelection();
-    const observer = new ResizeObserver(revealSelection);
+    if (!reading) revealSelection();
+    let width = pane.clientWidth;
+    let height = pane.clientHeight;
+    const observer = new ResizeObserver(() => {
+      if (width === pane.clientWidth && height === pane.clientHeight) return;
+      width = pane.clientWidth;
+      height = pane.clientHeight;
+      revealSelection(true);
+    });
     observer.observe(pane);
     return () => observer.disconnect();
   }, [current?.id, selected, size, showingDeck]);
@@ -78,22 +144,41 @@ export default function ConferenceProjector({ rows, index, setIndex, size, setSi
     let distance = 0;
     let consumed = false;
     let direction = 0;
+    let tableReadyAt = -Infinity;
     function wheel(event) {
       const target = event.target;
       if (!rows.length || event.ctrlKey || event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY) ||
-          (!showingDeck && element.scrollHeight > element.clientHeight + 1) ||
           target.closest("dialog") !== dialog.current || target.closest("textarea,input,select,[contenteditable=true]")) return;
       const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? element.clientHeight : 1);
       if (!delta) return;
       const sign = Math.sign(delta);
       const now = performance.now();
-      if (now - lastWheel > 200 || sign !== direction) {
+      if (now - lastWheel > WHEEL_PAUSE_MS || sign !== direction) {
         consumed = false;
         distance = 0;
+        tableReadyAt = -Infinity;
       }
       lastWheel = now;
       direction = sign;
-      if (showingDeck) {
+      if (!showingDeck) {
+        const row = element.querySelector("tr[aria-current]");
+        if (!row) return;
+        event.preventDefault();
+        if (now < tableReadyAt) return;
+        const { top, bottom } = tableReadingArea(element);
+        const rect = row.getBoundingClientRect();
+        const remaining = sign > 0
+          ? Math.min(rect.bottom - bottom, element.scrollHeight - element.clientHeight - element.scrollTop)
+          : Math.min(top - rect.top, element.scrollTop);
+        // Read the part of this case outside the viewport before stepping to another.
+        if (remaining > 1) {
+          const amount = Math.min(Math.abs(delta), remaining);
+          element.scrollTop += sign * amount;
+          distance = 0;
+          if (remaining - amount <= 1) tableReadyAt = now + WHEEL_PAUSE_MS;
+          return;
+        }
+      } else {
         // Read through a long Deck before a fresh gesture at its edge advances the case.
         for (let node = target; node; node = node.parentElement) {
           const remaining = sign > 0 ? node.scrollHeight - node.clientHeight - node.scrollTop : node.scrollTop;
@@ -103,12 +188,14 @@ export default function ConferenceProjector({ rows, index, setIndex, size, setSi
           }
           if (node === element) break;
         }
+        event.preventDefault();
+        if (consumed) return;
       }
-      event.preventDefault();
-      if (consumed) return;
       distance += Math.abs(delta);
       if (distance >= 36) {
-        consumed = true;
+        distance = 0;
+        if (showingDeck) consumed = true;
+        else tableReadyAt = now + WHEEL_PAUSE_MS;
         setIndex(value => Math.max(0, Math.min(Math.min(value, rows.length - 1) + sign, rows.length - 1)));
       }
     }
@@ -136,7 +223,8 @@ export default function ConferenceProjector({ rows, index, setIndex, size, setSi
       <div className="conf-stage-date" aria-live="polite"><small>วันที่รับ</small><strong>{current ? thaiDate(current.admit_date) : "—"}</strong></div>
       <button type="button" className="conf-stage-exit" aria-label="ออกจากโหมดฉาย" title="ออกจากโหมดฉาย" onClick={onExit}>×</button>
     </header>
-    <div className={showingDeck ? "projected-case" : "conf-projector-table"} ref={viewport} role="region" aria-label={showingDeck ? "รายละเอียดเคสที่ฉาย" : "ตารางเคสที่ฉาย"} tabIndex={0}>
+    <div className={showingDeck ? "projected-case" : "conf-projector-table"} ref={viewport} role="region" aria-label={showingDeck ? "รายละเอียดเคสที่ฉาย" : "ตารางเคสที่ฉาย"} tabIndex={0}
+      onScroll={followTableScroll} onTouchStart={rememberTouch} onTouchEnd={finishTouch} onTouchCancel={() => { touchStart.current = null; }}>
       {showingDeck && current ? children : current ? <table className={size === 3 ? "large" : ""} data-full-page={start + size <= rows.length || undefined}>
         <thead><tr>{["ลำดับ","อายุ / เพศ","Diag","Operation"].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
         <tbody>{rows.slice(start, start + size).map((row, offset) => {

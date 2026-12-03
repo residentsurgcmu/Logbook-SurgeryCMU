@@ -9,12 +9,12 @@ function fixtureCases(firstDay, lastDay) {
   const longText = "Synthetic conference entry for checking line wrapping in the projected table. ";
   return Array.from({ length: 13 }, (_, i) => {
     const id = String(i + 1).padStart(2, "0");
-    const long = i >= 5 && i < 10;
+    const tall = i === 6;
     return {
       id: `sample-${id}`, case_code: `SIM-${id}`, admit_date: i < 8 ? firstDay : lastDay,
-      diagnosis: `Sample ${id}` + (long ? " " + longText.repeat(2) : ""),
-      operation: long ? longText.repeat(2) : "Sample procedure",
-      treatment_type: "operative", unit_name: "Upper GI", age_years: 40, sex: "male",
+      diagnosis: `Sample ${id}`, operation: tall ? "" : i === 8 ? longText : "Sample procedure",
+      management: tall ? longText.repeat(12) : "", treatment_type: tall ? "conservative" : "operative",
+      unit_name: "Upper GI", age_years: 40, sex: "male",
       resident_case_media: [],
     };
   });
@@ -54,6 +54,26 @@ function assertStationary(g, outerY) {
   assert.ok(g.headerTop >= 0 && Math.abs(g.headerBottom - g.paneTop) <= 1);
   assert.ok(Math.abs(g.footerTop - g.paneBottom) <= 1 && Math.abs(g.footerBottom - g.height) <= 1);
   assert.ok(Math.abs(g.columnTop - g.paneTop) <= 1, "column headings stay at the top of the table");
+}
+
+async function wheelCase(page, number, direction) {
+  // Separate deliberate wheel inputs from the inertia of the preceding gesture.
+  await page.waitForTimeout(230);
+  await page.mouse.wheel(0, direction * 100);
+  await page.waitForFunction(n => document.querySelector('.conf-projector-table tr[aria-current] b')?.textContent === String(n), number);
+}
+
+async function swipeUp(page, pane) {
+  const box = await pane.boundingBox();
+  const x = Math.round(box.x + box.width / 2), y = Math.round(box.y + box.height * .65);
+  const session = await page.context().newCDPSession(page);
+  try {
+    for (const [type, offset] of [["touchStart", 0], ["touchMove", 35], ["touchMove", 100], ["touchEnd", 100]]) {
+      await session.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y: y - offset }] });
+    }
+  } finally {
+    await session.detach();
+  }
 }
 
 async function checkProjector(browser, width, height) {
@@ -106,43 +126,62 @@ async function checkProjector(browser, width, height) {
     await next.click();
     assert.equal(await selected.textContent(), "6");
     const long = await geometry(dialog);
-    assert.ok(long.paneExtra > 50, "long synthetic rows overflow the table");
+    assert.ok(long.paneExtra > 50, "case 7 makes the page overflow");
     assertStationary(long, outerY);
-    await pane.locator("tbody tr").first().locator("td").first().hover({ position: { x: 7, y: 8 } });
+    await pane.hover();
+    await wheelCase(page, 7, 1); // Case 6 fits even though the whole page does not.
+    await page.waitForTimeout(230);
+    const readingStart = (await geometry(dialog)).paneScroll;
     await page.mouse.wheel(0, 260);
-    await page.waitForFunction(() => document.querySelector(".conf-projector-table").scrollTop > 50);
+    await page.waitForFunction(start => document.querySelector(".conf-projector-table").scrollTop > start + 50, readingStart);
     const scrolled = await geometry(dialog);
     assertStationary(scrolled, outerY);
     assert.equal(scrolled.headerTop, first.headerTop);
     assert.equal(scrolled.footerBottom, first.footerBottom);
-    assert.equal(await selected.textContent(), "6");
-    if (width === 390) {
-      await pane.evaluate(el => { el.scrollTop = 0; });
-      const session = await page.context().newCDPSession(page);
-      const y = Math.floor((long.paneTop + long.paneBottom) / 2);
-      for (const [type, offset] of [["touchStart", 0], ["touchMove", 35], ["touchMove", 100], ["touchEnd", 100]]) {
-        await session.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: 180, y: y - offset }] });
-      }
-      await session.detach();
-      await page.waitForFunction(() => document.querySelector(".conf-projector-table").scrollTop > 10);
-      assertStationary(await geometry(dialog), outerY);
-    }
-    await pane.evaluate(el => { el.scrollTop = el.scrollHeight; });
-    await page.mouse.wheel(0, 400);
+    assert.equal(await selected.textContent(), "7");
+    await page.mouse.wheel(0, 12000);
+    await page.waitForFunction(() => {
+      const table = document.querySelector(".conf-projector-table");
+      return Math.abs(table.querySelector("tr[aria-current]").getBoundingClientRect().bottom - table.getBoundingClientRect().bottom) <= 1;
+    });
+    assert.equal(await selected.textContent(), "7", "a large input finishes the text of the tall case");
+    for (const number of [8, 9, 10, 11]) await wheelCase(page, number, 1);
     await dialog.locator(":scope > header").hover();
     await page.mouse.wheel(0, 360);
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     assertStationary(await geometry(dialog), outerY);
-    assert.equal(await selected.textContent(), "6");
-
-    await next.click();
-    assert.equal(await next.isDisabled(), true);
     assert.equal(await selected.textContent(), "11");
+
+    assert.equal(await next.isDisabled(), true);
     await prev.click();
     assert.equal(await selected.textContent(), "6");
     await button(tray, "3 เคส").click();
     assert.equal(await pane.locator("tbody tr").count(), 3);
     assert.equal(await selected.textContent(), "6");
+    await pane.hover();
+    await wheelCase(page, 7, 1); // First row of the next three-case page.
+    await page.waitForTimeout(230);
+    if (width === 390) {
+      await swipeUp(page, pane);
+      await page.waitForFunction(() => document.querySelector(".conf-projector-table").scrollTop > 10);
+    }
+    await page.mouse.wheel(0, 12000);
+    await wheelCase(page, 8, 1);
+    await wheelCase(page, 9, 1);
+    if (width === 390) {
+      await pane.evaluate(el => { el.scrollTop = el.scrollHeight; });
+      await swipeUp(page, pane);
+      await page.waitForFunction(() => document.querySelector(".conf-projector-table tr[aria-current] b").textContent === "10");
+    } else {
+      await wheelCase(page, 10, 1);
+    }
+    for (const number of [9, 8, 7]) await wheelCase(page, number, -1);
+    const lowerEdge = await pane.locator("tr[aria-current]").boundingBox();
+    assert.ok(Math.abs(lowerEdge.y + lowerEdge.height - (await geometry(dialog)).paneBottom) <= 1, "backward navigation starts at the bottom of a tall case");
+    await page.waitForTimeout(230);
+    await page.mouse.wheel(0, -12000);
+    assert.equal(await selected.textContent(), "7");
+    await wheelCase(page, 6, -1);
     await button(tray, "5 เคส").click();
     assert.equal(await pane.locator("tbody tr").count(), 5);
 
