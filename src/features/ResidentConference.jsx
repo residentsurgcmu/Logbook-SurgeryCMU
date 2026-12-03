@@ -4,6 +4,7 @@ import { bangkokIsoDate, shiftIsoDate } from "../roundSchedule";
 import { loadAdmissionCases, loadCaseMedia, loadCasePeople, loadCasesByIds, loadConferenceSession, resetConferenceAgenda, saveConferenceAgenda } from "../residentCasesApi";
 import { exportWeekDeck } from "../casePptxExport";
 import { agendaCandidates, buildAgenda, canManageConference, conferenceRangeProblem, includedRows, moveId, moveToIndex } from "../conferenceAgenda";
+import ConferenceProjector from "./ConferenceProjector";
 import CasePhoto from "./CasePhoto";
 import ConferenceDateFilter from "../components/ConferenceDateFilter";
 import { includesConferenceDay } from "../conferenceDisplayDates";
@@ -34,13 +35,14 @@ export default function ResidentConference({ user, initialCase = null }) {
   const [cases, setCases] = useState(null);              // cases for the range + the added older ones
   const [people, setPeople] = useState([]);
   const [requestedView, setView] = useState(initialCase ? "deck" : "table");
+  const [projectorSize, setProjectorSize] = useState(5);
   const [splitAvailable, setSplitAvailable] = useState(false);
   const [splitSelected, setSplitSelected] = useState(false);
   const panel = useRef(null);
   const deckPane = useRef(null);
   const view = requestedView === "split" && !splitAvailable ? (splitSelected ? "deck" : "table") : requestedView;
   const split = view === "split";
-  const showDeck = view === "deck" || (split && splitSelected);
+  const showDeck = view === "projectorDeck" || view === "deck" || (split && splitSelected);
   useEffect(() => {
     if (typeof ResizeObserver !== "function") return;
     const host = panel.current.closest(".conference-main") || panel.current;
@@ -183,6 +185,38 @@ export default function ResidentConference({ user, initialCase = null }) {
 
   const label = `ประชุมวันศุกร์ที่ ${thaiDate(meetingDate)}`;
   const changed = session && (session.excluded_case_ids.length || session.added_case_ids.length || session.case_order.length);
+  const deck = cases && showDeck && current && (
+    <section ref={deckPane} className="conf-deck-pane" aria-label="Deck" tabIndex={split ? 0 : undefined}>
+      {view !== "projectorDeck" && <div className="case-weekbar">
+        <select aria-label="เลือกเคส" value={Math.min(index, shown.length - 1)} onChange={(event) => setIndex(Number(event.target.value))}>
+          {shown.map((row, position) => <option key={row.id} value={position}>{row.case_code} · {row.diagnosis}</option>)}
+        </select>
+        <button type="button" className="secondary-button" disabled={index === 0} onClick={() => setIndex(index - 1)}>ก่อนหน้า</button>
+        <strong>{Math.min(index, shown.length - 1) + 1} / {shown.length}</strong>
+        <button type="button" className="secondary-button" disabled={index >= shown.length - 1} onClick={() => setIndex(index + 1)}>ถัดไป</button>
+      </div>}
+      <div className="case-split">
+        <div>
+          <p><span className="case-count">{current.case_code}</span> <span className="case-count">{caseUnitLabel(current.unit_name)}</span> <CaseTypeChip type={current.treatment_type} /></p>
+          <h2>{current.diagnosis}</h2>
+          <p className="case-muted">{caseSexLabel(current.sex)} {current.age_years} ปี · รับไว้ {thaiDate(current.admit_date)} · Owner: {personName(people, current.owner_id)}</p>
+          <div className="case-field"><small>Management</small>{current.management || "ยังไม่ระบุ"}</div>
+          <div className="case-field"><small>Operation</small>{current.operation || "ยังไม่ระบุ"}</div>
+        </div>
+        <div>
+          <div className="case-present-image">
+            {media[photo] ? <CasePhoto key={current.id} src={media[photo].url}
+              label={media[photo].caption || `ภาพที่ ${photo + 1}`} photos={media} startIndex={photo}
+              onRefresh={() => setMediaVersion(n => n + 1)} /> : <span>ยังไม่มีภาพแนบ</span>}
+          </div>
+          <div className="button-row">
+            {media.map((item, position) => <button key={item.id} type="button" className={position === photo ? "primary-button" : "secondary-button"} onClick={() => setPhoto(position)}>ภาพ {position + 1}</button>)}
+          </div>
+        </div>
+      </div>
+      <CaseNotes key={`${current.id}|${meetingDate}`} caseId={current.id} user={user} people={people} meetingDate={meetingDate} />
+    </section>
+  );
   return (
     <section ref={panel} className={split ? "resident-panel case-present case-present--split" : "resident-panel case-present"}>
       <div className="case-weekbar">
@@ -213,6 +247,7 @@ export default function ResidentConference({ user, initialCase = null }) {
             <div className="case-view-switch" role="group" aria-label="รูปแบบการแสดงรายการประชุม">
               <button type="button" className={view === "table" ? "active" : ""} aria-pressed={view === "table"} onClick={() => setView("table")}>Table</button>
               <button type="button" className={view === "deck" ? "active" : ""} aria-pressed={view === "deck"} onClick={() => setView("deck")}>Deck</button>
+              <button type="button" disabled={!shown.length} onClick={() => setView("projector")}>โหมดฉาย</button>
               {splitAvailable && <button type="button" className={split ? "active" : ""} aria-pressed={split} onClick={openSplit}>Table + Deck</button>}
             </div>
             <label>Type<select value={typeFilter} onChange={(event) => { setTypeFilter(event.target.value); resetSelection(); }}><option value="all">ทุก Type</option>{CASE_TYPES.map(([value, name]) => <option key={value} value={value}>{name}</option>)}<option value="unset">ยังไม่ระบุ</option></select></label>
@@ -228,6 +263,11 @@ export default function ResidentConference({ user, initialCase = null }) {
         </>
       )}
 
+      {(view === "projector" || view === "projectorDeck") && <ConferenceProjector rows={shown} index={index} setIndex={setIndex}
+        size={projectorSize} setSize={setProjectorSize} onExit={() => setView("table")}
+        onDeck={(position) => { setIndex(position); setView("projectorDeck"); }} onBack={() => setView("projector")} showingDeck={view === "projectorDeck"}>
+        {deck}
+      </ConferenceProjector>}
       <div className={split ? "conf-workspace conf-workspace-split" : "conf-workspace"}>
         {cases && (view === "table" || split) && shown.length > 0 && (
           <section className="conf-agenda-pane" aria-label="ตารางประชุม">
@@ -292,38 +332,7 @@ export default function ResidentConference({ user, initialCase = null }) {
           <h2>Deck</h2><p>เลือกเคสจากตารางด้านซ้ายเพื่อดูรายละเอียด ภาพ และข้ออภิปราย</p>
         </section>}
 
-        {cases && showDeck && current && (
-          <section ref={deckPane} className="conf-deck-pane" aria-label="Deck" tabIndex={split ? 0 : undefined}>
-            <div className="case-weekbar">
-              <select aria-label="เลือกเคส" value={Math.min(index, shown.length - 1)} onChange={(event) => setIndex(Number(event.target.value))}>
-                {shown.map((row, position) => <option key={row.id} value={position}>{row.case_code} · {row.diagnosis}</option>)}
-              </select>
-              <button type="button" className="secondary-button" disabled={index === 0} onClick={() => setIndex(index - 1)}>ก่อนหน้า</button>
-              <strong>{Math.min(index, shown.length - 1) + 1} / {shown.length}</strong>
-              <button type="button" className="secondary-button" disabled={index >= shown.length - 1} onClick={() => setIndex(index + 1)}>ถัดไป</button>
-            </div>
-            <div className="case-split">
-              <div>
-                <p><span className="case-count">{current.case_code}</span> <span className="case-count">{caseUnitLabel(current.unit_name)}</span> <CaseTypeChip type={current.treatment_type} /></p>
-                <h2>{current.diagnosis}</h2>
-                <p className="case-muted">{caseSexLabel(current.sex)} {current.age_years} ปี · รับไว้ {thaiDate(current.admit_date)} · Owner: {personName(people, current.owner_id)}</p>
-                <div className="case-field"><small>Management</small>{current.management || "ยังไม่ระบุ"}</div>
-                <div className="case-field"><small>Operation</small>{current.operation || "ยังไม่ระบุ"}</div>
-              </div>
-              <div>
-                <div className="case-present-image">
-                  {media[photo] ? <CasePhoto key={current.id} src={media[photo].url}
-                    label={media[photo].caption || `ภาพที่ ${photo + 1}`} photos={media} startIndex={photo}
-                    onRefresh={() => setMediaVersion(n => n + 1)} /> : <span>ยังไม่มีภาพแนบ</span>}
-                </div>
-                <div className="button-row">
-                  {media.map((item, position) => <button key={item.id} type="button" className={position === photo ? "primary-button" : "secondary-button"} onClick={() => setPhoto(position)}>ภาพ {position + 1}</button>)}
-                </div>
-              </div>
-            </div>
-            <CaseNotes key={`${current.id}|${meetingDate}`} caseId={current.id} user={user} people={people} meetingDate={meetingDate} />
-          </section>
-        )}
+        {view !== "projectorDeck" && deck}
       </div>
 
       {editing && (
