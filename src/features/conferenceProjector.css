@@ -1,23 +1,28 @@
-dialog.rc-projector { position:fixed; inset:0; margin:0; box-sizing:border-box; width:100%; max-width:none; height:100dvh; max-height:none; border:0; border-top:6px solid #16675f; padding:0 clamp(12px,3vw,56px); background:#fcfcf9; color:#193937; overflow:auto; }
+dialog.rc-projector { position:fixed; inset:0; margin:0; box-sizing:border-box; width:100%; max-width:none; height:100dvh; max-height:none; border:0; border-top:6px solid var(--brand); padding:0 clamp(12px,3vw,56px); background:var(--surface); color:var(--text); overflow:auto; }
 .rc-projector[open] { display:flex; flex-direction:column; }
-.rc-projector header,.rc-projector footer { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:1.5vh 0; }
-.rc-projector header { border-bottom:1px solid #aec4bf; }
-.rc-projector h2 { font:600 clamp(24px,3.5vw,66px)/1.1 Georgia,serif; margin:0; }
-.rc-projector small { display:block; font-size:clamp(11px,1.05vw,20px); color:#44655f; }
-.rc-projector header strong { font-size:clamp(16px,2.3vw,42px); }
+dialog.rc-projector > header,dialog.rc-projector > footer { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:1.5vh 0; }
+dialog.rc-projector > header { border-bottom:1px solid var(--line-strong); }
+dialog.rc-projector { font-family:var(--font-sans); }
+.rc-projector small { display:block; font-size:clamp(11px,1.05vw,20px); color:var(--text-muted); }
+dialog.rc-projector > header strong { font-size:clamp(16px,2.3vw,42px); }
 .rc-projector table { border-collapse:collapse; width:100%; table-layout:fixed; }
-.rc-projector th,.rc-projector td { text-align:left; padding:.4em; border-bottom:1px solid #cdd9d3; overflow-wrap:anywhere; }
+.rc-projector th,.rc-projector td { text-align:left; padding:.4em; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
 .rc-projector th:first-child { width:10%; } .rc-projector th:nth-child(2) { width:15%; }
 .rc-projector tbody tr { height:12vh; font-size:clamp(16px,min(2.45vw,4.3vh),54px); line-height:1.2; cursor:pointer; }
 .rc-projector .large tbody tr { height:20vh; font-size:clamp(18px,min(3.3vw,6vh),72px); }
-.rc-projector .band { background:#f5efdf; }
-.rc-projector tr[aria-current] td:first-child { box-shadow:inset 4px 0 #15695f; }
-.rc-projector tr[aria-current] b,.rc-projector button[aria-pressed=true] { background:#145c53; color:white; padding:.1em .35em; border-radius:4px; }
+.rc-projector .band { background:var(--brand-soft); }
+.rc-projector tr[aria-current] td:first-child { box-shadow:inset 4px 0 var(--brand); }
+.rc-projector tr[aria-current] b,dialog.rc-projector > footer button[aria-pressed=true] { background:var(--brand-dark); color:white; padding:.1em .35em; border-radius:4px; }
 .rc-projector td button { font:inherit; font-weight:700; color:inherit; border:0; background:none; text-align:left; cursor:pointer; padding:0; }
-.rc-projector footer { margin-top:auto; flex-wrap:wrap; border-top:1px solid #aec4bf; }
-.rc-projector footer button { font:inherit; padding:.35em .6em; border:1px solid #9bb3ab; border-radius:5px; background:#fff; color:#193937; }
-.rc-projector footer button:disabled { opacity:.45; }
-dialog.rc-projector h2 { font:600 clamp(26px,3.4vw,64px)/1.12 Georgia,serif; color:#163b36; }
+dialog.rc-projector > footer { margin-top:auto; flex-wrap:wrap; border-top:1px solid var(--line-strong); }
+dialog.rc-projector > footer button { font:inherit; padding:.35em .6em; border:1px solid var(--line-strong); border-radius:5px; background:#fff; color:var(--text); }
+dialog.rc-projector > footer button:disabled { opacity:.45; }
+dialog.rc-projector > header h2 { margin:0; font:700 clamp(26px,3.4vw,64px)/1.2 var(--font-sans); color:var(--brand); }
 .rc-projector td:first-child b { display:inline-block; line-height:1.1; }
 .rc-projector td:first-child small { margin-top:.3em; }
-dialog.rc-projector th,.rc-projector footer { font-size:clamp(14px,1.25vw,24px); }
+dialog.rc-projector th,dialog.rc-projector > footer { font-size:clamp(14px,1.25vw,24px); }
+
+dialog.rc-projector > header { background:var(--surface); color:var(--text); }
+.rc-projector .projected-case { flex:1; min-height:0; overflow:auto; padding-block:2vh; }
+.rc-projector .projected-case .case-split h2 { font-size:clamp(26px,3.2vw,56px); line-height:1.25; }
+.rc-projector .projected-case .case-field { font-size:clamp(18px,1.8vw,32px); }
