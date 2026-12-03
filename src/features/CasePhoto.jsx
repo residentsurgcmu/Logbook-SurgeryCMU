@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
-export default function CasePhoto({ src, label, onRefresh, photos, startIndex = 0 }) {
+export default function CasePhoto({ src, label, onRefresh, photos, startIndex = 0, canSave, onSave }) {
   const viewer = useRef(null);
   const viewport = useRef(null);
   const center = useRef(null);
@@ -13,6 +13,29 @@ export default function CasePhoto({ src, label, onRefresh, photos, startIndex = 
   const photoLabel = picture?.caption || (photos ? `ภาพที่ ${index + 1}` : label);
   const [open, setOpen] = useState(false);
   const [angle, setAngle] = useState(0);
+  const [baseline, setBaseline] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  const thumbnailAngle = photos?.[startIndex]?.rotation_deg || 0;
+  function selectPhoto(next) {
+    const saved = photos?.[next]?.rotation_deg || 0;
+    setAngle(saved);
+    setBaseline(saved);
+    setIndex(next);
+    setMessage("");
+  }
+  async function save() {
+    if (saving || !picture || !canSave?.(picture)) return;
+    setSaving(true);
+    try {
+      await onSave(picture.id, baseline, angle);
+      setBaseline(angle);
+      setMessage("บันทึกมุมภาพแล้ว");
+    } catch {
+      setMessage("บันทึกไม่สำเร็จ กรุณาปิดรูปและโหลดรูปล่าสุดก่อนลองอีกครั้ง");
+      onRefresh?.();
+    } finally { setSaving(false); }
+  }
   const [scale, setScale] = useState(1);
   const [failedSrc, setFailedSrc] = useState(null);
 
@@ -34,18 +57,18 @@ export default function CasePhoto({ src, label, onRefresh, photos, startIndex = 
   }, [scale]);
 
   function close() {
+    if (saving) return;
     viewer.current?.close();
     setOpen(false);
   }
 
   function move(next) {
-    if (next < 0 || next >= photos.length) return;
+    if (saving || next < 0 || next >= photos.length) return;
     center.current = null;
     viewport.current?.scrollTo(0, 0);
     drag.current = null;
     setScale(1);
-    setAngle(0);
-    setIndex(next);
+    selectPhoto(next);
     setFailedSrc(null);
   }
 
@@ -72,9 +95,9 @@ export default function CasePhoto({ src, label, onRefresh, photos, startIndex = 
   }
 
   return <>
-    <button type="button" className="case-photo-trigger" aria-label={`ดูรูปใหญ่: ${label}`}
-      onClick={() => { setIndex(startIndex); setAngle(0); setScale(1); setHand(true); setFailedSrc(null); setOpen(true); }}>
-      {src ? <img src={src} alt={label} /> : <span className="case-media-empty">โหลดภาพไม่สำเร็จ · เปิดเพื่อลองใหม่</span>}
+    <button type="button" className={thumbnailAngle ? "case-photo-trigger rotated-thumb" : "case-photo-trigger"} aria-label={`ดูรูปใหญ่: ${label}`}
+      onClick={() => { selectPhoto(startIndex); setScale(1); setHand(true); setFailedSrc(null); setOpen(true); }}>
+      {src ? <img style={thumbnailAngle ? { transform: `translate(-50%, -50%) rotate(${thumbnailAngle}deg)`, width: thumbnailAngle % 180 ? "100cqh" : "100%", height: thumbnailAngle % 180 ? "100cqw" : "100%" } : undefined} src={src} alt={label} /> : <span className="case-media-empty">โหลดภาพไม่สำเร็จ · เปิดเพื่อลองใหม่</span>}
     </button>
     {open && <dialog ref={viewer} className="case-photo-dialog" aria-labelledby={title}
       onKeyDown={(event) => {
@@ -95,8 +118,10 @@ export default function CasePhoto({ src, label, onRefresh, photos, startIndex = 
           <button type="button" className="secondary-button" onClick={() => zoom(1)}>พอดีจอ</button>
           <button type="button" className="secondary-button" aria-label="ขยายรูป" disabled={scale === 4} onClick={() => zoom(scale + 0.5)}>+</button>
           <button type="button" className="secondary-button" aria-pressed={hand && scale > 1} disabled={scale === 1} onClick={() => setHand(!hand)}>✋ ลากรูป</button>
-          <button type="button" className="secondary-button" aria-label="หมุนทวนเข็มนาฬิกา 90 องศา" onClick={() => setAngle(a => (a + 270) % 360)}>↶ ทวนเข็ม</button>
-          <button type="button" className="secondary-button" aria-label="หมุนตามเข็มนาฬิกา 90 องศา" onClick={() => setAngle(a => (a + 90) % 360)}>↷ ตามเข็ม</button>
+          <button type="button" className="secondary-button" disabled={saving} aria-label="หมุนทวนเข็มนาฬิกา 90 องศา" onClick={() => { setMessage(""); setAngle(a => (a + 270) % 360); }}>↶ ทวนเข็ม</button>
+          <button type="button" className="secondary-button" disabled={saving} aria-label="หมุนตามเข็มนาฬิกา 90 องศา" onClick={() => { setMessage(""); setAngle(a => (a + 90) % 360); }}>↷ ตามเข็ม</button>
+          {canSave?.(picture) && <button type="button" className="primary-button" disabled={saving || angle === baseline} onClick={save}>{saving ? "กำลังบันทึก…" : "บันทึกมุมภาพ"}</button>}
+          {message && <span role="status">{message}</span>}
           {photos?.length > 1 && <>
             <button type="button" className="secondary-button" aria-label="รูปก่อนหน้า" disabled={index === 0} onClick={() => move(index - 1)}>←</button>
             <span aria-live="polite">{index + 1} / {photos.length}</span>

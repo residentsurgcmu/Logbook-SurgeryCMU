@@ -682,3 +682,6 @@ button.admission-archive-heading { cursor: pointer; }
 
 .app-conference-status { flex: 0 1 auto; min-width: 0; max-width: 240px; padding: 4px 8px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
 @media (max-width: 650px) { .app-conference-status > span { display: none; } }
+
+.case-photo-trigger.rotated-thumb { position:relative; container-type:size; aspect-ratio:4/3; overflow:hidden; }
+.case-photo-trigger.rotated-thumb img { position:absolute; inset:auto; left:50%; top:50%; max-width:none; max-height:none; object-fit:contain; }
