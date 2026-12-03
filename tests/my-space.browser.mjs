@@ -15,7 +15,7 @@ try {
     const url = new URL(route.request().url());
     if (url.hostname === "127.0.0.1") return route.continue();
     if (url.pathname.endsWith("/list_resident_calendar_events")) return route.fulfill({ json: [] });
-    if (url.pathname.endsWith("/resident_round_attendance")) return route.fulfill({ status: attendanceError ? 500 : 200, contentType: "application/json", body: JSON.stringify(attendanceError ? { message: "Synthetic attendance failure" } : [{ session_id: "fixture-meeting", checked_in_at: "2026-10-16T04:03:00Z" }]) });
+    if (url.pathname.endsWith("/my_resident_round_history")) return route.fulfill({ status: attendanceError ? 500 : 200, contentType: "application/json", body: JSON.stringify(attendanceError ? { message: "Synthetic attendance failure" } : [{ session_id: "fixture-meeting", checked_in_at: "2026-10-16T04:03:00Z", conference_name: "Upper GI Journal Club" }]) });
     if (url.pathname.endsWith("/rc04_open_read_set")) { ownReadCalls++; ok(route.request().postDataJSON().p_scope === "own", "My Space requests own scope only"); return route.fulfill({ contentType: "application/json", body: JSON.stringify(at(28)) }); }
     if (url.pathname.endsWith("/rc04_read_page")) { const data = at(29); data.manifest_id = route.request().postDataJSON().p_manifest_id; data.rows = data.rows.filter((r) => r.resident_id === data.rows[0].resident_id); data.row_count = data.rows.length; return route.fulfill({ contentType: "application/json", body: JSON.stringify(data) }); }
     return route.abort();
@@ -63,6 +63,13 @@ try {
   await page.getByRole("combobox", { name: "ปีการศึกษา", exact: true }).selectOption({ index: 1 }); ok(await page.locator(".ms-exam-cell").count() === 0, "year change hides scores");
   await page.getByRole("tab", { name: "ภาพรวม", exact: true }).click(); await page.getByRole("tab", { name: "ผลสอบ", exact: true }).click(); ok(await page.locator(".ms-exam-cell").count() === 0, "tab re-entry starts hidden");
   await page.evaluate(() => window.setMySpaceScenario("empty")); await page.getByRole("tab", { name: "ภาพรวม", exact: true }).click(); ok(await page.getByText("ตอนนี้ไม่มีแบบที่รอ Staff ประเมิน", { exact: true }).isVisible(), "empty state readable");
+  await page.getByRole("tab", { name: "การประชุม", exact: true }).click();
+  await page.getByLabel("กรองประเภทการประชุม", { exact: true }).waitFor();
+  await page.locator(".ms-page select").filter({ has: page.getByRole("option", { name: "ทุกปีการศึกษา", exact: true }) }).selectOption("all");
+  await page.getByRole("button", { name: "Conference กลาง (0)", exact: true }).click();
+  ok(await page.getByText("ไม่มีประวัติเช็คชื่อในช่วงและประเภทที่เลือก", { exact: true }).isVisible(), "central filter excludes breakout check-in");
+  await page.getByRole("button", { name: "Conference ย่อย (1)", exact: true }).click();
+  ok(await page.getByText("Upper GI Journal Club", { exact: true }).isVisible(), "breakout history shows conference name");
   attendanceError = true; await open(390); await page.getByRole("alert").waitFor(); ok(await page.getByRole("heading", { name: "ความก้าวหน้าของฉัน", exact: true }).isVisible(), "attendance failure keeps progress visible");
   attendanceError = false; await open(1440); await page.screenshot({ path: "../myspace-live-desktop.png", fullPage: true });
   await open(390); await page.screenshot({ path: "../myspace-live-phone.png", fullPage: true });

@@ -1,6 +1,8 @@
+import RoundHistory, { useRoundHistory } from "./RoundHistory";
+import { academicYearStart } from "../residentAssessmentRules";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import { listAdminAccounts, loadRoundAttendanceAdjustments, recordMissingRoundAttendance, saveNamedRoundConference, cancelRoundSession, checkInRound, clearRoundCmeQr, closeRound, currentRoundQrs, loadMyRoundCmeUrl, loadOwnRoundAttendance, loadRoundAdminData, loadRoundCmeQrUrl, loadRoundCmeSpeakerQr, openRound, updateRoundSession, uploadRoundCmeQr } from "../residentApi";
+import { listAdminAccounts, loadRoundAttendanceAdjustments, recordMissingRoundAttendance, saveNamedRoundConference, cancelRoundSession, checkInRound, clearRoundCmeQr, closeRound, currentRoundQrs, loadMyRoundCmeUrl, loadRoundAdminData, loadRoundCmeQrUrl, loadRoundCmeSpeakerQr, openRound, updateRoundSession, uploadRoundCmeQr } from "../residentApi";
 import { exportRoundAttendancePdf, filterRoundAttendance, roundSessionsInDateRange } from "../roundAttendanceExport";
 import { RoundQrScanner } from "./RoundQrScanner";
 import { cmeRequiresTap } from "../roundCme";
@@ -525,7 +527,7 @@ export function RoundCheckIn({ token: linkToken, onTokenUsed: onLinkTokenUsed, u
   const [result, setResult] = useState(null);
   const [cme, setCme] = useState(null);
   const checkInSequence = useRef(0);
-  const [history, setHistory] = useState([]);
+  const history = useRoundHistory(user?.id, !token, checkInSequence.current);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(Boolean(token));
   const submittedToken = useRef("");
@@ -570,11 +572,7 @@ export function RoundCheckIn({ token: linkToken, onTokenUsed: onLinkTokenUsed, u
       }
       // Without a token the page is back to history: allow the same QR to be scanned again.
       submittedToken.current = "";
-      try {
-        const records = await loadOwnRoundAttendance();
-        if (mounted.current) setHistory(records);
-      } catch (nextError) { if (mounted.current) setError(nextError.message || "โหลดประวัติการเช็คชื่อไม่สำเร็จ"); }
-      finally { if (mounted.current) setBusy(false); }
+      setBusy(false);
     }
     run();
   }, [token]);
@@ -585,7 +583,7 @@ export function RoundCheckIn({ token: linkToken, onTokenUsed: onLinkTokenUsed, u
     {error && <p className="form-error" role="alert">{error}</p>}
     {!token && <><p>สแกน QR ที่แสดงในห้องประชุมเพื่อเช็คชื่อ</p><RoundQrScanner onToken={setScannedToken} disabled={busy} role={user?.role} quickScan={quickScan} onQuickScanStarted={onQuickScanStarted} /></>}
     <h3>ประวัติการเช็คชื่อของฉัน</h3>
-    {history.length ? <ul>{history.map((item) => <li key={item.session_id}>{thaiTime(item.checked_in_at)}</li>)}</ul> : <p>ยังไม่มีประวัติการเช็คชื่อ</p>}
+    {user && !token && <RoundHistory history={history} yearStart={academicYearStart()} />}
     {user && !token && <SeatMapPanel user={user} refreshKey={result?.checked_in_at || ""} checkedInSessionId={result?.session_id || activeConferenceId || ""} />}
   </section>;
 }
