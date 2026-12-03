@@ -4,6 +4,7 @@ import { bangkokIsoDate, shiftIsoDate } from "../roundSchedule";
 import { loadAdmissionCases, loadCaseMedia, loadCasePeople, loadCasesByIds, loadConferenceSession, resetConferenceAgenda, saveConferenceAgenda } from "../residentCasesApi";
 import { exportWeekDeck } from "../casePptxExport";
 import { agendaCandidates, buildAgenda, canManageConference, conferenceRangeProblem, includedRows, moveId, moveToIndex } from "../conferenceAgenda";
+import ConferenceProjector from "./ConferenceProjector";
 import CasePhoto from "./CasePhoto";
 import ConferenceDateFilter from "../components/ConferenceDateFilter";
 import { includesConferenceDay } from "../conferenceDisplayDates";
@@ -34,13 +35,14 @@ export default function ResidentConference({ user, initialCase = null }) {
   const [cases, setCases] = useState(null);              // cases for the range + the added older ones
   const [people, setPeople] = useState([]);
   const [requestedView, setView] = useState(initialCase ? "deck" : "table");
+  const [projectorSize, setProjectorSize] = useState(5);
   const [splitAvailable, setSplitAvailable] = useState(false);
   const [splitSelected, setSplitSelected] = useState(false);
   const panel = useRef(null);
   const deckPane = useRef(null);
   const view = requestedView === "split" && !splitAvailable ? (splitSelected ? "deck" : "table") : requestedView;
   const split = view === "split";
-  const showDeck = view === "deck" || (split && splitSelected);
+  const showDeck = view === "projectorDeck" || view === "deck" || (split && splitSelected);
   useEffect(() => {
     if (typeof ResizeObserver !== "function") return;
     const host = panel.current.closest(".conference-main") || panel.current;
@@ -213,6 +215,7 @@ export default function ResidentConference({ user, initialCase = null }) {
             <div className="case-view-switch" role="group" aria-label="รูปแบบการแสดงรายการประชุม">
               <button type="button" className={view === "table" ? "active" : ""} aria-pressed={view === "table"} onClick={() => setView("table")}>Table</button>
               <button type="button" className={view === "deck" ? "active" : ""} aria-pressed={view === "deck"} onClick={() => setView("deck")}>Deck</button>
+              <button type="button" disabled={!shown.length} onClick={() => setView("projector")}>โหมดฉาย</button>
               {splitAvailable && <button type="button" className={split ? "active" : ""} aria-pressed={split} onClick={openSplit}>Table + Deck</button>}
             </div>
             <label>Type<select value={typeFilter} onChange={(event) => { setTypeFilter(event.target.value); resetSelection(); }}><option value="all">ทุก Type</option>{CASE_TYPES.map(([value, name]) => <option key={value} value={value}>{name}</option>)}<option value="unset">ยังไม่ระบุ</option></select></label>
@@ -228,6 +231,9 @@ export default function ResidentConference({ user, initialCase = null }) {
         </>
       )}
 
+      {view === "projector" && <ConferenceProjector rows={shown} index={index} setIndex={setIndex}
+        size={projectorSize} setSize={setProjectorSize} onExit={() => setView("table")}
+        onDeck={(position) => { setIndex(position); setView("projectorDeck"); }} />}
       <div className={split ? "conf-workspace conf-workspace-split" : "conf-workspace"}>
         {cases && (view === "table" || split) && shown.length > 0 && (
           <section className="conf-agenda-pane" aria-label="ตารางประชุม">
@@ -295,6 +301,7 @@ export default function ResidentConference({ user, initialCase = null }) {
         {cases && showDeck && current && (
           <section ref={deckPane} className="conf-deck-pane" aria-label="Deck" tabIndex={split ? 0 : undefined}>
             <div className="case-weekbar">
+              {view === "projectorDeck" && <button type="button" className="secondary-button" onClick={() => setView("projector")}>กลับโหมดฉาย</button>}
               <select aria-label="เลือกเคส" value={Math.min(index, shown.length - 1)} onChange={(event) => setIndex(Number(event.target.value))}>
                 {shown.map((row, position) => <option key={row.id} value={position}>{row.case_code} · {row.diagnosis}</option>)}
               </select>
