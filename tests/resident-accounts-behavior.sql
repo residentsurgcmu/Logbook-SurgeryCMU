@@ -510,6 +510,19 @@ begin
   reset role;
   perform t.ok(exists(select 1 from public.resident_case_media where id=media_id and caption='New caption'),'uploader can rename one photo');
   perform t.err('workflow_resident',rename,'changed','stale caption cannot overwrite');
+  statement := format('select public.rotate_resident_case_media(%L,0,90)',media_id);
+  perform t.err('workflow_staff',statement,'cannot be edited','other Staff cannot rotate a photo');
+  perform t.as_user('workflow_resident');
+  set local role authenticated;
+  execute statement;
+  reset role;
+  perform t.err('workflow_resident',statement,'changed','stale orientation cannot overwrite');
+  perform t.as_user('adm');
+  set local role authenticated;
+  perform public.rotate_resident_case_media(media_id,90,270);
+  reset role;
+  perform t.ok(exists(select 1 from public.resident_case_media where id=media_id and rotation_deg=270 and caption='New caption'),'admin can rotate without changing caption');
+
 end $$;
 
 -- Pending invitation cancellation preserves its account and audit while revoking the old links.

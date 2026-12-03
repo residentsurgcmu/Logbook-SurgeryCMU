@@ -33,6 +33,7 @@ import {
   loadAdmissionCases,
   loadCaseMedia,
   renameCaseMedia,
+  rotateCaseMedia,
   loadCasePeople,
   loadCasesByIds,
   purgeAdmissionCase,
@@ -70,6 +71,16 @@ const caseToForm = (row) => ({
   treatment_type: row.treatment_type || "",
   owner_id: row.owner_id,
 });
+
+function orientationEditor(user, setMedia) {
+  return {
+    canSave: item => Boolean(item && canDeleteMedia(user, item)),
+    onSave: async (id, expected, rotation) => {
+      await rotateCaseMedia(id, expected, rotation);
+      setMedia(items => items?.map(item => item.id === id ? { ...item, rotation_deg: rotation } : item));
+    },
+  };
+}
 
 function CaseForm({ user, people, initial, hnRequired, onSaved, onReload, onClose }) {
   const [form, setForm] = useState(() => (initial ? caseToForm(initial) : emptyForm(user)));
@@ -254,7 +265,7 @@ function CaseForm({ user, people, initial, hnRequired, onSaved, onReload, onClos
         <p className="case-muted">บันทึกป้ายกำกับและลบรูปมีผลทันที · ห้ามใส่ข้อมูลระบุตัวผู้ป่วย</p>
         <div className="case-media">
           {existingMedia?.map((item, index) => <figure key={item.id}>
-            <CasePhoto src={item.url} label={item.caption || `รูปเดิมที่ ${index + 1}`} photos={existingMedia} startIndex={index} onRefresh={() => setMediaRevision(n => n + 1)} />
+            <CasePhoto src={item.url} label={item.caption || `รูปเดิมที่ ${index + 1}`} {...orientationEditor(user, setExistingMedia)} photos={existingMedia} startIndex={index} onRefresh={() => setMediaRevision(n => n + 1)} />
             <label>ป้ายกำกับรูปเดิมที่ {index + 1}<input value={savedCaptions[item.id] ?? item.caption ?? ""} maxLength={200}
               disabled={!canDeleteMedia(user, item) || busy || mediaBusy} onChange={e => setSavedCaptions({ ...savedCaptions, [item.id]: e.target.value })} /></label>
             {canDeleteMedia(user, item) && <div className="button-row">
@@ -392,7 +403,7 @@ function CaseDetail({ user, people, row, notice, onEdit, onPresent, onChanged, o
           <div className="case-media">
             {(media || []).map((item, index) => (
               <figure key={item.id}>
-                <CasePhoto src={item.url} label={item.caption || `ภาพ ${index + 1}`} onRefresh={reloadMedia} photos={media} startIndex={index} />
+                <CasePhoto src={item.url} label={item.caption || `ภาพ ${index + 1}`} onRefresh={reloadMedia} {...orientationEditor(user, setMedia)} photos={media} startIndex={index} />
                 <figcaption>{item.caption || `ภาพ ${index + 1}`}</figcaption>
                 {user.role === "admin" ? (
                   <button type="button" className="danger-button case-media-delete" disabled={busy} onClick={() => { if (window.confirm("ลบภาพนี้ถาวร? ไฟล์จะถูกลบออกจากระบบและกู้คืนไม่ได้")) run(async () => { await purgeCaseMedia(item.id); await reloadMedia(); await onChanged(); }); }}>ลบถาวร</button>

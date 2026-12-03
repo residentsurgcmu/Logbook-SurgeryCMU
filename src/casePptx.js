@@ -110,12 +110,24 @@ export function renderSlides(pptx, slides) {
 }
 
 // Browser only: fetch a signed image URL as a data URL plus its pixel size.
-export async function loadSlideImage(url) {
+export async function loadSlideImage(url, rotation = 0) {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const blob = await response.blob();
   const bitmap = await createImageBitmap(blob);
   const { width, height } = bitmap;
+  if (rotation) {
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = rotation % 180 ? height : width;
+      canvas.height = rotation % 180 ? width : height;
+      const ctx = canvas.getContext("2d");
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.rotate(rotation * Math.PI / 180);
+      ctx.drawImage(bitmap, -width / 2, -height / 2);
+      return { data: canvas.toDataURL("image/png"), width: canvas.width, height: canvas.height };
+    } finally { bitmap.close?.(); }
+  }
   bitmap.close?.();
   const data = await new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -128,7 +140,7 @@ export async function loadSlideImage(url) {
 
 // An image that cannot be loaded is left out (image: null) instead of failing the whole deck.
 export const withSlideImages = (media) =>
-  Promise.all(media.map(async (item) => ({ ...item, image: item.url ? await loadSlideImage(item.url).catch(() => null) : null })));
+  Promise.all(media.map(async (item) => ({ ...item, image: item.url ? await loadSlideImage(item.url, item.rotation_deg).catch(() => null) : null })));
 
 export async function downloadDeck(fileName, slides) {
   const { default: PptxGenJS } = await import("pptxgenjs");

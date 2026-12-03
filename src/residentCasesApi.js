@@ -105,7 +105,7 @@ export async function purgeAdmissionCase(caseId) {
 export async function loadCaseMedia(caseId) {
   const { data, error } = await supabase
     .from("resident_case_media")
-    .select("id,storage_path,caption,created_by,created_at")
+    .select("id,storage_path,caption,created_by,created_at,rotation_deg")
     .eq("case_id", caseId)
     .is("deleted_at", null)
     .order("created_at", { ascending: true })
@@ -179,6 +179,13 @@ export async function uploadCaseImages(caseId, files, captions = []) {
     }
   }
   return { uploaded, failed };
+}
+
+export async function rotateCaseMedia(mediaId, expected, rotation) {
+  const { error } = await supabase.rpc("rotate_resident_case_media", {
+    p_media_id: mediaId, p_expected: expected, p_rotation: rotation,
+  });
+  fail(error);
 }
 
 export async function renameCaseMedia(mediaId, expectedCaption, caption) {
