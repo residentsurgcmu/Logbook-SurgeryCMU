@@ -11,18 +11,15 @@ const functionBody = (source, name) => {
   return source.slice(start, next === -1 ? undefined : next);
 };
 
-test("loadOwnRoundAttendance keeps its 20-row limit; the new reader pages through every row since the year start", async () => {
-  const api = await read("src/residentApi.js");
-  const old = functionBody(api, "loadOwnRoundAttendance");
-  assert.match(old, /\.limit\(20\)/);
-  const since = functionBody(api, "loadOwnRoundAttendanceSince");
-  assert.match(since, /fetchAllRows\(/);
-  assert.match(since, /resident_round_attendance/);
-  assert.match(since, /checked_in_at/);
-  assert.match(since, /\.gte\("checked_in_at",/);
-  assert.match(since, /T00:00:00\+07:00/);
-  assert.match(since, /\.order\("session_id"/); // deterministic order so offset paging is stable
-  assert.doesNotMatch(since, /\.limit\(/);
+test("both views use the same personal history reader with stable paging", async () => {
+  const api = functionBody(await read("src/residentApi.js"), "loadOwnRoundAttendance");
+  assert.match(api, /fetchAllRows\(/);
+  assert.match(api, /rpc\("my_resident_round_history"\)/);
+  assert.match(api, /order\("checked_in_at"/);
+  assert.match(api, /order\("session_id"/);
+  for (const file of ["src/features/ResidentMySpace.jsx", "src/features/RoundAttendance.jsx"]) {
+    assert.match(await read(file), /<RoundHistory history=/);
+  }
 });
 
 test("the page renders the seven sections with the exact Thai headings and labels", async () => {
@@ -44,7 +41,7 @@ test("summary keeps the independent EPA/PBA counters and units when grouped into
   assert.doesNotMatch(page, /counters\.(waiting|finishedThisYear)\}/);
   assert.match(page, /counters\.waitingUnknown > 0/);
   assert.match(page, /ระบุประเภท EPA\/PBA ไม่ได้ \{counters\.waitingUnknown\} คำขอ/);
-  assert.match(page, /attendance\.loading/);
+  assert.match(page, /useRoundHistory/);
   assert.match(page, /ยังโหลดความคืบหน้า EPA ไม่ได้/);
 });
 
@@ -65,13 +62,13 @@ test("forbidden wording and combined totals are absent from the page, module and
 test("the page never reads tables directly and uses only the one new API function", async () => {
   const page = await read("src/features/ResidentMySpace.jsx");
   assert.doesNotMatch(page, /supabase/);
-  assert.match(page, /loadOwnRoundAttendanceSince/);
+  assert.match(page, /useRoundHistory/);
 });
 
 test("attendance failure is isolated: the page has its own attendance error state and the counters render regardless", async () => {
-  const page = await read("src/features/ResidentMySpace.jsx");
-  assert.match(page, /attendance\.error/);
-  assert.match(page, /role="alert"/);
+  const history = await read("src/features/RoundHistory.jsx");
+  assert.match(history, /history\.error/);
+  assert.match(history, /role="alert"/);
 });
 
 test("mobile rules: 44px targets, no horizontal page scroll, wrapped long titles", async () => {

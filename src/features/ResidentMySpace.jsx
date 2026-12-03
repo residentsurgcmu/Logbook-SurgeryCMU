@@ -1,10 +1,10 @@
 import { UpcomingCalendar } from "./ResidentCalendar";
-import React, { useEffect, useId, useMemo, useState } from "react";
+import React, { useId, useMemo, useState } from "react";
 import { buildMySpace, PBA_TARGET, PBA_YEAR_TARGET, STUCK_TEXT } from "../mySpace";
 import { assessmentDisplayName, assessmentTopic } from "../mySpacePresentation";
 import AssessmentTopicIcon from "../components/AssessmentTopicIcon";
 import { academicYearStart, thaiDate } from "../residentAssessmentRules";
-import { loadOwnRoundAttendanceSince } from "../residentApi";
+import RoundHistory, { RoundHistorySummary, useRoundHistory } from "./RoundHistory";
 import { ManagedPersonalScores } from "./ManagedExams";
 import MySpaceXrayRadar from "./MySpaceXrayRadar";
 import MySpaceLayoutSettings from "./MySpaceLayoutSettings";
@@ -12,7 +12,6 @@ import ResidentStudioCard from "./ResidentStudioCard";
 import { MY_SPACE_CARD_LABELS, MY_SPACE_CARD_ORDER, loadMySpacePreferences, saveMySpacePreferences, withMySpaceCardSize } from "../mySpaceLayouts";
 
 const TABS = [["overview", "ภาพรวม"], ["assessment", "EPA / PBA"], ["exams", "ผลสอบ"], ["attendance", "การประชุม"]];
-const checkInTime = (iso) => new Intl.DateTimeFormat("th-TH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" }).format(new Date(iso));
 const statusText = { reached: "ถึงเกณฑ์แล้ว", finished: "ประเมินเสร็จแล้ว", waiting: "รอประเมิน", stuck: "ใช้ครบจำนวนครั้ง", open: "ยังไม่ถึงเกณฑ์", empty: "ยังไม่ส่ง", unknown: "ยังโหลดไม่ได้" };
 
 function TopicLabel({ item }) {
@@ -87,7 +86,7 @@ export default function ResidentMySpace(props) {
 function ResidentMySpaceAccount({ workspace, onOpenHistory, onOpenRequest, onNavigate }) {
   const yearStart = academicYearStart(new Date());
   const [tab, setTab] = useState("overview"), [filter, setFilter] = useState("all"), [allPba, setAllPba] = useState(false);
-  const [attendance, setAttendance] = useState({ rows: null, error: "", loading: true });
+  const attendance = useRoundHistory(workspace.user.id);
   const accountId = workspace.user.id;
   const [preferences, setPreferences] = useState(() => loadMySpacePreferences(accountId));
   const [draft, setDraft] = useState(null);
@@ -104,23 +103,15 @@ function ResidentMySpaceAccount({ workspace, onOpenHistory, onOpenRequest, onNav
     applyPreferences(withMySpaceCardSize(preferences, layout, card,
       size === "collapsed" ? preferences.expandedSizes[layout]?.[card] || "default" : "collapsed"));
   }
-  useEffect(() => {
-    let live = true;
-    setAttendance({ rows: null, error: "", loading: true });
-    loadOwnRoundAttendanceSince(yearStart)
-      .then((rows) => { if (live) setAttendance({ rows, error: "", loading: false }); })
-      .catch(() => { if (live) setAttendance({ rows: null, error: "โหลดข้อมูลการประชุมไม่สำเร็จ ลองรีเฟรชหน้านี้", loading: false }); });
-    return () => { live = false; };
-  }, [yearStart, workspace.user.id]);
   const data = useMemo(() => buildMySpace({ user: workspace.user, requests: workspace.requests, assessments: workspace.assessments,
-    templates: workspace.templates, epaProgress: workspace.epaProgress, attendance: attendance.rows,
-    profiles: workspace.allProfiles || workspace.profiles || [], now: new Date() }), [workspace, attendance.rows]);
+    templates: workspace.templates, epaProgress: workspace.epaProgress,
+    profiles: workspace.allProfiles || workspace.profiles || [], now: new Date() }), [workspace]);
   const { counters } = data;
   const matches = (item) => filter === "all" || (filter === "waiting" ? item.state === "waiting" : filter === "finished" ? ["reached", "finished"].includes(item.state) : ["empty", "open", "stuck"].includes(item.state));
   const epa = data.board.epa.filter(matches), pba = data.board.pba.forms.filter(matches);
   const changeTab = (next) => { setTab(next); setFilter("all"); setAllPba(false); };
   const openWaiting = () => { setTab("assessment"); setFilter("waiting"); setAllPba(true); };
-  const attendanceSummary = attendance.loading ? <p className="ms-empty" role="status">กำลังโหลด…</p> : attendance.error ? <p className="ms-error" role="alert">{attendance.error}</p> : <><p className="ms-attendance-count"><b>{data.attendance.countThisYear}</b> ครั้งที่เช็คชื่อแล้ว</p><p className="ms-muted">{data.year.label}</p></>;
+  const attendanceSummary = <><p className="ms-muted">{data.year.label}</p><RoundHistorySummary history={attendance} yearStart={yearStart} /></>;
   const waiting = <section className="ms-card" aria-labelledby={`${id}-waiting`}><div className="ms-card-heading"><h2 id={`${id}-waiting`}>รอการประเมิน</h2></div>
     {data.waitingList.length === 0 ? <p className="ms-empty">ตอนนี้ไม่มีแบบที่รอ Staff ประเมิน</p> : <ul className="ms-activity-list">{data.waitingList.slice(0, 3).map((item) => <li key={item.id}><TopicLabel item={item} /><div className="ms-activity-meta">Staff: {item.staffName} · ส่งเมื่อ {thaiDate(item.submittedAt)} · รอมา {item.daysWaiting} วัน</div></li>)}</ul>}
     {data.waitingList.length > 3 && <p className="ms-muted">ยังมีอีก {data.waitingList.length - 3} คำขอ</p>}
@@ -186,8 +177,8 @@ function ResidentMySpaceAccount({ workspace, onOpenHistory, onOpenRequest, onNav
           <button type="button" className="ms-link ms-link-quiet" onClick={onOpenRequest}>ไปส่งแบบประเมิน →</button>
         </section></div></div></>}
       {tab === "exams" && <ManagedPersonalScores key={workspace.user.id} userId={workspace.user.id} personalLayout />}
-      {tab === "attendance" && <section className="ms-card"><h2>การเข้าร่วมประชุมของฉัน</h2><p className="ms-muted">ข้อมูลประกอบ ไม่ใช่คะแนน</p>{attendanceSummary}
-        {!attendance.loading && !attendance.error && (data.attendance.last5.length === 0 ? <p className="ms-empty">ยังไม่มีการเช็คชื่อในปีการศึกษานี้</p> : <ul className="ms-meeting-list">{data.attendance.last5.map((iso, i) => <li key={`${iso}-${i}`}><strong>ครั้งที่ {data.attendance.countThisYear - i}</strong><span>{checkInTime(iso)}</span></li>)}</ul>)}
+      {tab === "attendance" && <section className="ms-card"><h2>การเข้าร่วมประชุมของฉัน</h2><p className="ms-muted">ข้อมูลประกอบ ไม่ใช่คะแนน</p>
+        <RoundHistory history={attendance} yearStart={yearStart} />
       </section>}
     </div>
     </>}

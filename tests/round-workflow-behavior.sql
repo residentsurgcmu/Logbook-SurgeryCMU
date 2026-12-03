@@ -142,6 +142,20 @@ begin
    raise exception 'next room not available once the other round ended';
  end if;
  raise notice 'PASS separate QR per simultaneous round, one active membership, and matching status';
+ if (select count(*) from public.my_resident_round_history()) <> 2
+   or not exists(select 1 from public.my_resident_round_history() where session_id=v_live and conference_name is null)
+   or not exists(select 1 from public.my_resident_round_history() where session_id=v_parallel and conference_name='Overlapping unit conference') then
+   raise exception 'own history did not return one central and one breakout check-in';
+ end if;
+ perform set_config('request.jwt.claim.sub','e0000000-0000-4000-8000-000000000003',true);
+ if (select count(*) from public.my_resident_round_history()) <> 1
+   or exists(select 1 from public.my_resident_round_history() where session_id=v_parallel) then
+   raise exception 'another resident check-in escaped own history';
+ end if;
+ perform set_config('request.jwt.claim.sub','e0000000-0000-4000-8000-000000000002',true);
+ if has_function_privilege('anon','public.my_resident_round_history()','EXECUTE') then raise exception 'anonymous history grant';end if;
+ raise notice 'PASS personal history labels and caller isolation';
+
 
  begin perform public.admin_record_missing_round_attendance(v_live,'e0000000-0000-4000-8000-000000000002',v_before,'confirmed attendance');raise exception 'resident corrected attendance';exception when others then if sqlerrm not like '%Active Admin%' then raise;end if;end;
  raise notice 'PASS Resident cannot record missing attendance';
