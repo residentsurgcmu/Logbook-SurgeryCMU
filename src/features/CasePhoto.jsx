@@ -12,6 +12,7 @@ export default function CasePhoto({ src, label, onRefresh, photos, startIndex = 
   const photoSrc = photos ? picture?.url : src;
   const photoLabel = picture?.caption || (photos ? `ภาพที่ ${index + 1}` : label);
   const [open, setOpen] = useState(false);
+  const [angle, setAngle] = useState(0);
   const [scale, setScale] = useState(1);
   const [failedSrc, setFailedSrc] = useState(null);
 
@@ -43,6 +44,7 @@ export default function CasePhoto({ src, label, onRefresh, photos, startIndex = 
     viewport.current?.scrollTo(0, 0);
     drag.current = null;
     setScale(1);
+    setAngle(0);
     setIndex(next);
     setFailedSrc(null);
   }
@@ -71,7 +73,7 @@ export default function CasePhoto({ src, label, onRefresh, photos, startIndex = 
 
   return <>
     <button type="button" className="case-photo-trigger" aria-label={`ดูรูปใหญ่: ${label}`}
-      onClick={() => { setIndex(startIndex); setScale(1); setHand(true); setFailedSrc(null); setOpen(true); }}>
+      onClick={() => { setIndex(startIndex); setAngle(0); setScale(1); setHand(true); setFailedSrc(null); setOpen(true); }}>
       {src ? <img src={src} alt={label} /> : <span className="case-media-empty">โหลดภาพไม่สำเร็จ · เปิดเพื่อลองใหม่</span>}
     </button>
     {open && <dialog ref={viewer} className="case-photo-dialog" aria-labelledby={title}
@@ -88,11 +90,13 @@ export default function CasePhoto({ src, label, onRefresh, photos, startIndex = 
           <h3 id={title}>{photoLabel}</h3>
           <button type="button" className="secondary-button" onClick={close}>ปิดรูป</button>
         </div>
-        <div className="case-photo-tools" role="group" aria-label="ขนาดภาพ">
+        <div className="case-photo-tools" role="group" aria-label="เครื่องมือดูภาพ">
           <button type="button" className="secondary-button" aria-label="ย่อรูป" disabled={scale === 1} onClick={() => zoom(scale - 0.5)}>−</button>
           <button type="button" className="secondary-button" onClick={() => zoom(1)}>พอดีจอ</button>
           <button type="button" className="secondary-button" aria-label="ขยายรูป" disabled={scale === 4} onClick={() => zoom(scale + 0.5)}>+</button>
           <button type="button" className="secondary-button" aria-pressed={hand && scale > 1} disabled={scale === 1} onClick={() => setHand(!hand)}>✋ ลากรูป</button>
+          <button type="button" className="secondary-button" aria-label="หมุนทวนเข็มนาฬิกา 90 องศา" onClick={() => setAngle(a => (a + 270) % 360)}>↶ ทวนเข็ม</button>
+          <button type="button" className="secondary-button" aria-label="หมุนตามเข็มนาฬิกา 90 องศา" onClick={() => setAngle(a => (a + 90) % 360)}>↷ ตามเข็ม</button>
           {photos?.length > 1 && <>
             <button type="button" className="secondary-button" aria-label="รูปก่อนหน้า" disabled={index === 0} onClick={() => move(index - 1)}>←</button>
             <span aria-live="polite">{index + 1} / {photos.length}</span>
@@ -103,7 +107,7 @@ export default function CasePhoto({ src, label, onRefresh, photos, startIndex = 
         <div ref={viewport} className={`case-photo-viewport${hand && scale > 1 ? " case-photo-pan" : ""}`} tabIndex={0}
           onPointerDown={startPan} onPointerMove={pan} onLostPointerCapture={() => { drag.current = null; }} aria-label="พื้นที่ภาพ เลื่อนเพื่อดูส่วนที่ขยาย">
           {photoSrc && failedSrc !== photoSrc ? <div className="case-photo-canvas" style={{ "--case-photo-scale": scale }}>
-            <img src={photoSrc} alt={photoLabel} draggable={false} onError={() => setFailedSrc(photoSrc)} />
+            <img style={{ transform: `translate(-50%, -50%) rotate(${angle}deg)`, width: angle % 180 ? "100cqh" : "100%", height: angle % 180 ? "100cqw" : "100%" }} src={photoSrc} alt={photoLabel} draggable={false} onError={() => setFailedSrc(photoSrc)} />
           </div> : <div className="case-photo-unavailable">
             <p role="status">ไม่สามารถเปิดรูปได้</p>
             {onRefresh && <button type="button" className="secondary-button" onClick={() => { setFailedSrc(null); onRefresh(); }}>โหลดรูปล่าสุด</button>}

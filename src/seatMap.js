@@ -28,6 +28,7 @@ const PRESENT = new Set(["seat", "reserve", "staff", "room"]);
 
 const ERROR_MESSAGES = [
   [/Scan the room QR|Check in with the room QR first/i, "ต้องสแกน QR ที่ห้องประชุมก่อน"],
+  [/Reserved staff seat/i, "ที่นั่งนี้สงวนสำหรับอาจารย์"],
   [/Seat is not available/i, "ที่นั่งไม่พร้อม กรุณาเลือกอีกครั้ง"],
   [/Seat hold expired/i, "หมดเวลาถือที่นั่ง กรุณาเลือกใหม่"],
   [/Seat does not exist/i, "ไม่พบที่นั่งนี้ในผังห้อง"],
@@ -92,12 +93,14 @@ export function seatCell(seat, map) {
       ? { state: "myhold", symbol: "…", label: "คุณกำลังถือที่นี่" }
       : { state: "held", symbol: "…", label: "กำลังยืนยัน" };
   }
-  return { state: "free", symbol: "", label: "ว่าง" };
+  return { state: "free", symbol: "", label: reservedForStaff(seat) ? "สงวนสำหรับอาจารย์" : "ว่าง" };
 }
 
 export const seatAriaLabel = (seat, cell) => `ที่นั่ง ${seat.seat_code} ${cell.label}${seat.occupant ? ` · ${seat.occupant.name}` : ""}`;
 
-export const canPickSeat = (map) => Boolean(map && ["resident", "staff"].includes(map.me.role) && map.me.in_room && map.session.open && !map.session.ended);
+const reservedForStaff = seat => ["H", "S"].includes(seat?.zone);
+
+export const canPickSeat = (map, seat) => Boolean(map && ["resident", "staff"].includes(map.me.role) && !(map.me.role === "resident" && reservedForStaff(seat)) && map.me.in_room && map.session.open && !map.session.ended);
 
 export const canManageSeats = (map) => Boolean(map && map.session.open && !map.session.ended
   && (map.me.role === "admin" || (map.me.role === "staff" && map.me.in_room)));

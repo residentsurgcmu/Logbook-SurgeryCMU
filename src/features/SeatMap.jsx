@@ -116,7 +116,7 @@ export function SeatMapPanel({ user, refreshKey = "", checkedInSessionId = "" })
     if (!map) return;
     if (canManageSeats(map) && (map.me.role === "admin" || manageSeats)) { setDialogError(""); setDialog({ type: "manage", seat }); return; }
     const cell = seatCell(seat, map);
-    if (!canPickSeat(map) || !(cell.state === "free" || cell.state === "myhold")) return;
+    if (!canPickSeat(map, seat) || !(cell.state === "free" || cell.state === "myhold")) return;
     setBusy(true); setError(""); setNotice("");
     try {
       const expiresAt = await holdSeat(sessionId, seat.seat_code);
