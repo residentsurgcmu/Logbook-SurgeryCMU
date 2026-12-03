@@ -80,16 +80,23 @@ dialog.conf-projector td .conf-stage-image:hover { background:#edf6ef; }
 dialog.conf-projector > footer.conf-stage-controls { position:relative; display:flex; align-items:center; justify-content:flex-start; flex-wrap:nowrap; gap:clamp(7px,1.5vw,24px); min-height:64px; box-sizing:border-box; }
 .conf-stage-steps { display:flex; align-items:center; gap:7px; }
 .conf-stage-steps > span { font-variant-numeric:tabular-nums; white-space:nowrap; }
-dialog.conf-projector .conf-stage-controls button,
-.conf-stage-options summary { box-sizing:border-box; min-height:44px; }
+dialog.conf-projector .conf-stage-controls button { box-sizing:border-box; min-height:44px; cursor:pointer; }
+dialog.conf-projector .conf-stage-controls button:disabled { cursor:default; }
 dialog.conf-projector .conf-stage-steps button { width:44px; padding:4px; cursor:pointer; }
 dialog.conf-projector .conf-stage-switch { background:var(--brand-dark); color:#fff; border-color:var(--brand-dark); font-weight:650; }
-.conf-stage-options { margin-left:auto; position:relative; }
-.conf-stage-options summary { border:1px solid var(--line-strong); border-radius:5px; padding:.35em .65em; color:var(--text); align-content:center; cursor:pointer; background:#fff; white-space:nowrap; }
-.conf-stage-optiontray { position:absolute; z-index:2; right:0; bottom:calc(100% + 6px); display:grid; gap:11px; padding:13px; min-width:230px; background:white; border:1px solid var(--line-strong); border-radius:9px; box-shadow:var(--shadow-md); }
-.conf-stage-optiontray > div { display:flex; align-items:center; justify-content:space-between; gap:9px; }
-.conf-stage-optiontray span { display:flex; gap:5px; }
-.conf-stage-optiontray strong { font-size:.8em; }
+.conf-stage-options { margin-inline-start:auto; position:relative; display:flex; flex-direction:row-reverse; align-items:center; gap:6px; }
+.conf-stage-options-toggle { display:inline-flex; align-items:center; justify-content:center; gap:7px; white-space:nowrap; }
+dialog.conf-projector .conf-stage-options-toggle[aria-expanded=true] { background:var(--brand-soft); border-color:var(--brand); color:var(--brand-dark); }
+.conf-stage-optiontray:not([hidden]), .conf-stage-optiontray > [role=group] { display:flex; align-items:center; gap:3px; }
+.conf-stage-optiontray > [role=group] { padding-inline-end:5px; border-inline-end:1px solid var(--line-strong); }
+dialog.conf-projector .conf-stage-optiontray button { display:grid; place-items:center; width:44px; padding:0; font-weight:650; font-variant-numeric:tabular-nums; }
+dialog.conf-projector .conf-stage-optiontray button[aria-pressed=true] { background:var(--brand-dark); color:white; border-color:var(--brand-dark); }
+.conf-stage-prev { transform:rotate(180deg); }
+.conf-fullscreen-hint { position:absolute; right:0; bottom:calc(100% + 6px); width:max-content; max-width:calc(100vw - 32px); padding:5px 10px; background:var(--surface); border:1px solid var(--line-strong); border-radius:5px; }
+@media (prefers-reduced-motion:no-preference) {
+  .conf-stage-optiontray:not([hidden]) { animation:conf-expand-left .16s ease-out; }
+  @keyframes conf-expand-left { from { clip-path:inset(0 0 0 100%); } to { clip-path:inset(0); } }
+}
 .conf-case-detail { align-items:start; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.14fr); gap:clamp(14px,3vw,48px); padding-block:clamp(2px,2vh,24px); }
 .conf-case-reference { align-items:center; gap:14px; color:var(--text-muted); font-size:clamp(15px,1.5vw,28px); margin-bottom:clamp(12px,4vh,52px); }
 .conf-case-reference > span:first-child { background:var(--brand-soft); color:var(--brand-dark); font-weight:700; padding:3px 10px; border-radius:5px; }
@@ -117,16 +124,20 @@ dialog.conf-projector .conf-stage-switch { background:var(--brand-dark); color:#
   dialog.conf-projector > header h2 { font-size:clamp(20px,5.7vw,32px); }
   dialog.conf-projector > header strong { font-size:clamp(15px,3.25vw,23px); }
   dialog.conf-projector td .conf-stage-image { min-height:36px; padding:3px 6px; }
+  dialog.conf-projector .conf-stage-options-toggle { width:44px; padding:0; }
+  .conf-stage-options-toggle > span { display:none; }
   .conf-case-detail .case-present-image { max-height:32vh; }
+}
+@media (max-width:600px) {
+  .conf-stage-controls[data-table-options] > .conf-stage-steps,
+  .conf-stage-controls[data-table-options] > .conf-stage-switch { display:none; }
 }
 @media (max-width:480px) {
   .conference-control .conf-toolbar { align-items:stretch; flex-direction:column; }
   .conference-control .conf-primary { width:100%; }
-  .conf-stage-options summary { font-size:13px; padding:.4em; }
   dialog.conf-projector .conf-stage-controls button { padding:.38em; font-size:14px; }
   .conf-stage-steps { gap:4px; }
   .conf-stage-steps > span { font-size:13px; }
-  .conf-stage-options summary::marker { font-size:.8em; }
   .conf-case-media .conf-pane-head { padding:8px 12px; }
 }
 .conf-date-compact { display:none; }
