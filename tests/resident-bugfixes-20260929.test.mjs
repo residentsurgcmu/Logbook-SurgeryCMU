@@ -88,7 +88,7 @@ test("Resident or Admin can cancel a pending request", async () => {
   const views = await read("src/features/ResidentAssessmentViews.jsx");
   assert.match(views, /request\.status === "pending" && \(/);
   const platform = await read("src/features/ResidentPlatform.jsx");
-  assert.match(platform, /<ResidentRequestHistory workspace=\{workspace\} onRefresh=\{onRefresh\} \/>/);
+  assert.match(platform, /<ResidentRequestHistory\s+workspace=\{workspace\}\s+onRefresh=\{onRefresh\}\s/);
 });
 
 test("admin invite and assignment forms ignore a second click while busy", async () => {

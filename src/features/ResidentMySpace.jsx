@@ -83,7 +83,7 @@ export default function ResidentMySpace(props) {
   return <ResidentMySpaceAccount key={props.workspace.user.id} {...props} />;
 }
 
-function ResidentMySpaceAccount({ workspace, onOpenHistory, onOpenRequest, onNavigate }) {
+function ResidentMySpaceAccount({ workspace, onOpenHistory, onOpenRequest, onOpenSubmittedRequests, submittedRequestsLink, onNavigate }) {
   const yearStart = academicYearStart(new Date());
   const [tab, setTab] = useState("overview"), [filter, setFilter] = useState("all"), [allPba, setAllPba] = useState(false);
   const attendance = useRoundHistory(workspace.user.id);
@@ -115,8 +115,8 @@ function ResidentMySpaceAccount({ workspace, onOpenHistory, onOpenRequest, onNav
   const waiting = <section className="ms-card" aria-labelledby={`${id}-waiting`}><div className="ms-card-heading"><h2 id={`${id}-waiting`}>รอการประเมิน</h2></div>
     {data.waitingList.length === 0 ? <p className="ms-empty">ตอนนี้ไม่มีแบบที่รอ Staff ประเมิน</p> : <ul className="ms-activity-list">{data.waitingList.slice(0, 3).map((item) => <li key={item.id}><TopicLabel item={item} /><div className="ms-activity-meta">Staff: {item.staffName} · ส่งเมื่อ {thaiDate(item.submittedAt)} · รอมา {item.daysWaiting} วัน</div></li>)}</ul>}
     {data.waitingList.length > 3 && <p className="ms-muted">ยังมีอีก {data.waitingList.length - 3} คำขอ</p>}
-    {data.waitingList.length > 0 && <button type="button" className="ms-link ms-link-quiet" onClick={openWaiting}>ดูแบบที่กำลังรอประเมิน →</button>}
-    <button type="button" className="ms-link ms-link-quiet" onClick={onOpenHistory}>ดูสถานะทั้งหมด →</button>
+    <button type="button" className="ms-link" ref={submittedRequestsLink} onClick={onOpenSubmittedRequests}>ดูคำขอที่ส่งและแก้ไข →</button>
+    {data.waitingList.length > 0 && <button type="button" className="ms-link ms-link-quiet" onClick={openWaiting}>ดูสถานะตามเกณฑ์ EPA / PBA →</button>}
   </section>;
   const recent = <section className="ms-card" aria-labelledby={`${id}-recent`}><h2 id={`${id}-recent`}>กิจกรรมล่าสุด</h2>
     {data.recent.length === 0 ? <p className="ms-empty">ยังไม่มีผลการประเมิน</p> : <ul className="ms-activity-list">{data.recent.slice(0, 3).map((item) => <li key={item.id}><TopicLabel item={item} /><div className="ms-activity-meta">{thaiDate(item.date)} · Staff: {item.staffName}</div></li>)}</ul>}

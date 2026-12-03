@@ -30,6 +30,13 @@ export function caseTreatmentField(type) {
   return null;
 }
 
+// Older admissions can have saved treatment text without an assigned treatment type.
+export function conferenceTreatmentField(row) {
+  const typed = caseTreatmentField(row.treatment_type);
+  if (typed) return typed;
+  return !row.operation?.trim() && row.management?.trim() ? "management" : "operation";
+}
+
 // Do not save hidden drafts on new cases or erase historical fields on edits.
 export function caseFormForSave(form, initial) {
   const field = caseTreatmentField(form.treatment_type);

@@ -1,0 +1,71 @@
+import React from "react";
+import { caseSexLabel, conferenceTreatmentField } from "../residentCases";
+import { ChevronIcon, PhotoIcon } from "../components/Icons";
+import { CaseModal, thaiDate } from "./CaseParts";
+import CasePhoto, { CasePhotoViewer } from "./CasePhoto";
+
+export function ConferenceDesk({ rows, index, onSelect, onOpenDeck }) {
+  const current = rows[index];
+  if (!current) return null;
+  const field = conferenceTreatmentField(current);
+  return <section className="conf-desk" aria-label="คุมการฉาย">
+    <nav className="conf-queue" aria-label="คิวเคส">
+      <div className="conf-pane-head"><strong>คิวเคส</strong><span>{rows.length} เคส</span></div>
+      <ol>{rows.map((row, position) => <li key={row.id}>
+        <button type="button" aria-current={row.id === current.id ? "true" : undefined} onClick={() => onSelect(position)}>
+          <span className="conf-queue-num">{position + 1}</span><span>{row.diagnosis || "ยังไม่ระบุ Diagnosis"}</span>
+          {row.media_count > 0 && <PhotoIcon size={16} />}
+        </button>
+      </li>)}</ol>
+      <label className="conf-queue-select">เลือกเคส
+        <select value={index} onChange={event => onSelect(Number(event.target.value))}>
+          {rows.map((row, position) => <option key={row.id} value={position}>{position + 1}. {row.diagnosis}</option>)}
+        </select>
+      </label>
+    </nav>
+    <article className="conf-focus">
+      <div className="conf-focus-top"><div><span className="conf-case-position">เคส {index + 1} / {rows.length}</span><span>วันที่รับ {thaiDate(current.admit_date)}</span></div></div>
+      <div className="conf-focus-body">
+        <small>Diag</small><h3>{current.diagnosis || "ยังไม่ระบุ Diagnosis"}</h3>
+        <p>{current.age_years ?? "—"} ปี · {caseSexLabel(current.sex)}</p>
+        <div className="conf-focus-treatment"><small>{field === "management" ? "Management" : "Operation"}</small><strong>{current[field] || "ยังไม่ระบุ"}</strong></div>
+      </div>
+      <div className="conf-focus-foot"><button type="button" className="secondary-button" onClick={() => onOpenDeck(index)}>ฉาย Deck เคสนี้ <ChevronIcon size={16} /></button>
+        <span><PhotoIcon size={16} /> {current.media_count || 0} ภาพ</span>
+      </div>
+    </article>
+  </section>;
+}
+
+export function ProjectedCaseDetail({ row, index, total, media, mediaState, photo, onSelectPhoto, onRefresh }) {
+  if (!row) return null;
+  const field = conferenceTreatmentField(row);
+  return <section className="conf-case-detail" aria-label="Deck">
+    <div className="conf-case-copy">
+      <div className="conf-case-reference"><span>เคส {index + 1} / {total}</span><span>{row.age_years ?? "—"} ปี · {caseSexLabel(row.sex)}</span></div>
+      <small>Diag</small><h2>{row.diagnosis || "—"}</h2>
+      <div className="conf-case-procedure"><small>{field === "management" ? "Management" : "Operation"}</small><strong>{row[field] || "ยังไม่ระบุ"}</strong></div>
+      {field === "operation" && row.management && <div className="conf-case-extra"><small>Management</small><p>{row.management}</p></div>}
+    </div>
+    <div className="conf-case-media">
+      <div className="conf-pane-head"><strong>ภาพประกอบ</strong><span>{row.media_count || 0} ภาพ</span></div>
+      <div className="case-present-image">
+        {media[photo] ? <CasePhoto key={row.id} src={media[photo].url} label={media[photo].caption || `ภาพที่ ${photo + 1}`}
+          photos={media} startIndex={photo} onRefresh={onRefresh} />
+          : mediaState?.error ? <button type="button" className="secondary-button" onClick={onRefresh}>โหลดรูปล่าสุด</button>
+          : <span>{mediaState ? "ยังไม่มีภาพแนบ" : "กำลังโหลดภาพ…"}</span>}
+      </div>
+      {media.length > 1 && <div className="button-row">{media.map((item, position) => <button type="button" key={item.id} className="secondary-button" aria-pressed={position === photo} onClick={() => onSelectPhoto(position)}>ภาพ {position + 1}</button>)}</div>}
+    </div>
+  </section>;
+}
+
+export function ProjectedCasePhotos({ mediaState, onClose, onRefresh }) {
+  if (mediaState?.rows.length) {
+    return <CasePhotoViewer photos={mediaState.rows} onClose={onClose} onRefresh={onRefresh} />;
+  }
+  return <CaseModal title="ภาพประกอบ" onClose={onClose}>
+    <p role="status">{mediaState?.error || (mediaState ? "เคสนี้ยังไม่มีภาพแนบ" : "กำลังโหลดภาพ…")}</p>
+    {mediaState && <button type="button" className="secondary-button" onClick={onRefresh}>โหลดรูปล่าสุด</button>}
+  </CaseModal>;
+}

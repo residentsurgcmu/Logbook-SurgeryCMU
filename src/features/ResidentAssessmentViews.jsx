@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useMemo, useState } from "react";
+import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import {
   cancelAssessmentRequest,
@@ -692,7 +692,16 @@ export function StaffEvaluationForm({
   );
 }
 
-export function ResidentRequestHistory({ workspace, onRefresh }) {
+export function ResidentRequestHistory({ workspace, onRefresh, onBackToMySpace }) {
+  const section = useRef(null);
+  const editor = useRef(null);
+  const fromMySpace = Boolean(onBackToMySpace);
+  useLayoutEffect(() => {
+    if (fromMySpace && section.current) {
+      section.current.focus({ preventScroll: true });
+      section.current.scrollIntoView({ block: "start" });
+    }
+  }, [fromMySpace]);
   const [cancellingId, setCancellingId] = useState("");
   const [error, setError] = useState("");
   const [original, setOriginal] = useState(null);
@@ -740,12 +749,20 @@ export function ResidentRequestHistory({ workspace, onRefresh }) {
       setCancellingId("");
     }
   }
-  if (!workspace.requests.length) return null;
+  useLayoutEffect(() => {
+    if (original && editor.current) {
+      editor.current.querySelector("input")?.focus({ preventScroll: true });
+      editor.current.scrollIntoView({ block: "nearest" });
+    }
+  }, [original?.id]);
+  if (!workspace.requests.length && !fromMySpace) return null;
   return (
-    <section className="resident-panel">
-      <h2>สถานะแบบประเมินที่ส่ง</h2>
+    <section className="resident-panel submitted-requests" ref={section} tabIndex={-1} aria-label="สถานะแบบประเมินที่ส่ง">
+      <div className="submitted-requests-heading"><h2>สถานะแบบประเมินที่ส่ง</h2>
+        {onBackToMySpace && <button type="button" className="link-button" onClick={onBackToMySpace}>← กลับ My Space</button>}
+      </div>
       {error && <p className="form-error" role="alert">{error}</p>}
-      {draft && original.resident_id === owner && <form className="resident-form-grid" onSubmit={saveEdit}>
+      {draft && original.resident_id === owner && <form className="resident-form-grid" ref={editor} onSubmit={saveEdit}>
         <h3 className="wide">แก้ไขคำขอ {original.resident_template_definitions?.template_code}</h3>
         <p className="wide">แก้ได้เฉพาะวันที่ หัวข้อ และบริบทของคำขอที่รอประเมิน ผู้ประเมินและคะแนนเดิมยังคงอยู่</p>
         <label>วันที่ประเมิน<input type="date" required max={localDate()} disabled={saving} value={draft.date}
@@ -757,7 +774,7 @@ export function ResidentRequestHistory({ workspace, onRefresh }) {
         <div className="button-row wide"><button type="button" className="secondary-button" disabled={saving} onClick={() => { setOriginal(null); setDraft(null); setError(""); }}>ปิดฟอร์ม</button>
           <button type="submit" className="primary-button" disabled={saving}>{saving ? "กำลังบันทึก…" : "บันทึกการแก้ไข"}</button></div>
       </form>}
-      <div className="resident-table-wrap">
+      {workspace.requests.length === 0 ? <p>ยังไม่มีคำขอที่ส่ง</p> : <div className="resident-table-wrap">
         <table>
           <thead>
             <tr>
@@ -804,7 +821,7 @@ export function ResidentRequestHistory({ workspace, onRefresh }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </div>}
     </section>
   );
 }

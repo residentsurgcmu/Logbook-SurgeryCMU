@@ -32,6 +32,17 @@ try {
     await page.evaluate(() => window.setMySpaceScenario("long")); await page.getByRole("tab", { name: "EPA / PBA", exact: true }).click(); await fits(width + " long labels");
     console.log("PASS responsive", width);
   }
+  await open(390);
+  const submittedLink = page.getByRole("button", { name: "ดูคำขอที่ส่งและแก้ไข →", exact: true });
+  await submittedLink.click();
+  const submitted = page.getByRole("region", { name: "สถานะแบบประเมินที่ส่ง", exact: true });
+  await submitted.waitFor();
+  ok(await submitted.evaluate(el => el === document.activeElement), "My Space focuses the submitted list");
+  ok(await submitted.getByRole("button", { name: "แก้ไขคำขอ", exact: true }).count() === 3, "sent requests are actionable");
+  await submitted.getByRole("button", { name: "← กลับ My Space", exact: true }).click();
+  await submittedLink.waitFor();
+  await page.getByRole("button", { name: "ดูผลการประเมินทั้งหมด →", exact: true }).click();
+  await page.getByRole("heading", { name: "ผลการประเมินของฉัน", exact: true }).waitFor();
   await open(1440); ok((await page.locator(".ms-page").boundingBox()).width > 900, "desktop uses available content width rather than 720px");
   ok(await page.locator(".ms-progress-meta").count() === 2, "two groups keep distinct EPA/PBA metrics");
   await page.getByRole("tab", { name: "EPA / PBA", exact: true }).click();
