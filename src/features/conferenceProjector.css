@@ -1,20 +1,32 @@
-dialog.rc-projector { position:fixed; inset:0; margin:0; box-sizing:border-box; width:100%; max-width:none; height:100dvh; max-height:none; border:0; border-top:6px solid var(--brand); padding:0 clamp(12px,3vw,56px); background:var(--surface); color:var(--text); overflow:auto; }
-.rc-projector[open] { display:flex; flex-direction:column; }
+html:has(dialog.rc-projector[open]), body:has(dialog.rc-projector[open]) { overflow:hidden; overscroll-behavior:none; }
+dialog.rc-projector {
+  position:fixed; inset:0; margin:0; box-sizing:border-box; width:100%; max-width:none;
+  height:100vh; height:100dvh; max-height:none; overflow:hidden;
+  border:0; border-top:6px solid var(--brand); padding:0 clamp(12px,3vw,56px);
+  background:var(--surface); color:var(--text); font-family:var(--font-sans);
+}
+dialog.rc-projector[open] { display:grid; grid-template: auto minmax(0,1fr) auto / minmax(0,1fr); }
+.rc-projector > .conf-projector-table, .rc-projector > .projected-case {
+  grid-row:2; min-height:0; min-width:0; overflow:auto; overscroll-behavior:contain;
+}
+.rc-projector > [role=region]:focus-visible { outline:2px solid var(--focus); outline-offset:-2px; }
 dialog.rc-projector > header,dialog.rc-projector > footer { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:1.5vh 0; }
-dialog.rc-projector > header { border-bottom:1px solid var(--line-strong); }
-dialog.rc-projector { font-family:var(--font-sans); }
+dialog.rc-projector > header { grid-row:1; border-bottom:1px solid var(--line-strong); }
 .rc-projector small { display:block; font-size:clamp(11px,1.05vw,20px); color:var(--text-muted); }
 dialog.rc-projector > header strong { font-size:clamp(16px,2.3vw,42px); }
-.rc-projector table { border-collapse:collapse; width:100%; table-layout:fixed; }
+.rc-projector table { border-collapse:separate; border-spacing:0; width:100%; table-layout:fixed; }
+.conf-projector-table table[data-full-page] { height:100%; }
+.conf-projector-table thead { height:1px; }
 .rc-projector th,.rc-projector td { text-align:left; padding:.4em; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+.conf-projector-table th { position:sticky; top:0; z-index:1; background:var(--canvas); }
 .rc-projector th:first-child { width:10%; } .rc-projector th:nth-child(2) { width:15%; }
 .rc-projector tbody tr { height:12vh; font-size:clamp(16px,min(2.45vw,4.3vh),54px); line-height:1.2; cursor:pointer; }
 .rc-projector .large tbody tr { height:20vh; font-size:clamp(18px,min(3.3vw,6vh),72px); }
 .rc-projector .band { background:var(--brand-soft); }
 .rc-projector tr[aria-current] td:first-child { box-shadow:inset 4px 0 var(--brand); }
-.rc-projector tr[aria-current] b,dialog.rc-projector > footer button[aria-pressed=true] { background:var(--brand-dark); color:white; padding:.1em .35em; border-radius:4px; }
+.rc-projector tr[aria-current] b { background:var(--brand-dark); color:white; padding:.1em .35em; border-radius:4px; }
 .rc-projector td button { font:inherit; font-weight:700; color:inherit; border:0; background:none; text-align:left; cursor:pointer; padding:0; }
-dialog.rc-projector > footer { margin-top:auto; flex-wrap:wrap; border-top:1px solid var(--line-strong); }
+dialog.rc-projector > footer { grid-row:3; border-top:1px solid var(--line-strong); padding-bottom:max(1.5vh,env(safe-area-inset-bottom)); }
 dialog.rc-projector > footer button { font:inherit; padding:.35em .6em; border:1px solid var(--line-strong); border-radius:5px; background:#fff; color:var(--text); }
 dialog.rc-projector > footer button:disabled { opacity:.45; }
 dialog.rc-projector > header h2 { margin:0; font:700 clamp(26px,3.4vw,64px)/1.2 var(--font-sans); color:var(--brand); }
@@ -23,6 +35,6 @@ dialog.rc-projector > header h2 { margin:0; font:700 clamp(26px,3.4vw,64px)/1.2 
 dialog.rc-projector th,dialog.rc-projector > footer { font-size:clamp(14px,1.25vw,24px); }
 
 dialog.rc-projector > header { background:var(--surface); color:var(--text); }
-.rc-projector .projected-case { flex:1; min-height:0; overflow:auto; padding-block:2vh; }
+.rc-projector .projected-case { padding-block:2vh; }
 .rc-projector .projected-case .case-split h2 { font-size:clamp(26px,3.2vw,56px); line-height:1.25; }
 .rc-projector .projected-case .case-field { font-size:clamp(18px,1.8vw,32px); }
