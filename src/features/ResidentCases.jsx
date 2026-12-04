@@ -26,7 +26,6 @@ import {
 } from "../residentCases";
 import { bangkokIsoDate } from "../roundSchedule";
 import {
-  createAdmissionCase,
   hnPilotCreateAction,
   hnPilotWebExport,
   deleteCaseMedia,
@@ -82,7 +81,8 @@ function orientationEditor(user, setMedia) {
   };
 }
 
-function CaseForm({ user, people, initial, hnRequired, onSaved, onReload, onClose }) {
+function CaseForm({ user, people, initial, onSaved, onReload, onClose }) {
+  const hnRequired = !initial;
   const [form, setForm] = useState(() => (initial ? caseToForm(initial) : emptyForm(user)));
   const treatmentField = caseTreatmentField(form.treatment_type);
   const [busy, setBusy] = useState(false);
@@ -153,13 +153,13 @@ function CaseForm({ user, people, initial, hnRequired, onSaved, onReload, onClos
   async function submit(event) {
     event.preventDefault();
     if (busy || mediaBusy) return;
-    const payload = caseFormForSave(form, initial);
-    const problem = validateCaseForm(payload, new Date(), { requireType: !initial, requireTreatmentDetail: true });
-    if (problem) return setError(problem);
     if (hnRequired && !retryPayload.current && !isCaseHn(hnInput.current?.value.trim())) {
       hnInput.current?.focus();
       return setError("กรุณากรอก HN ให้ครบ 7 หลัก");
     }
+    const payload = caseFormForSave(form, initial);
+    const problem = validateCaseForm(payload, new Date(), { requireType: !initial, requireTreatmentDetail: true });
+    if (problem) return setError(problem);
     if (hnRequired) hnCloseLocked.current = true;
     setBusy(true);
     setError("");
@@ -170,7 +170,7 @@ function CaseForm({ user, people, initial, hnRequired, onSaved, onReload, onClos
       if (initial) {
         await updateAdmissionCase(initial.id, initial.updated_at, payload);
         caseId = initial.id;
-      } else if (hnRequired) {
+      } else {
         if (!retryPayload.current) {
           const hn = hnInput.current.value.trim();
           hnInput.current.value = "";
@@ -185,8 +185,6 @@ function CaseForm({ user, people, initial, hnRequired, onSaved, onReload, onClos
           });
         }
         caseId = (await hnPilotCreateAction("save", retryPayload.current)).id;
-      } else {
-        caseId = await createAdmissionCase(payload);
       }
     } catch (nextError) {
       setConflict(!hnRequired && isCaseConflict(nextError));
@@ -199,7 +197,7 @@ function CaseForm({ user, people, initial, hnRequired, onSaved, onReload, onClos
           requestId.current = null;
           hnCloseLocked.current = false;
           setRetryLocked(false);
-          setError("บันทึกเคส Grand Rounds ไม่สำเร็จ ตรวจข้อมูลและกรอก HN ใหม่ หากยังไม่ผ่านให้ติดต่อผู้ดูแล");
+          setError("บันทึกเคสไม่สำเร็จ ตรวจข้อมูลและกรอก HN ใหม่ หากยังไม่ผ่านให้ติดต่อผู้ดูแล");
         }
       } else {
         setError(caseErrorMessage(nextError));
@@ -306,7 +304,7 @@ function CaseForm({ user, people, initial, hnRequired, onSaved, onReload, onClos
     </form>
   );
   return (
-    <CaseModal title={initial ? `แก้ไข ${initial.case_code}` : hnRequired ? "เพิ่มเคส Grand Rounds" : "เพิ่มเคสใหม่"}
+    <CaseModal title={initial ? `แก้ไข ${initial.case_code}` : "เพิ่มเคส"}
       closeDisabled={mediaBusy || (hnRequired && (busy || retryLocked))} onClose={closeForm}>
       {fields}
     </CaseModal>
@@ -573,15 +571,16 @@ function ResidentCasesPage({ user, onPresent }) {
     return () => resize.disconnect();
   }, []);
   const [showDeleted, setShowDeleted] = useState(false);
-  const [pilotActor, setPilotActor] = useState(null);
+  const [createAccess, setCreateAccess] = useState(caseHnPilotEnabled ? "checking" : "unavailable");
   useEffect(() => {
-    if (!caseHnPilotEnabled || user.role !== "resident") return;
+    if (user.role !== "resident" || createAccess !== "checking") return;
     let stale = false;
     hnPilotCreateAction("status").then((value) => {
-      if (!stale) setPilotActor(value?.eligible ? user.id : null);
-    }).catch(() => { if (!stale) setPilotActor(null); });
+      if (!stale) setCreateAccess(value?.eligible === true ? "ready" : "unavailable");
+    }).catch(() => { if (!stale) setCreateAccess("error"); });
     return () => { stale = true; };
-  }, [user.id, user.role]);
+  }, [createAccess, user.id, user.role]);
+  const canCreate = user.role === "resident" && createAccess === "ready";
   const [exportPermission, setExportPermission] = useState(null);
   useEffect(() => {
     setExportPermission(null);
@@ -672,14 +671,19 @@ function ResidentCasesPage({ user, onPresent }) {
     <section ref={listPanel} className="resident-panel case-list-page">
       <div className="panel-title-row admission-title">
         <h1>เคสรับใหม่</h1>
-        <div className="button-row admission-create">
-          <button type="button" className="primary-button" onClick={() => setDialog({ type: "form" })}><PlusIcon size={16} /> เพิ่มเคส</button>
-          {pilotActor === user.id && <button type="button" className="secondary-button"
-            onClick={() => setDialog({ type: "form", hnRequired: true, actorId: user.id })}>
-            <PlusIcon size={16} /> เพิ่มเคส Grand Rounds · ใช้ HN
-          </button>}
-        </div>
+        {user.role === "resident" && <div className="button-row admission-create">
+          <button type="button" className="primary-button" disabled={!canCreate} onClick={() => setDialog({ type: "create" })}>
+            <PlusIcon size={16} /> เพิ่มเคส
+          </button>
+        </div>}
       </div>
+      {user.role === "resident" && !canCreate && <p className="case-muted" role="status">
+        {createAccess === "checking" && "กำลังตรวจสิทธิ์บันทึก HN…"}
+        {createAccess === "unavailable" && "ยังไม่เปิดให้บันทึกเคสพร้อม HN สำหรับบัญชีนี้ กรุณาติดต่อผู้ดูแล"}
+        {createAccess === "error" && <>ตรวจสิทธิ์บันทึก HN ไม่สำเร็จ{" "}
+          <button type="button" className="link-button" onClick={() => setCreateAccess("checking")}>ลองตรวจอีกครั้ง</button>
+        </>}
+      </p>}
       {error && <p className="form-error" role="alert">{error} <button type="button" className="link-button" onClick={load}>ลองใหม่</button></p>}
       {saveNotice && <p className="form-error" role="status">{saveNotice}</p>}
       <p className="admission-compact-stats">
@@ -740,8 +744,8 @@ function ResidentCasesPage({ user, onPresent }) {
           </>}
         </div>
       </section>
-      {dialog?.type === "form" && (!dialog.hnRequired || dialog.actorId === user.id) && (!dialog.id || current) && (
-        <CaseForm user={user} people={people} hnRequired={dialog.hnRequired} initial={dialog.id ? current : null} onSaved={afterSave} onReload={load} onClose={() => setDialog(null)} />
+      {((dialog?.type === "create" && canCreate) || (dialog?.type === "form" && current?.id)) && (
+        <CaseForm key={current?.id ?? "create"} user={user} people={people} initial={current} onSaved={afterSave} onReload={load} onClose={() => setDialog(null)} />
       )}
       {dialog?.type === "hnExport" && canExportHn && dialog.permission === exportPermission && (
         <CaseModal className="case-modal--hn-export" title="ส่งออกไฟล์ Grand Rounds" onClose={() => setDialog(null)}>
