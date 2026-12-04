@@ -1,0 +1,27 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>
+<div id="root"></div>
+<script type="module">
+  import React, { useState } from "react";
+  import { createRoot } from "react-dom/client";
+  import ResidentPlatform from "../src/features/ResidentPlatform.jsx";
+  import "../src/tokens.css";
+  import "../src/styles.css";
+  import "../src/resident.css";
+  import "../src/residentCorner.css";
+
+  function Harness() {
+    const [role, setRole] = useState("admin");
+    window.setFixtureRole = setRole;
+    if (!role) return "Signed out";
+    const user = { id: role, name: "Fixture " + role, role };
+    const workspace = {
+      user, profiles: [user], assignments: [], staffDirectory: [], registeredStaff: [],
+      templates: [], requests: [], assessments: [], examRecords: [],
+      notifications: [{ id: "own", recipient_id: user.id, title: "Fixture message", read_at: null }],
+    };
+    return React.createElement(ResidentPlatform, {
+      key: role, workspace, onRefresh: async () => {}, onLogout: () => setRole(null),
+    });
+  }
+  createRoot(document.getElementById("root")).render(React.createElement(Harness));
+</script></body></html>

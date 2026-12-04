@@ -8,6 +8,8 @@ import {
   accountErrorMessage, accountEventSummary, accountStatusReason, prepareAccountAttempt,
 } from "../adminAccounts.js";
 import { canCancelPendingInvite, inviteState } from "../adminInviteState.js";
+import { CaseModal } from "./CaseParts";
+import { RefreshIcon } from "../components/Icons";
 import "./AdminAccounts.css";
 
 const liveApi = { listAdminAccounts, listAdminAccountEvents, previewAdminAccountAction, updateAdminAccount, setAdminAccountActive, listAdminInviteStates, resendAccountInvite, cancelPendingResidentInvite };
@@ -58,12 +60,14 @@ function AccountHistory({ userId, api }) {
   </section>;
 }
 
-export default function AdminAccounts({ userId, onRefresh, refreshKey, api = liveApi }) {
+export default function AdminAccounts({ userId, onRefresh, refreshKey, initialAccount, onInviteChange, api = liveApi }) {
   const [accounts, setAccounts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState("");
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(initialAccount?.email || initialAccount?.full_name || "");
+  const [linkedId, setLinkedId] = useState(initialAccount?.user_id || "");
   const [sort, setSort] = useState(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [role, setRole] = useState("");
   const [status, setStatus] = useState("");
   const [onboarding, setOnboarding] = useState("");
@@ -97,6 +101,8 @@ export default function AdminAccounts({ userId, onRefresh, refreshKey, api = liv
   const attempt = useRef(null);
   const fields = useRef({});
   const section = useRef(null);
+  const results = useRef(null);
+  useEffect(() => { if (results.current) results.current.scrollTop = 0; }, [search, role, status, onboarding, sort]);
 
   async function reloadAccounts() {
     const sequence = ++listSequence.current;
@@ -131,7 +137,7 @@ export default function AdminAccounts({ userId, onRefresh, refreshKey, api = liv
     const rows = accounts.filter((account) => (!role || account.role === role) &&
       (!status || String(account.active) === status) &&
       (!onboarding || inviteState(invites[account.user_id]).key === onboarding) &&
-      `${account.full_name} ${account.email}`.toLocaleLowerCase("th").includes(query));
+      (linkedId ? account.user_id === linkedId : `${account.full_name} ${account.email}`.toLocaleLowerCase("th").includes(query)));
     if (!sort) return rows;
     const { value } = sortColumns.find(({ key }) => key === sort.key);
     return rows.sort((left, right) => {
@@ -143,7 +149,7 @@ export default function AdminAccounts({ userId, onRefresh, refreshKey, api = liv
         accountCollator.compare(left.full_name, right.full_name) ||
         accountCollator.compare(left.email, right.email);
     });
-  }, [accounts, role, status, search, onboarding, invites, sort]);
+  }, [accounts, role, status, search, onboarding, invites, sort, linkedId]);
 
   function toggleSort(key) {
     setSort((current) => ({
@@ -248,6 +254,7 @@ export default function AdminAccounts({ userId, onRefresh, refreshKey, api = liv
     } catch (nextError) {
       if (mounted.current) setResendFeedback({ error: true, message: nextError.message });
     } finally {
+      onInviteChange?.();
       if (mounted.current) {
         setResendTarget(null);
         await reloadAccounts().catch(() => {});
@@ -279,6 +286,7 @@ export default function AdminAccounts({ userId, onRefresh, refreshKey, api = liv
       }
     } finally {
       cancellingInviteRef.current = false;
+      onInviteChange?.();
       if (mounted.current) setCancellingInvite(false);
     }
   }
@@ -296,31 +304,44 @@ export default function AdminAccounts({ userId, onRefresh, refreshKey, api = liv
     </div>;
   const validationText = (key) => validation[key] && <span className="form-error" role="alert" id={`account-error-${key}`}>{validation[key]}</span>;
   const fieldProps = (key) => ({ ref: (node) => { fields.current[key] = node; }, "aria-invalid": Boolean(validation[key]), "aria-describedby": validation[key] ? `account-error-${key}` : undefined });
+  const filterFields = <>
+    <label>บทบาท<select value={role} onChange={event => setRole(event.target.value)}>
+      <option value="">ทุกบทบาท</option>{Object.entries(ACCOUNT_ROLE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+    </select></label>
+    <label>สิทธิ์บัญชี<select value={status} onChange={event => setStatus(event.target.value)}>
+      <option value="">ทุกสถานะ</option><option value="true">ใช้งาน</option><option value="false">ปิดสิทธิ์</option>
+    </select></label>
+    <label>คำเชิญและการเข้าใช้งาน<select value={onboarding} onChange={event => setOnboarding(event.target.value)}>
+      <option value="">ทุกสถานะคำเชิญ</option><option value="activated">เปิดใช้งานแล้ว</option><option value="sent">ส่งคำเชิญแล้ว</option><option value="failed">ส่งไม่สำเร็จ</option><option value="pending">ไม่มีประวัติการส่ง</option><option value="unknown">ยังไม่ยืนยัน</option>
+    </select></label>
+  </>;
+  const filterCount = [role, status, onboarding].filter(Boolean).length;
+  const invitationHint = "“เปิดใช้งานแล้ว” ขึ้นเมื่อผู้ใช้เข้า Resident Corner ด้วยรหัสผ่าน “ส่งคำเชิญแล้ว” ยังยืนยันการเข้า Inbox ไม่ได้";
+  const activeCount = accounts.filter(account => account.active).length;
 
   return <section ref={section} className="admin-accounts" aria-label="จัดการบัญชีผู้ใช้">
     {success && <p className="account-success" role="status">{success}</p>}
     {refreshWarning && <p className="account-notice warning" role="alert">{refreshWarning}</p>}
     {view === "list" ? <section className="resident-panel account-list-panel">
-      <div className="account-heading"><div><h2>จัดการบัญชี</h2><p>แก้ไขข้อมูล และดูแลสถานะการใช้งานของบัญชี</p></div><button type="button" className="secondary-button" disabled={loading} onClick={() => reloadAccounts().catch(() => {})}>{loading ? "กำลังโหลด…" : "โหลดรายชื่อใหม่"}</button></div>
-      <p className="account-counts">{accounts.length} บัญชีทั้งหมด · ใช้งาน {accounts.filter((account) => account.active).length} · ปิดใช้งาน {accounts.filter((account) => !account.active).length}</p>
-      <div className="account-filters"><label>ค้นหาบัญชี<input type="search" placeholder="ชื่อหรืออีเมล" value={search} onChange={(event) => setSearch(event.target.value)} /></label><label>บทบาท<select value={role} onChange={(event) => setRole(event.target.value)}><option value="">ทุกบทบาท</option>{Object.entries(ACCOUNT_ROLE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label><label>สิทธิ์บัญชี<select value={status} onChange={(event) => setStatus(event.target.value)}><option value="">ทุกสถานะ</option><option value="true">ใช้งาน</option><option value="false">ปิดสิทธิ์</option></select></label>
-      <label>คำเชิญและการเข้าใช้งาน<select value={onboarding} onChange={(event) => setOnboarding(event.target.value)}><option value="">ทุกสถานะคำเชิญ</option><option value="activated">เปิดใช้งานแล้ว</option><option value="sent">ส่งคำเชิญแล้ว</option><option value="failed">ส่งไม่สำเร็จ</option><option value="pending">ไม่มีประวัติการส่ง</option><option value="unknown">ยังไม่ยืนยัน</option></select></label></div>
-      <p className="account-hint">“เปิดใช้งานแล้ว” ขึ้นเมื่อผู้ใช้เข้า Resident Corner ด้วยรหัสผ่าน “ส่งคำเชิญแล้ว” ยังยืนยันการเข้า Inbox ไม่ได้</p>
-      {inviteError && <p className="form-error" role="alert">{inviteError}</p>}
-      {resendTarget && <div className="account-notice" ref={resendConfirmation} tabIndex={-1}><strong>ส่งลิงก์ตั้งรหัสผ่านใหม่ไปที่ {resendTarget.email}?</strong><div className="account-actions"><button type="button" className="secondary-button" disabled={resending} onClick={() => setResendTarget(null)}>ยกเลิก</button><button type="button" className="primary-button" disabled={resending} onClick={confirmResend}>{resending ? "กำลังส่ง…" : "ยืนยันส่งอีเมลซ้ำ"}</button></div></div>}
-      {cancelInviteTarget && <div className="account-notice warning" ref={cancelInviteConfirm} tabIndex={-1}>
-        <strong>ยกเลิกคำเชิญของ {cancelInviteTarget.full_name}?</strong>
-        <p>ลิงก์ที่เคยส่งไปยัง {cancelInviteTarget.email} จะใช้ไม่ได้ และบัญชีจะหายจากรายชื่อ</p>
-        <div className="account-actions">
-          <button type="button" className="secondary-button" disabled={cancellingInvite} onClick={() => setCancelInviteTarget(null)}>กลับ</button>
-          <button type="button" className="account-danger-button" disabled={cancellingInvite} onClick={cancelInvite}>{cancellingInvite ? "กำลังยกเลิก…" : "ยืนยันยกเลิกคำเชิญ"}</button>
+      <div className="account-heading">
+        <div><h2>จัดการบัญชี</h2>
+          <p className="account-counts" role="status">{search || filterCount ? `แสดง ${filtered.length} จาก ${accounts.length} บัญชี` : `${accounts.length} บัญชีทั้งหมด`} · ใช้งาน {activeCount} · ปิด {accounts.length - activeCount}</p>
         </div>
-      </div>}
-      {resendFeedback && <p className={resendFeedback.error ? "form-error" : "form-success"} role={resendFeedback.error ? "alert" : "status"}>{resendFeedback.message}</p>}
-      {listError && <p className="form-error" role="alert">{listError} กรุณาโหลดรายชื่อใหม่ก่อนทำรายการ</p>}
-      {loading && <p role="status">กำลังโหลดบัญชี…</p>}
-      {!loading && !listError && !filtered.length && <p className="account-empty">ไม่พบบัญชีที่ตรงกับการค้นหา</p>}
-      <div className="account-mobile-sort">
+        <button type="button" className="secondary-button account-reload" aria-label="โหลดรายชื่อใหม่" title="โหลดรายชื่อใหม่"
+          disabled={loading} onClick={() => reloadAccounts().catch(() => {})}>
+          <RefreshIcon size={18} /><span>{loading ? "กำลังโหลด…" : "โหลดรายชื่อใหม่"}</span>
+        </button>
+      </div>
+      <div className="account-filters">
+        <label><span className="account-search-label">ค้นหาบัญชี</span><input type="search" placeholder="ค้นหาชื่อหรืออีเมล" value={search} onChange={event => { setLinkedId(""); setSearch(event.target.value); }} /></label>
+        {!filtersOpen && <div className="account-filter-fields">{filterFields}</div>}
+        <button type="button" className="secondary-button account-filter-toggle" aria-haspopup="dialog" onClick={() => setFiltersOpen(true)}>
+          ตัวกรอง{filterCount > 0 && ` (${filterCount})`}
+        </button>
+      </div>
+      <p className="account-hint account-list-hint">{invitationHint}</p>
+      {filtersOpen && <CaseModal title="ตัวกรองและการเรียงบัญชี" className="account-filter-dialog" onClose={() => setFiltersOpen(false)}>
+        {filterFields}
         <label>เรียงตาม<select value={sort ? `${sort.key}:${sort.direction}` : ""} onChange={(event) => {
           const [key, direction] = event.target.value.split(":");
           setSort(key ? { key, direction } : null);
@@ -330,22 +351,39 @@ export default function AdminAccounts({ userId, onRefresh, refreshKey, api = liv
             <option key={`${key}:${direction}`} value={`${key}:${direction}`}>{label} · {text}</option>
           ))}
         </select></label>
+        <p className="account-hint">{invitationHint}</p>
+        <button type="button" className="primary-button" onClick={() => setFiltersOpen(false)}>ดูผลลัพธ์ {filtered.length} บัญชี</button>
+      </CaseModal>}
+      <div ref={results} className="account-results" role="region" aria-label="ผลการค้นหาบัญชี" tabIndex={0}>
+        {inviteError && <p className="form-error" role="alert">{inviteError}</p>}
+        {resendTarget && <div className="account-notice" ref={resendConfirmation} tabIndex={-1}><strong>ส่งลิงก์ตั้งรหัสผ่านใหม่ไปที่ {resendTarget.email}?</strong><div className="account-actions"><button type="button" className="secondary-button" disabled={resending} onClick={() => setResendTarget(null)}>ยกเลิก</button><button type="button" className="primary-button" disabled={resending} onClick={confirmResend}>{resending ? "กำลังส่ง…" : "ยืนยันส่งอีเมลซ้ำ"}</button></div></div>}
+        {cancelInviteTarget && <div className="account-notice warning" ref={cancelInviteConfirm} tabIndex={-1}>
+          <strong>ยกเลิกคำเชิญของ {cancelInviteTarget.full_name}?</strong>
+          <p>ลิงก์ที่เคยส่งไปยัง {cancelInviteTarget.email} จะใช้ไม่ได้ และบัญชีจะหายจากรายชื่อ</p>
+          <div className="account-actions">
+            <button type="button" className="secondary-button" disabled={cancellingInvite} onClick={() => setCancelInviteTarget(null)}>กลับ</button>
+            <button type="button" className="account-danger-button" disabled={cancellingInvite} onClick={cancelInvite}>{cancellingInvite ? "กำลังยกเลิก…" : "ยืนยันยกเลิกคำเชิญ"}</button>
+          </div>
+        </div>}
+        {resendFeedback && <p className={resendFeedback.error ? "form-error" : "form-success"} role={resendFeedback.error ? "alert" : "status"}>{resendFeedback.message}</p>}
+        {listError && <p className="form-error" role="alert">{listError} กรุณาโหลดรายชื่อใหม่ก่อนทำรายการ</p>}
+        {loading && <p role="status">กำลังโหลดบัญชี…</p>}
+        {!loading && !listError && !filtered.length && <p className="account-empty">ไม่พบบัญชีที่ตรงกับการค้นหา</p>}
+        <div className="account-table"><table><thead><tr>
+          {sortColumns.map(({ key, label }) => {
+            const direction = sort?.key === key ? sort.direction : undefined;
+            const next = direction === "ascending" ? "descending" : "ascending";
+            return <th key={key} scope="col" aria-sort={direction}>
+              <button type="button" className="account-sort-button" onClick={() => toggleSort(key)}
+                aria-label={`เรียง ${label} ${sortDirectionLabel[next]}`}>
+                <span>{label}</span><span aria-hidden="true">{direction === "ascending" ? "↑" : direction === "descending" ? "↓" : "↕"}</span>
+              </button>
+            </th>;
+          })}
+          <th scope="col">จัดการ</th>
+        </tr></thead><tbody>{filtered.map((account) => <tr key={account.user_id}><td><AccountIdentity account={account} self={isSelf(account)} /><span className="account-email">{account.email}</span></td><td>{detail(account)}</td><td><AccountState account={account} />{showInviteStatus(account)}</td><td>{accountActions(account)}</td></tr>)}</tbody></table></div>
+        <div className="account-cards">{filtered.map((account) => <article key={account.user_id}><div className="account-card-heading"><AccountIdentity account={account} self={isSelf(account)} /><AccountState account={account} /></div><p className="account-email">{account.email}</p>{account.role !== "resident" && <p>{detail(account)}</p>}{showInviteStatus(account)}{accountActions(account)}</article>)}</div>
       </div>
-      <div className="account-table"><table><thead><tr>
-        {sortColumns.map(({ key, label }) => {
-          const direction = sort?.key === key ? sort.direction : undefined;
-          const next = direction === "ascending" ? "descending" : "ascending";
-          return <th key={key} scope="col" aria-sort={direction}>
-            <button type="button" className="account-sort-button" onClick={() => toggleSort(key)}
-              aria-label={`เรียง ${label} ${sortDirectionLabel[next]}`}>
-              <span>{label}</span><span aria-hidden="true">{direction === "ascending" ? "↑" : direction === "descending" ? "↓" : "↕"}</span>
-            </button>
-          </th>;
-        })}
-        <th scope="col">จัดการ</th>
-      </tr></thead><tbody>{filtered.map((account) => <tr key={account.user_id}><td><AccountIdentity account={account} self={isSelf(account)} /><span className="account-email">{account.email}</span></td><td>{detail(account)}</td><td><AccountState account={account} />{showInviteStatus(account)}</td><td>{accountActions(account)}</td></tr>)}</tbody></table></div>
-      <div className="account-cards">{filtered.map((account) => <article key={account.user_id}><div className="account-card-heading"><AccountIdentity account={account} self={isSelf(account)} /><AccountState account={account} /></div><p className="account-email">{account.email}</p>{account.role !== "resident" && <p>{detail(account)}</p>}{showInviteStatus(account)}{accountActions(account)}</article>)}</div>
-      <p className="account-foot" aria-live="polite">แสดง {filtered.length} จาก {accounts.length} บัญชี</p>
     </section> : <>
       <button type="button" className="text-button account-back" disabled={busy || uncertain} onClick={back}>← รายชื่อบัญชี</button>
       {view === "edit" ? <section className="resident-panel account-edit-panel"><h2>แก้ไขข้อมูลบัญชี</h2><div className="account-card-heading"><AccountIdentity account={selected} self={isSelf(selected)} /><AccountState account={selected} /></div><p className="account-email">อีเมล: {selected.email}</p>

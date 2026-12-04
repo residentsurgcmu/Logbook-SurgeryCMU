@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { confirmPasswordLink, getResidentSession, onAuthChange, loadResidentWorkspace, requestPasswordReset, signIn, signOut, updatePassword } from "./residentApi";
 import ResidentPlatform from "./features/ResidentPlatform";
+import { clearHomeScreenBadge } from "./features/HomeScreenBadge";
 import LoginAppearance from "./components/LoginAppearance";
 import { passwordConfirmation, isPasswordSetupRoute, keepWorkspaceOnRefreshError, residentRoleLabels, residentRoles, retryResidentClockSkew, shouldLoadResidentWorkspace } from "./residentAuth";
 
@@ -59,6 +60,7 @@ export default function App() {
   const [staleRefresh, setStaleRefresh] = useState(false);
   const workspaceRef = useRef(undefined);
   useEffect(() => { workspaceRef.current = workspace; }, [workspace]);
+  useEffect(() => { if (workspace === null || workspace?.unauthorized) clearHomeScreenBadge(); }, [workspace]);
   function refresh() {
     if (refreshInFlight.current) {
       // A caller that just saved needs data read after its write, but the
@@ -133,6 +135,6 @@ export default function App() {
   if (!workspace || workspace.unauthorized) return <Login initialMessage={authMessage} error={workspace?.unauthorized ? "บัญชีนี้ยังไม่ได้รับสิทธิ์ในระบบ Resident Surgery Assessment" : error} recoverable={recoverable} onRetrySession={refresh} onLogin={async (credentials) => { setAuthMessage(""); loginRole.current = credentials.role; roleMismatch.current = ""; try { await signIn(credentials); } catch (signInError) { loginRole.current = null; throw signInError; } await refresh(); }} onRequestReset={requestPasswordReset} />;
   return <>
     {staleRefresh && <div className="resident-stale-banner" role="status">โหลดข้อมูลล่าสุดไม่สำเร็จ ข้อมูลบนจออาจยังไม่อัปเดต <button type="button" className="link-button" onClick={refresh}>ลองโหลดใหม่</button></div>}
-    <ResidentPlatform workspace={workspace} onRefresh={refresh} onLogout={async () => { await signOut(); setStaleRefresh(false); setWorkspace(null); }} />
+    <ResidentPlatform key={workspace.user.id + ":" + workspace.user.role} workspace={workspace} onRefresh={refresh} onLogout={async () => { await signOut(); setStaleRefresh(false); setWorkspace(null); }} />
   </>;
 }
