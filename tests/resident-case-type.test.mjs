@@ -42,7 +42,10 @@ test("a case and its Type are saved in ONE database step, both when creating and
   assert.doesNotMatch(ui, /setAdmissionCaseType|CASE_TYPE_SAVE_FAILED/);
   const submit = ui.slice(ui.indexOf("async function submit"), ui.indexOf("return (\n    <form className=\"case-form\""));
   assert.match(submit, /await updateAdmissionCase\(initial\.id, initial\.updated_at, payload\);/);
-  assert.match(submit, /caseId = await createAdmissionCase\(payload\);/);
+  assert.match(submit, /const \{ owner_id: _ownerId, \.\.\.fields \} = payload;/);
+  assert.match(submit, /p_case_id: id, p_fields: fields, p_key_id: sealed\.keyId, p_ciphertext: sealed\.ciphertext/);
+  assert.match(submit, /await hnPilotCreateAction\("save", retryPayload\.current\)/);
+  assert.doesNotMatch(ui, /\bcreateAdmissionCase\b/);
 });
 
 test("the Type migration is additive: new column + new function only, nothing existing is dropped or rewritten", async () => {

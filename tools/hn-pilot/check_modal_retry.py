@@ -1,6 +1,7 @@
 """Browser regression for the production component with HTTP fixtures only."""
 import argparse
 import asyncio
+import base64
 import json
 import os
 import socket
@@ -20,6 +21,10 @@ HN = "0123456"
 async def check(page, public_key, origin, entry):
     saved = {}
     attempts = []
+    operations = []
+    legacy_creates = []
+    access = "error"
+    release_status = asyncio.Event()
     raw_bodies = []
     output = []
     page_errors = []
@@ -42,10 +47,17 @@ async def check(page, public_key, origin, entry):
             response = [dict(user_id=ACTOR, full_name="Fixture", role="resident", active=True)]
         if url.path.endswith("/resident_admission_cases"):
             response = list(saved.values())
+        if "/rpc/create_resident_admission_case" in url.path:
+            legacy_creates.append(url.path)
         if url.path.endswith("/rc_hn_pilot_create_case"):
             op = body["p_operation"]
+            operations.append(op)
             if op == "status":
-                response = {"eligible": True}
+                if access == "error":
+                    await asyncio.wait_for(release_status.wait(), timeout=12)
+                    status, response = 403, {"code": "42501", "message": "fixture"}
+                else:
+                    response = {"eligible": True} if access == "ready" else None
             elif op == "reserve":
                 response = {"caseCode": "ADM-00003", "publicKey": public_key}
             elif op == "save":
@@ -65,14 +77,38 @@ async def check(page, public_key, origin, entry):
                         await asyncio.wait_for(drop_reply.wait(), timeout=12)
                         return await r.abort("failed")
                     response = {"id": case}
+        if url.path.endswith("/rc_hn_pilot_web_export"):
+            op = body["p_operation"]
+            if op == "status":
+                response = {"allowed": "role=admin" in page.url}
+            elif op == "list":
+                response = [dict(id=row["id"], code=row["case_code"], admitDate=row["admit_date"])
+                            for row in saved.values()]
+            elif op == "download":
+                write = attempts[-1]
+                assert body["p_case_ids"] == [write["p_case_id"]]
+                response = {"format": "rc-hn-prod-v1", "type": "bundle", "keyId": write["p_key_id"],
+                            "records": [{"format": "rc-hn-prod-v1", "type": "record", "revision": 1,
+                                         "caseId": "ADM-00003", "caseUuid": write["p_case_id"],
+                                         "keyId": write["p_key_id"], "ciphertext": write["p_ciphertext"]}]}
         data = json.dumps(response)
         output.append(data)
         return await r.fulfill(status=status, content_type="application/json", body=data)
 
     await page.route("**/*", route)
     await page.goto(f"{origin}/{entry}")
-    add = page.get_by_role("button", name="เพิ่มเคส Grand Rounds · ใช้ HN")
+    add = page.get_by_role("button", name="เพิ่มเคส", exact=True)
     dialog = page.get_by_role("dialog")
+    await expect(add).to_be_disabled()
+    await expect(page.get_by_text("กำลังตรวจสิทธิ์บันทึก HN…")).to_be_visible()
+    release_status.set()
+    retry_access = page.get_by_role("button", name="ลองตรวจอีกครั้ง")
+    await expect(retry_access).to_be_visible()
+    await expect(add).to_be_disabled()
+    access = "ready"
+    await retry_access.click()
+    await expect(add).to_be_enabled()
+    await expect(page.locator(".admission-create").get_by_role("button")).to_have_count(1)
 
     async def try_to_dismiss():
         await page.keyboard.press("Escape")
@@ -86,10 +122,12 @@ async def check(page, public_key, origin, entry):
         await expect(dialog.get_by_role("button", name="ยกเลิก")).to_be_disabled()
 
     await add.click()
+    hn = dialog.get_by_placeholder("ตัวเลข 7 หลัก")
+    await expect(hn).to_be_visible()
     await page.keyboard.press("Escape")
     await expect(dialog).to_have_count(0)
-    await page.get_by_role("button", name="เพิ่มเคส", exact=True).click()
-    await expect(page.get_by_placeholder("ตัวเลข 7 หลัก")).to_have_count(0)
+    await add.click()
+    await expect(hn).to_be_visible()
     await page.mouse.click(2, 2)
     await expect(dialog).to_have_count(0)
 
@@ -100,8 +138,14 @@ async def check(page, public_key, origin, entry):
     await page.get_by_label("หน่วย", exact=True).select_option("Upper GI")
     await page.get_by_label("Type (จำเป็น)").select_option("conservative")
     await page.get_by_label("Management (จำเป็น)").fill("Fixture management")
-    await page.get_by_placeholder("ตัวเลข 7 หลัก").fill(HN)
     submit = dialog.get_by_role("button", name="บันทึก", exact=True)
+    for invalid in ("", "012345", "12345678", "123456a"):
+        await hn.fill(invalid)
+        await submit.click()
+        await expect(dialog.get_by_role("alert")).to_contain_text("กรุณากรอก HN ให้ครบ 7 หลัก")
+        await expect(hn).to_be_focused()
+    assert operations == ["status", "status"] and not legacy_creates
+    await hn.fill(HN)
     await submit.click()
     await asyncio.wait_for(first_save.wait(), timeout=10)
     await try_to_dismiss()
@@ -112,10 +156,38 @@ async def check(page, public_key, origin, entry):
     await expect(submit).to_be_enabled()
     await try_to_dismiss()
     await submit.click()
-    await expect(page.get_by_role("dialog", name="เพิ่มเคส Grand Rounds", exact=True)).to_have_count(0)
+    await expect(page.get_by_role("dialog", name="เพิ่มเคส", exact=True)).to_have_count(0)
     await expect(page.get_by_role("dialog", name="ADM-00003 · fixture")).to_be_visible()
     assert len(attempts) == 3 and attempts[0] == attempts[1] == attempts[2]
-    assert len(saved) == 1
+    assert len(saved) == 1 and operations.count("reserve") == 1
+    assert attempts[0]["p_fields"]["treatment_type"] == "conservative"
+
+    await dialog.get_by_role("button", name="แก้ไขข้อมูล").click()
+    await expect(page.get_by_role("dialog", name="แก้ไข ADM-00003")).to_be_visible()
+    await expect(hn).to_have_count(0)
+
+    access = "unavailable"
+    await page.reload()
+    await expect(page.get_by_text("ยังไม่เปิดให้บันทึกเคสพร้อม HN", exact=False)).to_be_visible()
+    await expect(add).to_be_disabled()
+
+    for role in ("staff", "admin"):
+        await page.goto(f"{origin}/{entry}?role={role}")
+        await expect(page.get_by_role("heading", name="เคสรับใหม่")).to_be_visible()
+        await expect(add).to_have_count(0)
+    await page.locator(".admission-tools-more > summary").click()
+    await page.get_by_role("button", name="ส่งออกไฟล์ Grand Rounds", exact=True).click()
+    await dialog.get_by_role("checkbox", name="ADM-00003").check()
+    async with page.expect_download() as event:
+        await dialog.get_by_role("button", name="ดาวน์โหลดไฟล์เข้ารหัส").click()
+    download = await event.value
+    assert download.suggested_filename == "grand-rounds-hn-encrypted.json"
+    bundle = json.loads((await download.path()).read_text())
+    assert bundle["keyId"] == public_key["keyId"] and len(bundle["records"]) == 1
+    record = bundle["records"][0]
+    assert record["caseUuid"] == attempts[0]["p_case_id"] and record["ciphertext"] == attempts[0]["p_ciphertext"]
+    assert len(base64.b64decode(record["ciphertext"], validate=True)) == 384
+    assert not legacy_creates
     assert all(HN not in text for text in raw_bodies + output)
     assert not page_errors, page_errors
 
@@ -137,7 +209,8 @@ import React from "react";
 import {{ createRoot }} from "react-dom/client";
 import Cases from "../src/features/ResidentCases";
 import "../src/resident.css";
-createRoot(document.querySelector("#root")).render(<Cases user={{{{id: "{ACTOR}", role: "resident"}}}}/>);
+const role = new URLSearchParams(location.search).get("role") ?? "resident";
+createRoot(document.querySelector("#root")).render(<Cases user={{{{id: "{ACTOR}", role}}}}/>);
 ''')
         with subprocess.Popen(
             ["node", str(ROOT / "node_modules/vite/bin/vite.js"), "--host", "127.0.0.1",
@@ -167,7 +240,7 @@ createRoot(document.querySelector("#root")).render(<Cases user={{{{id: "{ACTOR}"
                         await browser.close()
             finally:
                 server.terminate()
-    print("PASS: Escape, close and backdrop cannot drop an in-flight or unresolved HN save; exact retry, one fixture case.")
+    print("PASS: resident HN gate, one Add Case button, seven-digit validation, exact retry, case edit and encrypted JSON download.")
 
 
 if __name__ == "__main__":
