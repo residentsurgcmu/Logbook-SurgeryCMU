@@ -10,13 +10,17 @@ function Shortcut({ title, description, icon: Icon, onClick }) {
   </button>;
 }
 
-export default function ResidentCornerHome({ workspace, onNavigate, onOpenRequest }) {
+export default function ResidentCornerHome({ workspace, onNavigate, onOpenRequest, adminFollowupCount }) {
   const { user } = workspace;
   const staff = user.role === "staff";
   const admin = user.role === "admin";
   const summary = cornerSummary(workspace);
   const names = new Map((workspace.allProfiles || workspace.profiles).map((person) => [person.id, person.name]));
   const date = new Intl.DateTimeFormat("th-TH", { dateStyle: "full", timeZone: "Asia/Bangkok" }).format(new Date());
+  const inbox = <button type="button" className="corner-inbox" onClick={() => onNavigate("notifications")}>
+    <BellIcon /><span>{admin ? "งานที่ Admin ต้องติดตาม" : "การแจ้งเตือนที่ยังไม่อ่าน"}</span>
+    <strong>{admin ? adminFollowupCount ?? "—" : summary.unread}</strong><ChevronIcon size={18} />
+  </button>;
   return <div className="corner-home">
     <section className="corner-welcome" aria-label="พื้นที่ทำงานของคุณ">
       <div><p className="corner-eyebrow">SURGERY WORKSPACE · {date}</p>
@@ -25,6 +29,7 @@ export default function ResidentCornerHome({ workspace, onNavigate, onOpenReques
       </div>
       <button type="button" className="primary-button" onClick={() => onNavigate(staff ? "pending" : admin ? "admin" : "myspace")}>{staff ? "เปิดคิวประเมิน" : admin ? "จัดการระบบ" : "เปิด My Space"}<ChevronIcon size={18} /></button>
     </section>
+    {admin && inbox}
     <div className="corner-columns">
       <div className="corner-stack">
         {staff ? <section className="resident-panel corner-queue">
@@ -62,7 +67,7 @@ export default function ResidentCornerHome({ workspace, onNavigate, onOpenReques
           <Shortcut title={SCHEDULE_TITLE} description="ยังไม่เชื่อมตารางจริง" icon={CalendarIcon} onClick={() => onNavigate("schedule")} />
           <Shortcut title="Microsoft 365 / Google" description="ดูสถานะการเชื่อมบัญชี" icon={KeyIcon} onClick={() => onNavigate("accounts")} />
         </section>
-        <button type="button" className="corner-inbox" onClick={() => onNavigate("notifications")}><BellIcon /><span>การแจ้งเตือนที่ยังไม่อ่าน</span><strong>{summary.unread}</strong><ChevronIcon size={18} /></button>
+        {!admin && inbox}
       </div>
     </div>
   </div>;

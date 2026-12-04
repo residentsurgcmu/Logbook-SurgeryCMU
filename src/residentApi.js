@@ -192,6 +192,18 @@ export async function loadResidentWorkspace() {
   fail(requestsError);
   fail(notificationsError);
   fail(examRecordsError);
+  // Retain the recent inbox and include older unread items so each badge can
+  // be reconciled with the messages the account can open and mark as read.
+  let inbox = notifications || [];
+  if (inbox.length === 100) {
+    const { data: unread, error } = await fetchAllRows(() => supabase.from("resident_notifications")
+      .select("*").eq("recipient_id", authData.user.id).is("read_at", null)
+      .order("created_at", { ascending: false }).order("id"));
+    fail(error);
+    const entries = new Map(inbox.filter(item => item.read_at).map(item => [item.id, item]));
+    for (const item of unread) entries.set(item.id, item);
+    inbox = [...entries.values()].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  }
   // Names only: if the function is not deployed yet (frontend released before
   // the migration) the RLS policies still allow the read, so do not block the
   // whole workspace on it.
@@ -234,7 +246,7 @@ export async function loadResidentWorkspace() {
     registeredStaff: registeredStaff || [],
     epaProgress,
     requests: requests || [],
-    notifications: notifications || [],
+    notifications: inbox,
     examRecords: examRecords || [],
   };
 }
@@ -769,6 +781,14 @@ export async function listAdminInviteStates(accountIds) {
     rows.push(...(data || []));
   }
   return rows;
+}
+
+export async function listPendingAssessmentFollowups() {
+  const { data, error } = await fetchAllRows(() => supabase.from("resident_assessment_requests")
+    .select("id,submitted_at,staff_id,resident_id,status,resident_template_definitions(template_code)")
+    .eq("status", "pending").order("submitted_at").order("id"));
+  fail(error);
+  return data;
 }
 
 export async function cancelPendingResidentInvite(account) {

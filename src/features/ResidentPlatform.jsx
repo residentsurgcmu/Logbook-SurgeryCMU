@@ -31,6 +31,9 @@ import {
 } from "./ResidentAssessmentViews";
 import ResidentExams from "./ResidentExams";
 import NotificationPreferences from "./NotificationPreferences";
+import AdminFollowupPanel from "./AdminFollowupPanel";
+import useAdminFollowup from "./useAdminFollowup";
+import { HomeScreenBadgeSettings, useHomeScreenBadge } from "./HomeScreenBadge";
 import ResidentCases from "./ResidentCases";
 import ResidentConference from "./ResidentConference";
 import ResidentExportCenter from "./ResidentExportCenter";
@@ -540,7 +543,7 @@ const adminAssessmentPages = {
   deletion: "ลบผลประเมิน",
 };
 
-function Admin({ workspace, onRefresh }) {
+function Admin({ workspace, onRefresh, accountRoster, onReloadRoster, initialAccount }) {
   const [adminPage, setAdminPage] = useState("accounts");
   const [assessmentPage, setAssessmentPage] = useState("catalog");
   const [historicalOpened, setHistoricalOpened] = useState(false);
@@ -560,15 +563,15 @@ function Admin({ workspace, onRefresh }) {
     unitName: "",
   });
   const [assignment, setAssignment] = useState({ staffId: "", residentId: "" });
-  const residents = workspace.profiles.filter((profile) => profile.pgy);
-  const staffIds = new Set(
-    workspace.staffDirectory
-      .filter((staff) => staff.active && staff.auth_user_id)
-      .map((staff) => staff.auth_user_id),
-  );
-  const staff = workspace.profiles.filter(
-    (profile) => profile.id !== workspace.user.id && staffIds.has(profile.id),
-  );
+  const directoryStaffIds = new Set(workspace.staffDirectory.filter(row => row.active).map(row => row.auth_user_id));
+  const staffOptions = (accountRoster || [])
+    .filter(person => person.active && person.role === "staff" && directoryStaffIds.has(person.user_id))
+    .map(person => ({ value: person.user_id, label: [person.full_name, person.unit_name, person.email].filter(Boolean).join(" · ") }));
+  const residentOptions = (accountRoster || [])
+    .filter(person => person.active && person.role === "resident")
+    .map(person => ({ value: person.user_id, label: [person.full_name, person.pgy && `PGY ${person.pgy}`, person.email].filter(Boolean).join(" · ") }));
+  const canAssign = staffOptions.some(person => person.value === assignment.staffId) &&
+    residentOptions.some(person => person.value === assignment.residentId);
   async function sync() {
     setSyncing(true);
     setError("");
@@ -615,6 +618,7 @@ function Admin({ workspace, onRefresh }) {
   async function assign(event) {
     event.preventDefault();
     if (formBusyRef.current) return;
+    if (!canAssign) return;
     formBusyRef.current = "assign";
     setFormBusy("assign");
     setError("");
@@ -760,46 +764,22 @@ function Admin({ workspace, onRefresh }) {
           </button>
         </form>
         </details>
-        <AdminAccounts userId={workspace.user.id} onRefresh={onRefresh} refreshKey={workspace} />
+        <AdminAccounts userId={workspace.user.id} onRefresh={onRefresh} refreshKey={workspace}
+          initialAccount={initialAccount} onInviteChange={onReloadRoster} />
       </>}
       {adminPage === "staff" && <>
-        <form className="resident-panel" onSubmit={assign}>
+        <form className="resident-panel admin-assignment-form" onSubmit={assign}>
           <h2>มอบหมาย Staff</h2>
-          <label>
-            Staff
-            <select
-              value={assignment.staffId}
-              onChange={(event) =>
-                setAssignment({ ...assignment, staffId: event.target.value })
-              }
-              required
-            >
-              <option value="">เลือก Staff</option>
-              {staff.map((person) => (
-                <option key={person.id} value={person.id}>
-                  {person.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Resident
-            <select
-              value={assignment.residentId}
-              onChange={(event) =>
-                setAssignment({ ...assignment, residentId: event.target.value })
-              }
-              required
-            >
-              <option value="">เลือก Resident</option>
-              {residents.map((person) => (
-                <option key={person.id} value={person.id}>
-                  {person.name} · PGY {person.pgy}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button className="primary-button" disabled={Boolean(formBusy)}>
+          {!accountRoster && <div role="status">กำลังรอรายชื่อบัญชีสำหรับมอบหมาย
+            <button type="button" className="text-button" onClick={onReloadRoster}>โหลดรายชื่อใหม่</button>
+          </div>}
+          <AssessmentSearchSelect label="Staff" options={staffOptions} value={assignment.staffId}
+            placeholder="เลือก Staff หรือค้นหาชื่อ หน่วย อีเมล"
+            onChange={staffId => setAssignment(current => ({ ...current, staffId }))} disabled={!accountRoster || Boolean(formBusy)} />
+          <AssessmentSearchSelect label="Resident" options={residentOptions} value={assignment.residentId}
+            placeholder="เลือก Resident หรือค้นหาชื่อ PGY อีเมล"
+            onChange={residentId => setAssignment(current => ({ ...current, residentId }))} disabled={!accountRoster || Boolean(formBusy)} />
+          <button className="primary-button" disabled={!canAssign || Boolean(formBusy)}>
             {formBusy === "assign" ? "กำลังบันทึก…" : "บันทึกการมอบหมาย"}
           </button>
         </form>
@@ -910,10 +890,19 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [historyFocus, setHistoryFocus] = useState("completed");
   const [presentCase, setPresentCase] = useState(null);
+  const [linkedAccount, setLinkedAccount] = useState(null);
   const unreadCount = useMemo(
     () => workspace.notifications.filter((item) => !item.read_at).length,
     [workspace.notifications],
   );
+  const isAdmin = workspace.user.role === "admin";
+  const { worklist, refresh: refreshFollowup } = useAdminFollowup(renderModulePreview ? null : workspace);
+  const notificationsOpen = tab === "notifications";
+  const bellCount = isAdmin ? worklist.count : unreadCount;
+  const deviceBadge = useHomeScreenBadge(workspace.user.id, bellCount);
+  useEffect(() => {
+    if (notificationsOpen && isAdmin) refreshFollowup();
+  }, [notificationsOpen, isAdmin, refreshFollowup]);
   const nav = [
     ["home", "หน้าแรก"],
     ["dashboard", "ภาพรวม EPA / PBA"],
@@ -931,7 +920,7 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
   nav.push(["calendar", "ปฏิทินกิจกรรม"], ["notifications", "การแจ้งเตือน"]);
   // Counts that need action are badges, not part of the label.
   const badges = {
-    notifications: unreadCount,
+    notifications: bellCount,
     pending:
       workspace.user.role === "staff"
         ? workspace.requests.filter((item) => item.status === "pending").length
@@ -973,6 +962,7 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
     await onRefresh();
   }
   function goTo(id, startAttendanceScan = false) {
+    setLinkedAccount(null);
     setQuickAttendanceScan(startAttendanceScan);
     if (id === "conference" && tab !== "conference") setPresentCase(null);
     setTab(id);
@@ -989,11 +979,19 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
   };
   const navigate = (id) => {
     if (!nav.some(([allowed]) => allowed === id)) return;
+    setLinkedAccount(null);
     if (id === "conference" && tab !== "conference") setPresentCase(null);
     setTab(id);
     setSelectedRequest(null);
     setMenuOpen(false);
   };
+  function openFollowupAccount(id) {
+    const account = worklist.accounts?.find(row => row.user_id === id);
+    if (isAdmin && account) {
+      goTo("admin");
+      setLinkedAccount(account);
+    }
+  }
   return (
     <div className="resident-app app-shell-v2 corner-shell">
       <aside className={`app-sidebar${menuOpen ? " open" : ""}`} aria-label="เมนูหลัก" inert={mobileMenu && !drawerOpen}
@@ -1044,8 +1042,15 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
       <div className="app-workspace" inert={drawerOpen}>
         <div className="app-topbar">
           <button type="button" className="icon-button app-menu-button" onClick={openMenu} aria-label="เปิดเมนู" aria-expanded={menuOpen}><MenuIcon /></button>
-          <div className="app-crumb"><button type="button" className="corner-home-name" onClick={() => navigate("home")}>Resident Corner</button> {tab !== "home" && <span>/ {titles[tab]}</span>}</div>
+          <div className="app-crumb"><button type="button" className="corner-home-name" aria-label="กลับหน้าแรก Resident Corner" onClick={() => navigate("home")}>
+            <img className="corner-mobile-logo" src="/resident-corner-192.png" alt="" /><span>Resident Corner</span>
+          </button> {tab !== "home" && <span>/ {titles[tab]}</span>}</div>
           <div className="app-user">
+            <button type="button" className="corner-bell" onClick={() => navigate("notifications")}
+              aria-label={`เปิดการแจ้งเตือน${bellCount == null ? "" : ` · ${bellCount} รายการ`}`}
+              aria-current={notificationsOpen ? "page" : undefined} title={isAdmin ? "งานที่ Admin ต้องติดตาม" : "การแจ้งเตือน"}>
+              <BellIcon size={22} /><NavBadge count={bellCount} />
+            </button>
             {currentConference && <span className="app-conference-status" role="status" title={`In Conference · ${currentConference.conference_name}`}>
               <strong>In Conference</strong><span> · {currentConference.conference_name}</span>
             </span>}
@@ -1060,7 +1065,7 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
         {tab !== "myspace" && tab !== "cases" && <div className="page-heading">
           <div>
             <h1>{titles[tab]}</h1>
-            {tab === "notifications" && <p>จัดการช่องทางและติดตามแจ้งเตือนในระบบ</p>}
+            {tab === "notifications" && !isAdmin && <p>จัดการช่องทางและติดตามแจ้งเตือนในระบบ</p>}
             {tab !== "notifications" && <p>
               {workspace.user.name}
               {workspace.user.pgy ? ` · PGY ${workspace.user.pgy}` : ""}
@@ -1068,7 +1073,7 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
           </div>
         </div>}
         {tab === "home" ? (
-          <ResidentCornerHome workspace={workspace} onNavigate={navigate} onOpenRequest={openScannedRequest} />
+          <ResidentCornerHome workspace={workspace} onNavigate={navigate} onOpenRequest={openScannedRequest} adminFollowupCount={worklist.count} />
         ) : tab === "calendar" ? (
           <ResidentCalendar key={workspace.user.id} user={workspace.user} onNavigate={navigate} />
         ) : tab === "schedule" ? (
@@ -1132,7 +1137,8 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
             onOpenRequest={openScannedRequest}
           />
         ) : tab === "admin" ? (
-          <Admin workspace={workspace} onRefresh={onRefresh} />
+          <Admin workspace={workspace} onRefresh={onRefresh} accountRoster={worklist.accounts}
+            onReloadRoster={refreshFollowup} initialAccount={linkedAccount} />
         ) : tab === "request" ? (
           <>
             <ResidentRequestForm workspace={workspace} onSaved={onRefresh} />
@@ -1165,11 +1171,17 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
           )
         ) : tab === "notifications" ? (
           <div className="notification-workspace">
-            <NotificationPreferences user={workspace.user} />
-            <Notifications
-              notifications={workspace.notifications}
-              onRead={readNotification}
-            />
+            {isAdmin ? <>
+              <AdminFollowupPanel key={workspace.user.id} worklist={worklist} onRefresh={refreshFollowup} onOpenAccount={openFollowupAccount} />
+              <details className="resident-panel admin-personal-inbox">
+                <summary>กล่องข้อความส่วนตัว{unreadCount > 0 && ` · ยังไม่อ่าน ${unreadCount}`}</summary>
+                <Notifications notifications={workspace.notifications} onRead={readNotification} />
+              </details>
+            </> : <>
+              <NotificationPreferences user={workspace.user} />
+              <Notifications notifications={workspace.notifications} onRead={readNotification} />
+            </>}
+            <HomeScreenBadgeSettings badge={deviceBadge} />
           </div>
         ) : (
           <AssessmentHistory
