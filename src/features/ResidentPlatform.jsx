@@ -999,7 +999,9 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
       <aside className={`app-sidebar${menuOpen ? " open" : ""}`} aria-label="เมนูหลัก" inert={mobileMenu && !drawerOpen}
         onKeyDown={event => { if (drawerOpen && event.key === "Escape") { event.stopPropagation(); setMenuOpen(false); } }}>
         <div className="app-sidebar-brand">
-          <img src="/surgery-cmu-logo.png" alt="Surgery CMU" />
+          <button className="corner-home-logo" type="button" aria-label="กลับหน้าแรก Resident Corner" onClick={() => navigate("home")}>
+            <img src="/surgery-cmu-logo.png" alt="" />
+          </button>
           <div>
             <strong>Resident Corner</strong>
             <span>ภาควิชาศัลยศาสตร์ มช.</span>
@@ -1042,7 +1044,7 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
       <div className="app-workspace" inert={drawerOpen}>
         <div className="app-topbar">
           <button type="button" className="icon-button app-menu-button" onClick={openMenu} aria-label="เปิดเมนู" aria-expanded={menuOpen}><MenuIcon /></button>
-          <div className="app-crumb">Resident Corner {tab !== "home" && <span>/ {titles[tab]}</span>}</div>
+          <div className="app-crumb"><button type="button" className="corner-home-name" onClick={() => navigate("home")}>Resident Corner</button> {tab !== "home" && <span>/ {titles[tab]}</span>}</div>
           <div className="app-user">
             {currentConference && <span className="app-conference-status" role="status" title={`In Conference · ${currentConference.conference_name}`}>
               <strong>In Conference</strong><span> · {currentConference.conference_name}</span>

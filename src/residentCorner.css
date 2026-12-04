@@ -127,3 +127,9 @@
 .calendar-toolbar label{margin:0;gap:7px}
 .calendar-toolbar input,.calendar-toolbar>button,.calendar-month-nav>button,.calendar-view-switch>button{height:46px;box-sizing:border-box}
 .calendar-toolbar>button,.calendar-month-nav>button,.calendar-view-switch>button{display:inline-flex;align-items:center;justify-content:center;padding-top:0;padding-bottom:0}
+
+.corner-home-logo, .corner-home-name { padding:0; border:0; background:transparent; color:inherit; font:inherit; cursor:pointer; }
+.corner-home-logo { display:inline-flex; flex:none; border-radius:50%; }
+.corner-home-name:hover { text-decoration:underline; }
+.corner-home-logo:focus-visible, .corner-home-name:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
+.corner-home-logo:focus-visible { outline-color:white; }
