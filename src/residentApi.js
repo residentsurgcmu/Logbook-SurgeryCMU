@@ -1,4 +1,4 @@
-import { decodeRoundCmeQr, roundCmeAttendeeUrl, roundCmeSpeakerUrl } from "./roundCme.js";
+import { decodeRoundCmeQr, roundCmeAttendeeUrl, roundCmeSpeakerDestination } from "./roundCme.js";
 import { supabase } from "./supabase";
 import { residentTemplates } from "./generated/residentTemplates";
 import { fetchAllRows } from "./supabasePaging";
@@ -447,22 +447,25 @@ const cmeQrExtensions = {
   "image/webp": "webp",
 };
 
-export async function uploadRoundCmeQr(sessionId, adminId, file, kind = "attendee") {
+export async function uploadRoundCmeQr(sessionId, adminId, file, kind = "attendee", { useAttendeeImage = false } = {}) {
   if (!sessionId || !adminId || !file) throw new Error("กรุณาเลือกภาพ QR CME");
   const extension = cmeQrExtensions[file.type];
   if (!extension) throw new Error("QR CME ต้องเป็นภาพ JPEG, PNG หรือ WebP");
   if (file.size > 5 * 1024 * 1024) throw new Error("QR CME ต้องมีขนาดไม่เกิน 5 MB");
   if (!["attendee", "speaker"].includes(kind)) throw new Error("ประเภท QR CME ไม่ถูกต้อง");
   const speaker = kind === "speaker";
+  if (useAttendeeImage && !speaker) throw new Error("ปุ่มกรณีพิเศษใช้ได้เฉพาะฝั่งผู้บรรยาย");
+  const imageKind = useAttendeeImage ? "attendee" : kind;
   let ccmeUrl;
   try {
-    ccmeUrl = await decodeRoundCmeQr(file, kind);
+    ccmeUrl = await decodeRoundCmeQr(file, imageKind);
   } catch (error) {
     if (error instanceof Error && error.message === "ภาพนี้เป็น QR สำหรับผู้บรรยาย") throw error;
     throw new Error("อ่านภาพ QR CME ไม่สำเร็จ กรุณาลองใช้ภาพต้นฉบับที่เห็น QR ครบ");
   }
-  if (!ccmeUrl) throw new Error(`กรุณาเลือกภาพ QR จาก CCME สำหรับ${speaker ? "ผู้บรรยาย" : "ผู้เข้าร่วม"}`);
-  const path = `${adminId}/${sessionId}/${speaker ? "speaker/" : ""}${crypto.randomUUID()}.${extension}`;
+  if (!ccmeUrl) throw new Error(`กรุณาเลือกภาพ QR จาก CCME สำหรับ${imageKind === "speaker" ? "ผู้บรรยาย" : "ผู้เข้าร่วม"}`);
+  const slotPath = `${adminId}/${sessionId}/${speaker ? "speaker/" : ""}`;
+  const path = `${slotPath}${useAttendeeImage ? "attendee/" : ""}${crypto.randomUUID()}.${extension}`;
   const { error: uploadError } = await supabase.storage
     .from(CME_QR_BUCKET)
     .upload(path, file, { contentType: file.type, upsert: false });
@@ -510,7 +513,7 @@ export async function loadRoundCmeSpeakerQr(sessionId) {
   const { data, error } = await supabase.rpc("admin_get_round_cme_speaker_qr", { p_session_id: sessionId });
   fail(error);
   const row = data?.[0];
-  return row ? { ...row, speaker_url: roundCmeSpeakerUrl(row.speaker_url) } : null;
+  return row ? { ...row, speaker_url: roundCmeSpeakerDestination(row.speaker_url) } : null;
 }
 
 export async function clearRoundCmeQr(sessionId, kind = "attendee") {
@@ -585,7 +588,7 @@ export async function currentRoundQrs() {
 export async function loadMyRoundCmeUrl(sessionId, role) {
   const { data, error } = await supabase.rpc("get_my_resident_round_cme_url", { p_session_id: sessionId });
   fail(error);
-  return role === "staff" ? roundCmeSpeakerUrl(data) : roundCmeAttendeeUrl(data);
+  return role === "staff" ? roundCmeSpeakerDestination(data) : roundCmeAttendeeUrl(data);
 }
 
 export async function loadMyCurrentConference() {

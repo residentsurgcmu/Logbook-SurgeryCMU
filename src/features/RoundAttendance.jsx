@@ -5,7 +5,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { listAdminAccounts, loadRoundAttendanceAdjustments, recordMissingRoundAttendance, saveNamedRoundConference, cancelRoundSession, checkInRound, clearRoundCmeQr, closeRound, currentRoundQrs, loadMyRoundCmeUrl, loadRoundAdminData, loadRoundCmeQrUrl, loadRoundCmeSpeakerQr, openRound, updateRoundSession, uploadRoundCmeQr } from "../residentApi";
 import { exportRoundAttendancePdf, filterRoundAttendance, roundSessionsInDateRange } from "../roundAttendanceExport";
 import { RoundQrScanner } from "./RoundQrScanner";
-import { cmeRequiresTap } from "../roundCme";
+import { cmeRequiresTap, roundCmeAttendeeUrl } from "../roundCme";
 import { SeatMapPanel } from "./SeatMap";
 import { SeatAdminPanel } from "./SeatMapAdmin";
 import { adminListSeatConfigs } from "../seatMapApi";
@@ -375,6 +375,16 @@ export function RoundAdmin({ user }) {
 
 const cmeKinds = { attendee: "ผู้เข้าร่วม", speaker: "ผู้บรรยาย" };
 
+function CmeUploadControl({ children, disabled, onFile, title }) {
+  return <label className="secondary-button cme-upload-control" title={title}>{children}
+    <input type="file" accept="image/jpeg,image/png,image/webp" disabled={disabled} onChange={(event) => {
+      const file = event.target.files?.[0];
+      event.target.value = "";
+      if (file) onFile(file);
+    }} />
+  </label>;
+}
+
 function RoundCmeAdmin({ user, sessions, attendeeRows, refresh }) {
   const [sessionId, setSessionId] = useState("");
   const [speakerRow, setSpeakerRow] = useState(null);
@@ -405,14 +415,14 @@ function RoundCmeAdmin({ user, sessions, attendeeRows, refresh }) {
     return () => { active = false; };
   }, [selectedId, loadSpeakerKey]);
 
-  async function change(kind, file) {
+  async function change(kind, file, { useAttendeeImage = false } = {}) {
     if (!session || saving.current) return;
     const id = session.id;
     if (!file && !window.confirm(`ลบ QR CME สำหรับ${cmeKinds[kind]} ของรอบนี้?`)) return;
     saving.current = true;
-    setBusy(kind); setNotice(""); setError("");
+    setBusy(useAttendeeImage ? "speaker-special" : kind); setNotice(""); setError("");
     try {
-      if (file) await uploadRoundCmeQr(id, user.id, file, kind);
+      if (file) await uploadRoundCmeQr(id, user.id, file, kind, { useAttendeeImage });
       else await clearRoundCmeQr(id, kind);
       if (kind === "speaker") setLoadSpeakerKey((value) => value + 1);
       else await refresh();
@@ -437,22 +447,26 @@ function RoundCmeAdmin({ user, sessions, attendeeRows, refresh }) {
         {Object.entries(cmeKinds).map(([kind, label]) => {
           const row = kind === "speaker" ? speaker : attendee;
           const href = kind === "speaker" ? row?.speaker_url : row?.attendee_url;
+          const special = kind === "speaker" && roundCmeAttendeeUrl(href);
+          const disabled = Boolean(busy) || (kind === "speaker" && loadingSpeaker);
           return <section className="round-cme-qr" aria-label={`QR สำหรับ${label}`} key={kind}>
             <h3>สำหรับ{label}</h3>
             <p>{kind === "attendee" ? "เปิดหลังบัญชี Resident เช็คชื่อสำเร็จ" : "เปิดหลังบัญชี Staff เช็คชื่อสำเร็จ"}</p>
             {row?.storage_path && <RoundCmePreview key={row.storage_path} path={row.storage_path} label={label} />}
-            {href && <a className="secondary-button" href={href} target="_blank" rel="noopener noreferrer">เปิดลิงก์ CCME สำหรับ{label}</a>}
+            {href && <a className="secondary-button" href={href} target="_blank" rel="noopener noreferrer">
+              {special ? "เปิดลิงก์ CCME ผู้เข้าร่วม (กรณีพิเศษ)" : `เปิดลิงก์ CCME สำหรับ${label}`}
+            </a>}
             {row && !href && <p>ภาพเดิมยังไม่ผูกลิงก์ กรุณาอัปโหลด QR ต้นฉบับใหม่</p>}
             {kind === "speaker" && loadingSpeaker && <p role="status">กำลังโหลด QR ผู้บรรยาย…</p>}
             {kind === "speaker" && speakerError && <p className="form-error" role="alert">{speakerError}</p>}
-            <label className="secondary-button cme-upload-control">{busy === kind ? "กำลังบันทึก…" : row ? "เปลี่ยนภาพ QR" : "อัปโหลดภาพ QR"} สำหรับ{label}
-              <input type="file" accept="image/jpeg,image/png,image/webp"
-                disabled={Boolean(busy) || (kind === "speaker" && loadingSpeaker)} onChange={(event) => {
-                  const file = event.target.files?.[0]; event.target.value = "";
-                  if (file) change(kind, file);
-                }} />
-            </label>
-            {row && <button type="button" className="danger-button" disabled={Boolean(busy) || (kind === "speaker" && loadingSpeaker)}
+            <CmeUploadControl disabled={disabled} onFile={file => change(kind, file)}>
+              {busy === kind ? "กำลังบันทึก…" : row ? "เปลี่ยนภาพ QR" : "อัปโหลดภาพ QR"} สำหรับ{label}
+            </CmeUploadControl>
+            {kind === "speaker" && <CmeUploadControl disabled={disabled} onFile={file => change("speaker", file, { useAttendeeImage: true })}
+              title="ใช้ภาพ QR ผู้เข้าร่วมเป็นภาพของฝั่งผู้บรรยายในรอบนี้">
+              {busy === "speaker-special" ? "กำลังบันทึก…" : "อัปโหลดภาพ (กรณีพิเศษ)"}
+            </CmeUploadControl>}
+            {row && <button type="button" className="danger-button" disabled={disabled}
               onClick={() => change(kind, null)}>ลบ QR สำหรับ{label}</button>}
           </section>;
         })}

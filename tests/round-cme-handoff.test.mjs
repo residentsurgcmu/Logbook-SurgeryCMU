@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cmeRequiresTap, roundCmeAttendeeUrl, roundCmeSpeakerUrl } from "../src/roundCme.js";
+import { cmeRequiresTap, roundCmeAttendeeUrl, roundCmeSpeakerDestination, roundCmeSpeakerUrl } from "../src/roundCme.js";
 
 test("only official attendee event QR links can be opened", () => {
   const attendeeUrl = "https://score.ccme.or.th/event/sample123/audience/join";
@@ -16,12 +16,16 @@ test("only official attendee event QR links can be opened", () => {
   ]) assert.equal(roundCmeAttendeeUrl(invalid), "");
 });
 
-test("speaker QR and attendee QR cannot be assigned to each other's slots", () => {
+test("ordinary uploads check their own QR type and the speaker preview can read either official destination", () => {
   const speaker = "https://score.ccme.or.th/event/sample123/speaker/join";
   const attendee = "https://score.ccme.or.th/event/sample123/audience/join";
   assert.equal(roundCmeSpeakerUrl(speaker), speaker);
   assert.equal(roundCmeSpeakerUrl(attendee), "");
   assert.equal(roundCmeAttendeeUrl(speaker), "");
+  assert.equal(roundCmeSpeakerDestination(speaker), speaker);
+  assert.equal(roundCmeSpeakerDestination(attendee), attendee);
+  assert.equal(roundCmeSpeakerDestination("https://example.org/event/sample123/audience/join"), "");
+  assert.equal(roundCmeSpeakerDestination(null), "");
 });
 
 test("iOS uses the CCME tap path, including iPad desktop mode", () => {
