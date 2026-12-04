@@ -10,11 +10,11 @@ function Shortcut({ title, description, icon: Icon, onClick }) {
   </button>;
 }
 
-export default function ResidentCornerHome({ workspace, onNavigate, onOpenRequest, adminFollowupCount }) {
+export default function ResidentCornerHome({ workspace, onNavigate, onOpenRequest, adminFollowupCount, personalUnreadCount }) {
   const { user } = workspace;
   const staff = user.role === "staff";
   const admin = user.role === "admin";
-  const summary = cornerSummary(workspace);
+  const summary = cornerSummary(workspace, personalUnreadCount);
   const names = new Map((workspace.allProfiles || workspace.profiles).map((person) => [person.id, person.name]));
   const date = new Intl.DateTimeFormat("th-TH", { dateStyle: "full", timeZone: "Asia/Bangkok" }).format(new Date());
   const inbox = <button type="button" className="corner-inbox" onClick={() => onNavigate("notifications")}>

@@ -31,6 +31,8 @@ import {
 } from "./ResidentAssessmentViews";
 import ResidentExams from "./ResidentExams";
 import NotificationPreferences from "./NotificationPreferences";
+import AssessmentInbox from "./AssessmentInbox";
+import { buildAssessmentInbox } from "../assessmentInbox";
 import AdminFollowupPanel from "./AdminFollowupPanel";
 import useAdminFollowup from "./useAdminFollowup";
 import { HomeScreenBadgeSettings, useHomeScreenBadge } from "./HomeScreenBadge";
@@ -161,52 +163,6 @@ function RequestQueue({ requests, profiles, onSelect }) {
           </li>
         ))}
       </ul>
-    </section>
-  );
-}
-
-function Notifications({ notifications, onRead }) {
-  const [error, setError] = useState("");
-  async function read(id) {
-    setError("");
-    try { await onRead(id); }
-    catch (nextError) { setError(nextError.message || "ทำเครื่องหมายว่าอ่านแล้วไม่สำเร็จ กรุณาลองใหม่"); }
-  }
-  const unread = notifications.filter((item) => !item.read_at).length;
-  return (
-    <section className="resident-panel notification-inbox" aria-labelledby="notification-inbox-title">
-      <div className="notification-panel-heading">
-        <span className="notification-panel-icon" aria-hidden="true"><ClipboardIcon size={22} /></span>
-        <div>
-          <h2 id="notification-inbox-title">กล่องแจ้งเตือน</h2>
-          <p>{unread ? `ยังไม่ได้อ่าน ${unread} รายการ` : "ไม่มีรายการที่ยังไม่ได้อ่าน"}</p>
-        </div>
-      </div>
-      {error && <p className="form-error" role="alert">{error}</p>}
-      {!notifications.length ? <p className="notification-empty">ยังไม่มีการแจ้งเตือน</p> : (
-      <div className="notification-list">
-        {notifications.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={
-              item.read_at ? "notification-card read" : "notification-card"
-            }
-            disabled={Boolean(item.read_at)}
-            onClick={() => !item.read_at && read(item.id)}
-          >
-            <span>{item.title}</span>
-            <p>{item.message}</p>
-            <small>
-              {readableDateTime(item.created_at)}
-              {item.read_at
-                ? " · อ่านแล้ว"
-                : " · กดเพื่อทำเครื่องหมายว่าอ่านแล้ว"}
-            </small>
-          </button>
-        ))}
-      </div>
-      )}
     </section>
   );
 }
@@ -891,13 +847,25 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
   const [historyFocus, setHistoryFocus] = useState("completed");
   const [presentCase, setPresentCase] = useState(null);
   const [linkedAccount, setLinkedAccount] = useState(null);
-  const unreadCount = useMemo(
-    () => workspace.notifications.filter((item) => !item.read_at).length,
-    [workspace.notifications],
-  );
+  const [inboxDestination, setInboxDestination] = useState(null);
+  const [personalInboxOpen, setPersonalInboxOpen] = useState(false);
+  const [readReceipts, setReadReceipts] = useState(() => new Map());
+  const [readError, setReadError] = useState("");
+  const inboxItems = useMemo(() => buildAssessmentInbox(workspace, workspace.notifications, readReceipts), [workspace, readReceipts]);
+  const unreadCount = inboxItems.filter(item => item.isUnread).length;
   const isAdmin = workspace.user.role === "admin";
   const { worklist, refresh: refreshFollowup } = useAdminFollowup(renderModulePreview ? null : workspace);
   const notificationsOpen = tab === "notifications";
+  const personalInboxVisible = notificationsOpen && (!isAdmin || personalInboxOpen);
+  const refreshWorkspace = useRef(onRefresh);
+  useEffect(() => { refreshWorkspace.current = onRefresh; }, [onRefresh]);
+  useEffect(() => {
+    if (!personalInboxVisible || renderModulePreview) return;
+    const refreshVisible = () => { if (!document.hidden) void refreshWorkspace.current?.(); };
+    refreshVisible();
+    document.addEventListener("visibilitychange", refreshVisible);
+    return () => document.removeEventListener("visibilitychange", refreshVisible);
+  }, [personalInboxVisible, renderModulePreview]);
   const bellCount = isAdmin ? worklist.count : unreadCount;
   const deviceBadge = useHomeScreenBadge(workspace.user.id, bellCount);
   useEffect(() => {
@@ -957,12 +925,32 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
     cases: "New admissions",
     conference: "ประชุมวันศุกร์",
   };
-  async function readNotification(id) {
-    await markNotificationRead(id);
-    await onRefresh();
+  async function readNotification(ids) {
+    setReadError("");
+    try {
+      const saved = await markNotificationRead(ids, workspace.user.id);
+      setReadReceipts(previous => {
+        const next = new Map(previous);
+        for (const row of saved) next.set(row.id, row.read_at);
+        return next;
+      });
+    } catch {
+      setReadError("บันทึกสถานะอ่านแล้วไม่สำเร็จ กรุณาลองอีกครั้ง");
+    }
+  }
+  function openInboxItem(item) {
+    if (item.request) {
+      openScannedRequest(item.request);
+      setInboxDestination({ requestId: item.request.id });
+    } else if (item.assessmentId) {
+      goTo("history");
+      setHistoryFocus("completed");
+      setInboxDestination({ assessmentId: item.assessmentId });
+    }
   }
   function goTo(id, startAttendanceScan = false) {
     setLinkedAccount(null);
+    setInboxDestination(null);
     setQuickAttendanceScan(startAttendanceScan);
     if (id === "conference" && tab !== "conference") setPresentCase(null);
     setTab(id);
@@ -980,6 +968,7 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
   const navigate = (id) => {
     if (!nav.some(([allowed]) => allowed === id)) return;
     setLinkedAccount(null);
+    setInboxDestination(null);
     if (id === "conference" && tab !== "conference") setPresentCase(null);
     setTab(id);
     setSelectedRequest(null);
@@ -992,6 +981,8 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
       setLinkedAccount(account);
     }
   }
+  const personalInbox = <AssessmentInbox workspace={workspace} items={inboxItems} receipts={readReceipts}
+    onRead={readNotification} onOpen={openInboxItem} readError={readError} embedded={isAdmin} />;
   return (
     <div className="resident-app app-shell-v2 corner-shell">
       <aside className={`app-sidebar${menuOpen ? " open" : ""}`} aria-label="เมนูหลัก" inert={mobileMenu && !drawerOpen}
@@ -999,11 +990,11 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
         <div className="app-sidebar-brand">
           <button className="corner-home-logo" type="button" aria-label="กลับหน้าแรก Resident Corner" onClick={() => navigate("home")}>
             <img src="/surgery-cmu-logo.png" alt="" />
+            <span className="corner-brand-copy">
+              <strong>Resident Corner</strong>
+              <span>ภาควิชาศัลยศาสตร์ มช.</span>
+            </span>
           </button>
-          <div>
-            <strong>Resident Corner</strong>
-            <span>ภาควิชาศัลยศาสตร์ มช.</span>
-          </div>
           <button type="button" ref={closeMenuButton} className="icon-button app-menu-close" onClick={() => setMenuOpen(false)} aria-label="ปิดเมนู"><XIcon /></button>
         </div>
         <nav className="app-nav" aria-label="เมนู Resident Corner">
@@ -1065,7 +1056,6 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
         {tab !== "myspace" && tab !== "cases" && <div className="page-heading">
           <div>
             <h1>{titles[tab]}</h1>
-            {tab === "notifications" && !isAdmin && <p>จัดการช่องทางและติดตามแจ้งเตือนในระบบ</p>}
             {tab !== "notifications" && <p>
               {workspace.user.name}
               {workspace.user.pgy ? ` · PGY ${workspace.user.pgy}` : ""}
@@ -1073,7 +1063,7 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
           </div>
         </div>}
         {tab === "home" ? (
-          <ResidentCornerHome workspace={workspace} onNavigate={navigate} onOpenRequest={openScannedRequest} adminFollowupCount={worklist.count} />
+          <ResidentCornerHome workspace={workspace} onNavigate={navigate} onOpenRequest={openScannedRequest} adminFollowupCount={worklist.count} personalUnreadCount={unreadCount} />
         ) : tab === "calendar" ? (
           <ResidentCalendar key={workspace.user.id} user={workspace.user} onNavigate={navigate} />
         ) : tab === "schedule" ? (
@@ -1152,10 +1142,11 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
               templates={workspace.templates}
               profiles={workspace.allProfiles || workspace.profiles}
               onSaved={async () => {
-                setSelectedRequest(null);
+                if (inboxDestination?.requestId === selectedRequest.id) navigate("notifications");
+                else setSelectedRequest(null);
                 await onRefresh();
               }}
-              onCancel={() => setSelectedRequest(null)}
+              onCancel={() => inboxDestination?.requestId === selectedRequest.id ? navigate("notifications") : setSelectedRequest(null)}
             />
           ) : (
             <>
@@ -1173,19 +1164,25 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
           <div className="notification-workspace">
             {isAdmin ? <>
               <AdminFollowupPanel key={workspace.user.id} worklist={worklist} onRefresh={refreshFollowup} onOpenAccount={openFollowupAccount} />
-              <details className="resident-panel admin-personal-inbox">
-                <summary>กล่องข้อความส่วนตัว{unreadCount > 0 && ` · ยังไม่อ่าน ${unreadCount}`}</summary>
-                <Notifications notifications={workspace.notifications} onRead={readNotification} />
-              </details>
+              {inboxItems.length > 0 && <details className="resident-panel admin-personal-inbox" open={personalInboxOpen}
+                onToggle={event => setPersonalInboxOpen(event.currentTarget.open)}>
+                <summary>แจ้งเตือนการประเมินของฉัน{unreadCount > 0 && ` · ยังไม่อ่าน ${unreadCount}`}</summary>
+                {personalInboxOpen && personalInbox}
+              </details>}
             </> : <>
-              <NotificationPreferences user={workspace.user} />
-              <Notifications notifications={workspace.notifications} onRead={readNotification} />
+              {personalInbox}
+              <details className="resident-panel inbox-preferences">
+                <summary>ตั้งค่าช่องทางแจ้งเตือน</summary>
+                <NotificationPreferences user={workspace.user} />
+              </details>
             </>}
             <HomeScreenBadgeSettings badge={deviceBadge} />
           </div>
         ) : (
           <AssessmentHistory
             workspace={workspace}
+            initialAssessmentId={inboxDestination?.assessmentId}
+            onBackToInbox={inboxDestination?.assessmentId ? () => navigate("notifications") : undefined}
             staffFocus={historyFocus}
             onStaffFocus={setHistoryFocus}
           />

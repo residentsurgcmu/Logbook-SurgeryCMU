@@ -177,7 +177,7 @@ export async function loadResidentWorkspace() {
       // Admins may read every notification under RLS but can mark only their
       // own as read; show each user just their own inbox.
       .eq("recipient_id", authData.user.id)
-      .order("created_at", { ascending: false })
+      .order("created_at", { ascending: false }).order("id", { ascending: false })
       .limit(100),
     // The RPC orders its rows deterministically, so offset paging is stable.
     fetchAllRows(() => supabase.rpc("list_resident_exam_records")),
@@ -247,6 +247,7 @@ export async function loadResidentWorkspace() {
     epaProgress,
     requests: requests || [],
     notifications: inbox,
+    notificationHistoryMayContinue: notifications?.length === 100,
     examRecords: examRecords || [],
   };
 }
@@ -397,12 +398,33 @@ export async function saveMyNotificationPreferences(expectedVersion, changes) {
   return data;
 }
 
-export async function markNotificationRead(notificationId) {
-  const { error } = await supabase
-    .from("resident_notifications")
-    .update({ read_at: new Date().toISOString() })
-    .eq("id", notificationId);
+export async function markNotificationRead(notificationIds, recipientId) {
+  const ids = [...new Set(Array.isArray(notificationIds) ? notificationIds : [notificationIds])];
+  if (!ids.length) return [];
+  // A request and its reminder are acknowledged together. Keep the original
+  // read time if the recipient has already opened either event in another tab.
+  const actor = recipientId || (await getResidentSession())?.user?.id;
+  if (!actor) throw new Error("กรุณาเข้าสู่ระบบอีกครั้ง");
+  const { data, error } = await supabase.from("resident_notifications")
+    .update({ read_at: new Date().toISOString() }).eq("recipient_id", actor)
+    .in("id", ids).is("read_at", null).select("id,read_at");
   fail(error);
+  if (data.length === ids.length) return data;
+  const verified = await supabase.from("resident_notifications")
+    .select("id,read_at").eq("recipient_id", actor).in("id", ids);
+  fail(verified.error);
+  if (verified.data.length !== ids.length || verified.data.some(row => !row.read_at)) {
+    throw new Error("ยืนยันสถานะอ่านแล้วไม่สำเร็จ");
+  }
+  return verified.data;
+}
+
+export async function listMyNotificationHistory(recipientId) {
+  const { data, error } = await fetchAllRows(() => supabase.from("resident_notifications")
+    .select("id,recipient_id,request_id,notification_type,title,message,created_at,read_at")
+    .eq("recipient_id", recipientId).order("created_at", { ascending: false }).order("id", { ascending: false }));
+  fail(error);
+  return data;
 }
 
 export async function resolveResidentQr(token) {

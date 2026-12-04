@@ -828,6 +828,8 @@ export function ResidentRequestHistory({ workspace, onRefresh, onBackToMySpace }
 
 export function AssessmentHistory({
   workspace,
+  initialAssessmentId,
+  onBackToInbox,
   staffFocus = "completed",
   onStaffFocus,
 }) {
@@ -836,7 +838,7 @@ export function AssessmentHistory({
   const [pgy, setPgy] = useState("");
   const [residentId, setResidentId] = useState("");
   const [templateId, setTemplateId] = useState("");
-  const [selected, setSelected] = useState(null);
+  const [selected, setSelected] = useState(() => initialAssessmentId ? assessments.find(row => row.id === initialAssessmentId) || null : null);
   const [search, setSearch] = useState("");
   const isResident = user.role === "resident";
   useEffect(() => {
@@ -890,16 +892,16 @@ export function AssessmentHistory({
     setSelected(null);
   };
   if (selected) {
-    const template = templates.find((item) => item.id === selected.template_id);
+    const template = templates.find((item) => item.id === selected.template_id) || selected.resident_template_definitions;
     const request = byAssessment.get(selected.id);
     return (
       <section className="resident-panel">
         <button
           className="secondary-button"
           type="button"
-          onClick={() => setSelected(null)}
+          onClick={onBackToInbox || (() => setSelected(null))}
         >
-          กลับไปประวัติ
+          {onBackToInbox ? "กลับไปการแจ้งเตือน" : "กลับไปประวัติ"}
         </button>
         <h2>
           {template?.template_code} · {template?.title}

@@ -68,8 +68,9 @@ test("exam score validation names the Resident and mirrors the server rule", asy
 test("minor Resident fixes are wired in", async () => {
   const analytics = await readFile(new URL("../src/residentAnalytics.js", import.meta.url), "utf8");
   assert.match(analytics, /pgy: assessment\.resident_pgy \|\| resident\?\.pgy/);
-  const platform = await readFile(new URL("../src/features/ResidentPlatform.jsx", import.meta.url), "utf8");
-  assert.match(platform, /onClick=\{\(\) => !item\.read_at && read\(item\.id\)\}/);
+  const { buildAssessmentInbox } = await import("../src/assessmentInbox.js");
+  const [read] = buildAssessmentInbox({ user: { id: "me" } }, [{ id: "seen", recipient_id: "me", read_at: "2026-09-28" }]);
+  assert.deepEqual(read.unreadIds, [], "opening an already-read event must not rewrite its read time");
   const round = await readFile(new URL("../src/features/RoundAttendance.jsx", import.meta.url), "utf8");
   assert.match(round, /seq !== refreshSeq\.current/);
   const sql = await readFile(new URL("../supabase/migrations/20260928100000_assessment_party_profile_read.sql", import.meta.url), "utf8");

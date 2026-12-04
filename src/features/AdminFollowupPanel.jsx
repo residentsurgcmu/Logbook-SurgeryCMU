@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 import { ChevronIcon, RefreshIcon } from "../components/Icons";
+import NotificationPages from "../components/NotificationPages";
 import "./AdminFollowupPanel.css";
 
 const stamp = new Intl.DateTimeFormat("th-TH", {
@@ -115,8 +116,10 @@ export default function AdminFollowupPanel({ worklist, onOpenAccount, onRefresh 
         current.age && !showAll ? `ไม่มีรายการที่รอถึง ${current.age}` :
           current.key === "failed" ? "ไม่พบบัญชีที่ส่งคำเชิญล่าสุดไม่สำเร็จ" :
             current.key === "waiting" ? "ไม่มีคำเชิญที่ยังรอเปิดใช้งาน" : "ไม่มีคำขอที่ยังรอการประเมิน"
-      }</p> : current.key === "requests" ? <RequestRows rows={visible} /> :
-        <AccountRows rows={visible} waiting={current.key === "waiting"} onOpenAccount={onOpenAccount} />}
+      }</p> : <NotificationPages key={current.key + showAll} rows={visible} label="หน้ารายการงานติดตาม">
+        {rows => current.key === "requests" ? <RequestRows rows={rows} /> :
+          <AccountRows rows={rows} waiting={current.key === "waiting"} onOpenAccount={onOpenAccount} />}
+      </NotificationPages>}
     </section>}
   </section>;
 }
