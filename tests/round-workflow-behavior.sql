@@ -6,7 +6,7 @@ insert into public.resident_profiles(user_id,full_name,email,pgy) values ('e0000
 insert into public.resident_user_roles(user_id,role) values ('e0000000-0000-4000-8000-000000000001','admin'),('e0000000-0000-4000-8000-000000000002','resident'),('e0000000-0000-4000-8000-000000000003','staff');
 select set_config('request.jwt.claim.sub','e0000000-0000-4000-8000-000000000001',true);
 do $$
-declare v_id uuid; v_plain uuid; v_live uuid; v_tok uuid; v_day date := (clock_timestamp() at time zone 'Asia/Bangkok')::date; v_n int; v_before timestamptz; v_on timestamptz; v_speaker_path text; v_named uuid; v_parallel uuid; v_parallel_tok uuid;
+declare v_id uuid; v_plain uuid; v_live uuid; v_tok uuid; v_day date := (clock_timestamp() at time zone 'Asia/Bangkok')::date; v_n int; v_before timestamptz; v_on timestamptz; v_speaker_path text; v_special_path text; v_named uuid; v_parallel uuid; v_parallel_tok uuid;
 begin
  v_id := public.schedule_resident_round(v_day+30,'09:00','12:00','09:00','12:00',true);
  if not exists(select 1 from public.resident_round_seat_config where session_id=v_id and on_time_at=((v_day+30+time '09:00') at time zone 'Asia/Bangkok')) then raise exception 'default seating/cutoff missing';end if;
@@ -119,7 +119,26 @@ begin
  raise notice 'PASS Resident and Staff check-ins resolve to their own CCME link';
 
  perform set_config('request.jwt.claim.sub','e0000000-0000-4000-8000-000000000001',true);
- if public.admin_set_round_cme_speaker_qr(v_live,null,null) is distinct from v_speaker_path then raise exception 'speaker QR delete returned wrong image'; end if;
+ v_special_path := auth.uid()::text || '/' || v_live::text || '/speaker/attendee/special.png';
+ insert into storage.objects(bucket_id,name) values ('resident-round-cme-qr',v_special_path);
+ begin
+   perform public.admin_set_round_cme_speaker_qr(v_live,v_special_path,'https://example.org/event/staff/audience/join');
+   raise exception 'special upload accepted an external destination';
+ exception when check_violation then null; end;
+ begin
+   perform public.admin_set_round_cme_speaker_qr(v_live,v_special_path,'https://score.ccme.or.th/event/fixture/speaker/join');
+   raise exception 'special upload accepted a speaker QR';
+ exception when check_violation then null; end;
+ if public.admin_set_round_cme_speaker_qr(v_live,v_special_path,'https://score.ccme.or.th/event/staff-fixture/audience/join') is distinct from v_speaker_path then
+   raise exception 'special upload did not replace the speaker image'; end if;
+ perform set_config('request.jwt.claim.sub','e0000000-0000-4000-8000-000000000003',true);
+ if public.get_my_resident_round_cme_url(v_live) is distinct from 'https://score.ccme.or.th/event/staff-fixture/audience/join' then
+   raise exception 'Staff did not receive the original QR destination from the special upload'; end if;
+ perform set_config('request.jwt.claim.sub','e0000000-0000-4000-8000-000000000002',true);
+ if public.get_my_resident_round_cme_url(v_live) is distinct from 'https://score.ccme.or.th/event/fixture/audience/join' then
+   raise exception 'special upload changed the Resident destination'; end if;
+ perform set_config('request.jwt.claim.sub','e0000000-0000-4000-8000-000000000001',true);
+ if public.admin_set_round_cme_speaker_qr(v_live,null,null) is distinct from v_special_path then raise exception 'speaker QR delete returned wrong image'; end if;
  if not exists(select 1 from public.resident_round_cme_qr where session_id=v_live and attendee_url is not null) then raise exception 'deleting the speaker QR erased the attendee link'; end if;
  perform set_config('request.jwt.claim.sub','e0000000-0000-4000-8000-000000000003',true);
  if public.get_my_resident_round_cme_url(v_live) is not null then raise exception 'missing speaker QR fell back to the attendee URL'; end if;

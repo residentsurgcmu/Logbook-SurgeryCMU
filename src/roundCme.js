@@ -12,6 +12,11 @@ export function roundCmeSpeakerUrl(value) {
   return url.length <= 512 && ccmeSpeakerLink.test(url) ? url : "";
 }
 
+// The speaker slot can hold an attendee QR explicitly supplied by the admin.
+export function roundCmeSpeakerDestination(value) {
+  return roundCmeSpeakerUrl(value) || roundCmeAttendeeUrl(value);
+}
+
 export async function decodeRoundCmeQr(file, kind = "attendee") {
   const { Html5Qrcode, Html5QrcodeSupportedFormats } = await import("html5-qrcode");
   const target = document.createElement("div");
