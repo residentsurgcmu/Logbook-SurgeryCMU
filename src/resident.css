@@ -641,6 +641,12 @@ button.admission-archive-heading { cursor: pointer; }
 .hn-export-controls { flex:none; padding:12px 20px; border-bottom:1px solid var(--resident-line); }
 .hn-export-controls > p { margin:0 0 10px; }
 .hn-export-filters { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,11rem); gap:10px 16px; align-items:end; }
+.hn-export-calendar { border:0; margin:0; padding:0; min-width:0; }
+.hn-export-calendar .conf-date-filter { position:relative; }
+.hn-export-calendar .conf-date-picker { box-sizing:border-box; }
+.hn-export-content:has(.conf-date-picker) { display:block; overflow:auto; }
+.hn-export-calendar:has(.conf-date-picker) { grid-column:1 / -1; }
+.hn-export-calendar .conf-date-picker { position:static; max-width:100%; }
 .hn-export-search { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:end; }
 .hn-export-filters input { box-sizing:border-box; width:100%; min-width:0; height:44px; }
 .hn-export-search button,.hn-export-options button { min-height:44px; }

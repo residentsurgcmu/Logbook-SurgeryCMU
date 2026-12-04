@@ -2,12 +2,14 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { thaiDate } from "./CaseParts";
 import { hnPilotWebExport } from "../residentCasesApi";
 
+import ConferenceDateFilter from "../components/ConferenceDateFilter";
+import { bangkokIsoDate, shiftIsoDate } from "../roundSchedule";
+
+const EMPTY_RANGE = { start: "", end: "" };
 const MAX_EXPORT_CASES = 50;
 
 export default function CaseHnExport({ keyId }) {
-  const [grouped, setGrouped] = useState(false);
-  const [day, setDay] = useState("");
-  const [wholeDay, setWholeDay] = useState(false);
+  const [grouped, setGrouped] = useState(true);
   const [prefix, setPrefix] = useState("");
   const [search, setSearch] = useState({ prefix: "" });
   const [rows, setRows] = useState(null);
@@ -21,12 +23,29 @@ export default function CaseHnExport({ keyId }) {
   }, []);
   useEffect(() => {
     let current = true;
-    hnPilotWebExport(search.day ? "list-day" : "list", { p_prefix: search.day || search.prefix }).then((value) => {
+    async function listCases() {
+      if (!search.start) return hnPilotWebExport("list", { p_prefix: search.prefix });
+      const all = [];
+      let day = search.start;
+      const last = search.end || day;
+      while (current && day <= last) {
+        const dates = [];
+        while (dates.length < 4 && day <= last) {
+          dates.push(day);
+          day = shiftIsoDate(day, 1);
+        }
+        const days = await Promise.all(dates.map(date => hnPilotWebExport("list-day", { p_prefix: date })));
+        if (days.some(rows => rows.length > 500)) throw new RangeError();
+        for (const rows of days) all.push(...rows);
+      }
+      return all;
+    }
+    listCases().then((value) => {
       if (current) setRows(value);
-    }).catch(() => {
+    }).catch((err) => {
       if (current) {
         setRows([]);
-        setError("โหลดรายการไม่ได้ โปรดตรวจสิทธิ์หรือค้นหาอีกครั้ง");
+        setError(err instanceof RangeError ? "มีวันที่เกิน 500 เคส กรุณาค้นหาตามรหัสเคส" : "โหลดรายการไม่ได้ โปรดตรวจสิทธิ์หรือค้นหาอีกครั้ง");
       }
     });
     return () => { current = false; };
@@ -41,24 +60,15 @@ export default function CaseHnExport({ keyId }) {
     }
     setError("");
     setRows(null);
-    setWholeDay(false);
     setSearch({ prefix: normalized });
   }
 
-  function loadDay(date) {
+  function loadRange(range) {
     if (busy) return;
-    if (!date) {
-      setDay("");
-      setWholeDay(false);
-      setRows(null);
-      setSearch({ prefix: "" });
-      return;
-    }
     setError("");
-    setDay(date);
     setRows(null);
-    setWholeDay(true);
-    setSearch({ day: date });
+    setPrefix("");
+    setSearch(range.start ? range : { prefix: "" });
   }
 
   async function download(batch = selected, suffix = "") {
@@ -86,24 +96,23 @@ export default function CaseHnExport({ keyId }) {
     }
   }
 
-  const dayTooLarge = wholeDay && rows?.length > 500;
-  const visibleRows = dayTooLarge ? [] : rows ?? [];
+  const visibleRows = rows ?? [];
   const byDay = new Map();
   for (const row of visibleRows) {
     const date = row.admitDate ?? "";
     if (!byDay.has(date)) byDay.set(date, []);
     byDay.get(date).push(row);
   }
-  const groups = grouped || wholeDay ? [...byDay.entries()].sort(([a], [b]) => b.localeCompare(a)) : [["", visibleRows]];
+  const groups = grouped || search.start ? [...byDay.entries()].sort(([a], [b]) => b.localeCompare(a)) : [["", visibleRows]];
   const selectedIds = new Set(selected.map(({ id }) => id));
   const unselectedVisible = visibleRows.filter(({ id }) => !selectedIds.has(id));
   const allVisibleSelected = visibleRows.length > 0 && unselectedVisible.length === 0;
   const wouldExceedLimit = selected.length + unselectedVisible.length > MAX_EXPORT_CASES;
 
-  function selectAllVisible() {
+  function selectRows(batch) {
     setSelected((current) => {
       const ids = new Set(current.map(({ id }) => id));
-      const next = [...current, ...visibleRows.filter(({ id }) => !ids.has(id))];
+      const next = [...current, ...batch.filter(({ id }) => !ids.has(id))];
       return next.length <= MAX_EXPORT_CASES ? next : current;
     });
   }
@@ -111,41 +120,54 @@ export default function CaseHnExport({ keyId }) {
   return <div className="case-form hn-export">
     <div className="hn-export-content">
       <div className="hn-export-controls">
-        <p className="case-muted">ส่งออกได้สูงสุด {MAX_EXPORT_CASES} เคสต่อไฟล์ เปิดไฟล์ด้วยกุญแจบนเครื่องของคุณ</p>
+        <p className="case-muted">แสดงเฉพาะเคส Grand Rounds ที่มี HN เข้ารหัส ส่งออกได้สูงสุด {MAX_EXPORT_CASES} เคสต่อไฟล์ เปิดไฟล์ด้วยกุญแจบนเครื่องของคุณ</p>
         <div className="hn-export-filters">
           <form className="hn-export-search" onSubmit={find}>
             <label>ค้นหารหัสเคส<input value={prefix} maxLength={9} disabled={busy}
               onChange={(e) => setPrefix(e.target.value)} placeholder="ADM-00012" /></label>
             <button className="secondary-button" disabled={busy}>ค้นหา</button>
           </form>
-          <label>วันที่รับ<input type="date" value={day} disabled={busy} onChange={(event) => loadDay(event.target.value)} /></label>
+          <fieldset className="hn-export-calendar" disabled={busy}>
+            <ConferenceDateFilter value={search.start ? search : EMPTY_RANGE} initialDate={bangkokIsoDate()} onChange={loadRange} />
+          </fieldset>
         </div>
         <div className="hn-export-options">
-          <button type="button" className="secondary-button" disabled={busy} aria-pressed={grouped || wholeDay}
-            onClick={() => { setGrouped(!grouped && !wholeDay); if (wholeDay) { setWholeDay(false); setRows(null); setSearch({ prefix: "" }); } }}>จัดกลุ่มตามวันที่รับ</button>
+          <button type="button" className="secondary-button" disabled={busy || Boolean(search.start)} aria-pressed={Boolean(grouped || search.start)}
+            onClick={() => setGrouped(!grouped)}>จัดกลุ่มตามวันที่รับ</button>
           {!!visibleRows.length && <button type="button" className="secondary-button"
-            disabled={busy || allVisibleSelected || wouldExceedLimit} onClick={selectAllVisible}>เลือกทั้งหมดที่แสดง ({visibleRows.length})</button>}
+            disabled={busy || allVisibleSelected || wouldExceedLimit} onClick={() => selectRows(visibleRows)}>เลือกทั้งหมดที่แสดง ({visibleRows.length})</button>}
         </div>
       </div>
       <div className="hn-export-results" role="region" aria-label="รายการเคสที่ส่งออกได้" tabIndex={0}>
-        {dayTooLarge && <p role="alert">วันนี้มีมากกว่า 500 เคส กรุณาแบ่งตามรหัสเคสเพื่อส่งออก</p>}
-        {wholeDay && !dayTooLarge && visibleRows.length > 0 && <div className="hn-export-options hn-export-batches">
-          {Array.from({ length: Math.ceil(visibleRows.length / MAX_EXPORT_CASES) }, (_, i) => <button key={i} type="button"
-            className="secondary-button" disabled={busy} onClick={() => download(visibleRows.slice(i * MAX_EXPORT_CASES, (i + 1) * MAX_EXPORT_CASES), `-${day}${visibleRows.length > MAX_EXPORT_CASES ? `-part-${i + 1}` : ""}`)}>
-            {visibleRows.length <= MAX_EXPORT_CASES ? `ดาวน์โหลดทั้งวัน (${visibleRows.length} เคส)` : `ดาวน์โหลดชุดที่ ${i + 1} (${Math.min(MAX_EXPORT_CASES, visibleRows.length - i * MAX_EXPORT_CASES)} เคส)`}
-          </button>)}
-        </div>}
         {rows === null && <p role="status">กำลังโหลดเคส…</p>}
-        {rows?.length === 0 && <p>ไม่พบเคสที่ส่งออกได้</p>}
-        {!wholeDay && rows?.length === MAX_EXPORT_CASES && <p>แสดงได้สูงสุด {MAX_EXPORT_CASES} รายการล่าสุดที่ตรงกับคำค้น ค้นหาด้วยรหัสเคสเพื่อดูรายการอื่น</p>}
+        {!error && rows?.length === 0 && <p>ไม่พบเคสที่ส่งออกได้</p>}
+        {!search.start && rows?.length === MAX_EXPORT_CASES && <p>แสดงได้สูงสุด {MAX_EXPORT_CASES} รายการล่าสุดที่ตรงกับคำค้น ค้นหาด้วยรหัสเคสเพื่อดูรายการอื่น</p>}
         {wouldExceedLimit && <p className="case-muted">เลือกทั้งหมดไม่ได้ เพราะรวมกับเคสที่เลือกไว้แล้วจะเกิน {MAX_EXPORT_CASES} เคส กรุณาล้างรายการหรือเลือกเฉพาะเคสที่ต้องการ</p>}
         {!!visibleRows.length && <fieldset>
           <legend>รหัสเคสที่ส่งออกได้ ({visibleRows.length})</legend>
           {groups.map(([date, dailyRows]) => <div key={date} className="hn-export-day">
             {date && <div className="hn-export-day-head">
               <strong>{thaiDate(date)} <span className="case-muted">· {dailyRows.length} เคส</span></strong>
-              {!wholeDay && <button type="button" className="secondary-button" disabled={busy} onClick={() => loadDay(date)}>ดูทุกเคสของวันนี้</button>}
+              <button type="button" className="secondary-button" disabled={busy || rows === null} onClick={async () => {
+                setBusy(true);
+                setError("");
+                try {
+                  const all = search.start ? dailyRows : await hnPilotWebExport("list-day", { p_prefix: date });
+                  if (all.length > 500) throw new RangeError();
+                  if (selected.length + all.filter(row => !selectedIds.has(row.id)).length > MAX_EXPORT_CASES) {
+                    setError("เลือกทั้งวันนี้แล้วจะเกิน 50 เคส กรุณาแบ่งดาวน์โหลดเป็นชุด");
+                    if (!search.start) loadRange({ start: date, end: date });
+                  } else selectRows(all);
+                } catch {
+                  setError("เลือกทั้งวันไม่ได้ กรุณาเลือกช่วงวันที่หรือค้นหาตามรหัสเคส");
+                } finally { setBusy(false); }
+              }}>เลือกทั้งวัน</button>
             </div>}
+            {search.start && Array.from({ length: Math.ceil(dailyRows.length / MAX_EXPORT_CASES) }, (_, i) =>
+              <button key={i} type="button" className="secondary-button" disabled={busy}
+                onClick={() => download(dailyRows.slice(i * MAX_EXPORT_CASES, (i + 1) * MAX_EXPORT_CASES), `-${date}${dailyRows.length > MAX_EXPORT_CASES ? `-part-${i + 1}` : ""}`)}>
+                {dailyRows.length <= MAX_EXPORT_CASES ? "ดาวน์โหลดทั้งวัน" : `ดาวน์โหลดชุดที่ ${i + 1}`}
+              </button>)}
             <div className="hn-export-cases">
               {dailyRows.map((row) => {
                 const checked = selectedIds.has(row.id);
