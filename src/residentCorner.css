@@ -206,3 +206,10 @@
   .corner-home .corner-welcome p { margin:0; }
   .corner-home .corner-welcome h2 { margin:4px 0; }
 }
+
+@media screen and (min-width:901px) {
+  .corner-shell main > .page-heading { margin-bottom:16px; }
+  .corner-shell main > .page-heading p { margin:4px 0 0; }
+  .corner-home .corner-welcome { padding-top:0; }
+  .corner-home .corner-welcome .corner-eyebrow { margin-top:0; }
+}
