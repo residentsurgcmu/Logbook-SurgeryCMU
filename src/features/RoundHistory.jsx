@@ -40,15 +40,16 @@ export default function RoundHistory({ history, yearStart }) {
       <option value="year">ปีการศึกษา {Number(yearStart.slice(0, 4)) + 543} (เริ่ม 1 ก.ค.)</option>
       <option value="all">ทุกปีการศึกษา</option>
     </select></label>
-    <div className="button-row" role="group" aria-label="กรองประเภทการประชุม">
+    <fieldset className="round-history-types"><legend>ประเภทการประชุม</legend><div>
       {ROUND_HISTORY_TYPES.map(([value, label]) => <button key={value} type="button" aria-pressed={type === value}
-        className={type === value ? "primary-button" : "secondary-button"} onClick={() => { setType(value); setLimit(pageSize); }}>{label} ({counts[value]})</button>)}
-    </div>
+        onClick={() => { setType(value); setLimit(pageSize); }}>{label} ({counts[value]})</button>)}
+    </div></fieldset>
     {matches.length > 0 ? <>
       <p className="ms-muted">แสดง {Math.min(limit, matches.length)} จาก {matches.length} รอบ</p>
-      <ul className="ms-meeting-list">{matches.slice(0, limit).map((row) => <li key={row.session_id}>
-        <div><strong>{row.conference_name || "MM & Grand Round"}</strong><br /><span>{roundHistoryType(row) === "breakout" ? "Conference ย่อย" : "Conference กลาง"}</span></div>
-        <time dateTime={row.checked_in_at}>{thaiTime.format(new Date(row.checked_in_at))}</time>
+      <ul className="round-history-list">{matches.slice(0, limit).map((row) => <li key={row.session_id}>
+        <strong>{row.conference_name || "MM & Grand Round"}</strong>
+        <div><span>{roundHistoryType(row) === "breakout" ? "Conference ย่อย" : "Conference กลาง"}</span>
+          <time dateTime={row.checked_in_at}>{thaiTime.format(new Date(row.checked_in_at))}</time></div>
       </li>)}</ul>
       {limit < matches.length && <button type="button" className="secondary-button" onClick={() => setLimit((n) => n + pageSize)}>แสดงเพิ่ม</button>}
     </> : <p>ไม่มีประวัติเช็คชื่อในช่วงและประเภทที่เลือก</p>}

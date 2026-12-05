@@ -59,9 +59,25 @@ button,input,textarea,select { font:inherit; }
 .round-date-range { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:14px; }
 .round-filter-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:14px; }
 @media (max-width:560px) { .round-date-range,.round-filter-grid { grid-template-columns:minmax(0,1fr); } }
-.round-checkin { max-width:700px; margin-inline:auto; }
-.round-checkin h3 { margin-top:28px; }
-.round-checkin li { margin:8px 0; }
+.round-checkin { display:grid; gap:16px; max-width:700px; margin-inline:auto; }
+.round-checkin > .resident-panel { min-width:0; margin:0; }
+.round-history { display:grid; gap:12px; min-width:0; }
+.round-history label, .round-history-types legend { font-size:14px; font-weight:700; }
+.round-history label { display:grid; gap:5px; min-width:0; }
+.round-history select { width:100%; min-width:0; min-height:44px; margin:0; }
+.round-history-types { min-width:0; margin:0; padding:0; border:0; }
+.round-history-types legend { margin-bottom:5px; padding:0; }
+.round-history-types > div { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; }
+.round-history-types button {
+  min-height:44px; min-width:0; margin:0; padding:4px; border:1px solid var(--resident-line); border-radius:8px;
+  background:var(--surface,#fff); color:var(--resident-green); font:inherit; font-weight:650; overflow-wrap:anywhere; cursor:pointer;
+}
+.round-history-types button[aria-pressed="true"] { background:var(--resident-green); border-color:var(--resident-green); color:#fff; }
+.round-history > p, .round-history-list { margin:0; }
+.round-history-list { padding:0; list-style:none; }
+.round-history-list li { display:grid; gap:3px; margin:0; padding:10px 0; border-top:1px solid var(--resident-line); overflow-wrap:anywhere; }
+.round-history-list li > div { display:flex; justify-content:space-between; flex-wrap:wrap; gap:2px 12px; color:var(--resident-muted); font-size:14px; }
+.round-history-list li:last-child { padding-bottom:0; }
 @media (max-width:960px) { .round-layout { grid-template-columns:minmax(0,1fr); } }
 .criterion-head,.criterion-row { min-width:calc(530px + var(--score-count,5) * 55px); grid-template-columns:minmax(320px,1fr) repeat(var(--score-count,5),55px) minmax(155px,.45fr); }
 .score-legend { display:flex; flex-wrap:wrap; gap:8px 18px; padding:13px 15px; border-radius:10px; background:var(--resident-soft); font-size:13px; line-height:1.5; }
@@ -328,6 +344,50 @@ html, body, .app-shell, .resident-app { background: var(--canvas); }
 .case-upload-button { position:relative; display:inline-flex !important; align-items:center; gap:6px; width:max-content; cursor:pointer; }
 .case-upload-button:focus-within { outline:3px solid var(--keyboard-ring); outline-offset:2px; }
 .case-file-input { position:absolute; width:1px; height:1px; opacity:0; overflow:hidden; pointer-events:none; }
+
+.admission-fields {
+  display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:12px;
+  min-width:0; margin:0; border:0; padding:0;
+}
+.admission-fields > * { min-width:0; align-content:start; }
+.admission-fields :is(input,select,textarea) { box-sizing:border-box; min-width:0; max-width:100%; }
+.admission-hn, .admission-date, .admission-type, .admission-owner { grid-column:span 3; }
+.admission-date:first-child { grid-column:1 / -1; }
+.admission-age, .admission-sex, .admission-unit { grid-column:span 2; }
+.admission-age { display:grid; gap:6px; }
+.admission-age-controls { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px; }
+.admission-age-controls button {
+  min-width:44px; min-height:44px; padding:0 6px; margin:0; font:inherit; font-weight:700;
+  color:var(--resident-green); background:white; border:1px solid var(--line-strong); border-radius:8px; cursor:pointer;
+}
+.admission-age-controls button[aria-pressed="true"] { background:var(--resident-green); color:white; }
+.admission-note summary { padding:8px 0; color:var(--resident-green); font-size:14px; font-weight:650; cursor:pointer; }
+.admission-modal .case-modal-head { flex:none; }
+@media (max-width:700px) {
+  .admission-modal {
+    width:calc(100% - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); max-width:none;
+    max-height:calc(100dvh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    inset:env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  }
+  .admission-modal .case-modal-head { padding:6px 12px; }
+  .admission-modal .case-modal-body { min-height:0; padding:10px 12px; overscroll-behavior:contain; }
+  .admission-modal .case-form { display:grid; gap:9px; }
+  .admission-modal .case-form > p, .admission-modal .case-actions, .admission-modal .case-form-images { margin:0; }
+  .admission-fields { gap:8px; }
+  .admission-fields > label, .admission-age { gap:3px; }
+  .admission-fields :is(input,select,textarea) { width:100%; min-height:44px; margin:0; padding:6px; font-size:16px; line-height:1.4; }
+  .admission-fields input[type="date"] { display:block; }
+  .admission-fields input[type="date"]::-webkit-date-and-time-value { text-align:start; }
+  .admission-fields textarea { display:block; }
+  .admission-modal .case-muted { font-size:13px; line-height:1.45; }
+  .admission-modal .case-form-images { gap:2px; }
+  .admission-modal .admission-photo-note { margin:0; }
+  .admission-modal .case-actions button { min-height:44px; }
+}
+@media (max-width:359px) {
+  .admission-age, .admission-sex { grid-column:span 3; }
+  .admission-unit { grid-column:1 / -1; }
+}
 
 /* App shell (restyled 2026-10-04): flat canvas, solid sidebar, translucent sticky top bar only,
    phone bottom bar. Records stay on the opaque panels above. */

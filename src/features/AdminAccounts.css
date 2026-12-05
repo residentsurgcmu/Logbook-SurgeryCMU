@@ -164,7 +164,7 @@
   .account-table th { padding-block:4px; }
 }
 @media screen and (min-width:620px) and (max-width:900px) and (max-height:580px) {
-  .corner-shell:has(.account-list-panel) { padding-block:4px calc(var(--bottom-nav-height) + env(safe-area-inset-bottom) + 4px); }
+  .corner-shell:has(.account-list-panel) { padding-block:0 calc(var(--bottom-nav-height) + env(safe-area-inset-bottom) + 4px); }
   .corner-shell:has(.account-list-panel) .app-workspace { gap:4px; }
-  .corner-shell:has(.account-list-panel) .app-topbar { top:4px; padding-block:0; }
+  .corner-shell:has(.account-list-panel) .app-topbar { padding-block:env(safe-area-inset-top, 0px) 0; }
 }

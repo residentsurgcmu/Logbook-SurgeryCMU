@@ -15,6 +15,7 @@ import {
   canDeleteMedia,
   canEditCase,
   caseErrorMessage,
+  caseAgeLabel,
   caseSexLabel,
   caseTypeLabel,
   caseTreatmentField,
@@ -60,7 +61,7 @@ const emptyForm = (user) => ({
 });
 const caseToForm = (row) => ({
   admit_date: row.admit_date,
-  age_years: String(row.age_years),
+  age_years: row.age_years == null ? "" : String(row.age_years),
   sex: row.sex,
   diagnosis: row.diagnosis,
   management: row.management ?? "",
@@ -84,6 +85,8 @@ function orientationEditor(user, setMedia) {
 function CaseForm({ user, people, initial, onSaved, onReload, onClose }) {
   const hnRequired = !initial;
   const [form, setForm] = useState(() => (initial ? caseToForm(initial) : emptyForm(user)));
+  const [ageUnknown, setAgeUnknown] = useState(initial?.age_years === null);
+  const ageInputId = useId();
   const treatmentField = caseTreatmentField(form.treatment_type);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -157,7 +160,7 @@ function CaseForm({ user, people, initial, onSaved, onReload, onClose }) {
       hnInput.current?.focus();
       return setError("กรุณากรอก HN ให้ครบ 7 หลัก");
     }
-    const payload = caseFormForSave(form, initial);
+    const payload = caseFormForSave({ ...form, age_years: ageUnknown ? null : form.age_years }, initial);
     const problem = validateCaseForm(payload, new Date(), { requireType: !initial, requireTreatmentDetail: true });
     if (problem) return setError(problem);
     if (hnRequired) hnCloseLocked.current = true;
@@ -227,36 +230,45 @@ function CaseForm({ user, people, initial, onSaved, onReload, onClose }) {
 
   const fields = (
     <form className="case-form" noValidate onSubmit={submit}>
-      {hnRequired ? <p className="case-muted">กรอก HN ในช่องที่กำหนดเท่านั้น ห้ามใส่ชื่อหรือข้อมูลระบุตัวผู้ป่วยในช่องอื่นหรือภาพแนบ</p> : <PrivacyNotice />}
+      {hnRequired ? <p className="case-muted" id="case-create-hn-note">HN จะเข้ารหัสก่อนส่ง ห้ามใส่ข้อมูลระบุตัวผู้ป่วยในช่องอื่นหรือภาพแนบ</p> : <PrivacyNotice />}
       {error && <p className="form-error" role="alert">{error}</p>}
       {conflict && (
         <div className="button-row">
           <button type="button" className="secondary-button" onClick={async () => { await onReload(); onClose(); }}>โหลดข้อมูลล่าสุดและปิด</button>
         </div>
       )}
-      <fieldset className="case-grid" style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }} disabled={busy || retryLocked}>
-        {hnRequired && <label className="case-full">HN ผู้ป่วย (จำเป็น)
+      <fieldset className="admission-fields" disabled={busy || retryLocked}>
+        {hnRequired && <label className="admission-hn">HN ผู้ป่วย (จำเป็น)
           <input ref={hnInput} inputMode="numeric" autoComplete="off" spellCheck={false} required
             aria-describedby="case-create-hn-note" placeholder="ตัวเลข 7 หลัก" />
-          <small id="case-create-hn-note">กรอก HN ในช่องนี้เท่านั้น ระบบจะเข้ารหัสก่อนส่ง</small>
         </label>}
-        <label>วันที่รับ<input type="date" value={form.admit_date} min={CASE_MIN_ADMIT_DATE} max={bangkokIsoDate()} onChange={set("admit_date")} required /></label>
-        <label>อายุ (ปี)<input type="number" inputMode="numeric" min={0} max={120} step={1} value={form.age_years} onChange={set("age_years")} required /></label>
-        <label>เพศ<select aria-label="เพศ" required value={form.sex} onChange={set("sex")}><option value="" disabled>เลือกเพศ</option>{CASE_SEXES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-        <label>หน่วย<select aria-label="หน่วย" required value={form.unit_name} onChange={set("unit_name")}><option value="" disabled>เลือกหน่วย</option>{CASE_UNITS.map((unit) => <option key={unit} value={unit}>{caseUnitLabel(unit)}</option>)}</select></label>
+        <label className="admission-date">วันที่รับ<input type="date" value={form.admit_date} min={CASE_MIN_ADMIT_DATE} max={bangkokIsoDate()} onChange={set("admit_date")} required /></label>
+        <div className="admission-age">
+          <label htmlFor={ageInputId}>อายุ (ปี)</label>
+          <div className="admission-age-controls">
+            <input id={ageInputId} type="number" inputMode="numeric" min={0} max={120} step={1} value={ageUnknown ? "" : form.age_years}
+              disabled={ageUnknown} required={!ageUnknown} placeholder={ageUnknown ? "—" : undefined} onChange={set("age_years")} />
+            <button type="button" aria-label="ไม่ทราบอายุ (NA)" aria-pressed={ageUnknown} onClick={() => setAgeUnknown(!ageUnknown)}>NA</button>
+          </div>
+        </div>
+        <label className="admission-sex">เพศ<select aria-label="เพศ" required value={form.sex} onChange={set("sex")}><option value="" disabled>เลือกเพศ</option>{CASE_SEXES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+        <label className="admission-unit">หน่วย<select aria-label="หน่วย" required value={form.unit_name} onChange={set("unit_name")}><option value="" disabled>เลือกหน่วย</option>{CASE_UNITS.map((unit) => <option key={unit} value={unit}>{caseUnitLabel(unit)}</option>)}</select></label>
         <label className="case-full">Diagnosis<input maxLength={CASE_LIMITS.diagnosis} value={form.diagnosis} onChange={set("diagnosis")} required /></label>
-        <label className="case-full">{initial ? "Type" : "Type (จำเป็น)"}<select value={form.treatment_type} onChange={set("treatment_type")} aria-required={!initial}><option value="">{initial ? "ยังไม่ระบุ" : "เลือก Type"}</option>{CASE_TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-        {treatmentField === "operation" && <>
-          <label className="case-full">Operation (จำเป็น)<input required maxLength={CASE_LIMITS.operation} value={form.operation} onChange={set("operation")} /></label>
-          <label className="case-full">Note / Management เพิ่มเติม (ไม่บังคับ)<textarea rows={2} maxLength={CASE_LIMITS.management} value={form.management} onChange={set("management")} /></label>
-        </>}
-        {treatmentField === "management" && <label className="case-full">Management (จำเป็น)<textarea required rows={2} maxLength={CASE_LIMITS.management} value={form.management} onChange={set("management")} /></label>}
-        <label>Owner (Resident)
+        <label className="admission-type">{initial ? "Type" : "Type (จำเป็น)"}<select value={form.treatment_type} onChange={set("treatment_type")} aria-required={!initial}><option value="">{initial ? "ยังไม่ระบุ" : "เลือก Type"}</option>{CASE_TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+        <label className="admission-owner">Owner (Resident)
           <select value={form.owner_id} onChange={set("owner_id")} disabled={hnRequired} required>
             <option value="">เลือก Resident</option>
             {owners.map((person) => <option key={person.user_id} value={person.user_id}>{person.full_name}</option>)}
           </select>
         </label>
+        {treatmentField === "operation" && <>
+          <label className="case-full">Operation (จำเป็น)<input required maxLength={CASE_LIMITS.operation} value={form.operation} onChange={set("operation")} /></label>
+          <details className="case-full admission-note" open={initial?.management ? true : undefined}>
+            <summary>Note / Management เพิ่มเติม (ไม่บังคับ)</summary>
+            <textarea aria-label="Note / Management เพิ่มเติม (ไม่บังคับ)" rows={2} maxLength={CASE_LIMITS.management} value={form.management} onChange={set("management")} />
+          </details>
+        </>}
+        {treatmentField === "management" && <label className="case-full">Management (จำเป็น)<textarea required rows={2} maxLength={CASE_LIMITS.management} value={form.management} onChange={set("management")} /></label>}
       </fieldset>
       {initial && <section className="case-form-images" aria-label="รูปเดิมของเคส">
         <div className="case-images-head"><strong>รูปเดิมของเคส</strong><button type="button" className="secondary-button" disabled={busy || mediaBusy} onClick={() => setMediaRevision(n => n + 1)}>โหลดรูปล่าสุด</button></div>
@@ -294,7 +306,7 @@ function CaseForm({ user, people, initial, onSaved, onReload, onClose }) {
             ))}
           </div>
         ) : (
-          <p className="case-muted">ยังไม่ได้เลือกภาพ · ภาพจะอัปโหลดหลังกดบันทึก (ระบบย่อภาพและลบ EXIF/GPS ให้)</p>
+          <p className="case-muted admission-photo-note">ระบบย่อภาพและลบ EXIF/GPS ก่อนอัปโหลดเมื่อบันทึก</p>
         )}
       </div>
       <div className="button-row case-actions">
@@ -304,7 +316,7 @@ function CaseForm({ user, people, initial, onSaved, onReload, onClose }) {
     </form>
   );
   return (
-    <CaseModal title={initial ? `แก้ไข ${initial.case_code}` : "เพิ่มเคส"}
+    <CaseModal title={initial ? `แก้ไข ${initial.case_code}` : "เพิ่มเคส"} className="admission-modal"
       closeDisabled={mediaBusy || (hnRequired && (busy || retryLocked))} onClose={closeForm}>
       {fields}
     </CaseModal>
@@ -358,7 +370,7 @@ function CaseDetail({ user, people, row, notice, onEdit, onPresent, onChanged, o
   ];
   return (
     <>
-      <p className="case-muted">{caseSexLabel(row.sex)} {row.age_years} ปี · {caseUnitLabel(row.unit_name)} · รับไว้ {thaiDate(row.admit_date)} · Owner: {personName(people, row.owner_id)}</p>
+      <p className="case-muted">{caseSexLabel(row.sex)} {caseAgeLabel(row.age_years)} · {caseUnitLabel(row.unit_name)} · รับไว้ {thaiDate(row.admit_date)} · Owner: {personName(people, row.owner_id)}</p>
       {row.deleted_at && <p className="form-error" role="status">เคสนี้ถูกลบ (ซ่อนจากผู้ใช้อื่น) · Admin ลบถาวรได้จากปุ่มด้านล่าง</p>}
       <p><CaseTypeChip type={row.treatment_type} /> <small className="case-muted">แก้ล่าสุด {thaiDateTime(row.updated_at)} โดย {personName(people, row.updated_by)}</small></p>
       {notice && <p className="form-error" role="status">{notice}</p>}
@@ -501,7 +513,7 @@ function AdmissionCaseList({ rows, view, people, user, onPresent, openCase }) {
               <button type="button" className="case-card-open" onClick={() => openCase("detail", row)} aria-label={`เปิด ${row.case_code} ${row.diagnosis}`}>
                 <div className="case-card-top"><span>{row.case_code}</span><CaseTypeChip type={row.treatment_type} /></div>
                 <strong>{row.diagnosis}</strong>
-                <small>{caseSexLabel(row.sex)} · {row.age_years} ปี · {caseUnitLabel(row.unit_name)}</small>
+                <small>{caseSexLabel(row.sex)} · {caseAgeLabel(row.age_years)} · {caseUnitLabel(row.unit_name)}</small>
                 <small>รับไว้ {thaiDate(row.admit_date)} · Owner: {personName(people, row.owner_id)}</small>
                 {row.media_count ? <small>ภาพแนบ {row.media_count}</small> : null}
               </button>
@@ -524,7 +536,7 @@ function AdmissionCaseList({ rows, view, people, user, onPresent, openCase }) {
               {rows.map((row) => (
                 <tr key={row.id} className={row.deleted_at ? "case-row-deleted" : undefined}>
                   <td data-label="เคส"><div className="case-cell"><strong>{row.case_code}</strong><br /><small>{thaiDate(row.admit_date)}</small></div></td>
-                  <td data-label="Diagnosis"><div className="case-cell"><button type="button" className="link-button" onClick={() => openCase("detail", row)}>{row.diagnosis}</button><br /><small>{caseSexLabel(row.sex)} · {row.age_years} ปี</small></div></td>
+                  <td data-label="Diagnosis"><div className="case-cell"><button type="button" className="link-button" onClick={() => openCase("detail", row)}>{row.diagnosis}</button><br /><small>{caseSexLabel(row.sex)} · {caseAgeLabel(row.age_years)}</small></div></td>
                   <td data-label="Management / Operation"><CaseTreatmentSummary row={row} /></td>
                   <td data-label="หน่วย / Owner"><div className="case-cell">{caseUnitLabel(row.unit_name)}<br /><small>{personName(people, row.owner_id)}</small></div></td>
                   <td data-label="Type"><div className="case-table-indicators"><CaseTypeDot type={row.treatment_type} />{row.deleted_at && <span className="case-status case-status-deleted">ถูกลบ</span>}</div></td>

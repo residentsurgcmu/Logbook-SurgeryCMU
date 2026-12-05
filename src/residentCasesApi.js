@@ -11,7 +11,7 @@ const fail = (error) => {
 
 const caseArgs = (form) => ({
   p_admit_date: form.admit_date,
-  p_age_years: Number(form.age_years),
+  p_age_years: form.age_years === null ? null : Number(form.age_years),
   p_sex: form.sex,
   p_diagnosis: String(form.diagnosis || "").trim(),
   p_management: form.management || "",

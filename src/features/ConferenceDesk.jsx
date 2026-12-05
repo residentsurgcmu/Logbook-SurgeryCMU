@@ -1,5 +1,5 @@
 import React from "react";
-import { caseSexLabel, conferenceTreatmentField } from "../residentCases";
+import { caseAgeLabel, caseSexLabel, conferenceTreatmentField } from "../residentCases";
 import { ChevronIcon, PhotoIcon } from "../components/Icons";
 import { CaseModal, thaiDate } from "./CaseParts";
 import CasePhoto, { CasePhotoViewer } from "./CasePhoto";
@@ -61,7 +61,7 @@ export function ConferenceDesk({ rows, index, onSelect, onOpenDeck, preview, med
           </div>}
           <small>Diag</small>
           <h3>{preview && previews.length ? wrapDiagnosis(diagnosis) : diagnosis}</h3>
-          <p>{current.age_years ?? "—"} ปี · {caseSexLabel(current.sex)}</p>
+          <p>{caseAgeLabel(current.age_years)} · {caseSexLabel(current.sex)}</p>
           {preview && previews.length === 0 && (mediaState?.error
             ? <button type="button" className="secondary-button" onClick={onRefresh}>โหลดภาพอีกครั้ง</button>
             : <small role="status">{mediaState ? "ไม่มีภาพที่แสดงได้" : "กำลังโหลดภาพ…"}</small>)}
@@ -80,7 +80,7 @@ export function ProjectedCaseDetail({ row, index, total, media, mediaState, phot
   const field = conferenceTreatmentField(row);
   return <section className="conf-case-detail" aria-label="Deck">
     <div className="conf-case-copy">
-      <div className="conf-case-reference"><span>เคส {index + 1} / {total}</span><span>{row.age_years ?? "—"} ปี · {caseSexLabel(row.sex)}</span></div>
+      <div className="conf-case-reference"><span>เคส {index + 1} / {total}</span><span>{caseAgeLabel(row.age_years)} · {caseSexLabel(row.sex)}</span></div>
       <small>Diag</small><h2>{row.diagnosis || "—"}</h2>
       <div className="conf-case-procedure"><small>{field === "management" ? "Management" : "Operation"}</small><strong>{row[field] || "ยังไม่ระบุ"}</strong></div>
       {field === "operation" && row.management && <div className="conf-case-extra"><small>Management</small><p>{row.management}</p></div>}

@@ -35,14 +35,14 @@ try {
     create table public.resident_profiles(user_id uuid primary key,active boolean);
     create sequence public.resident_admission_case_seq start 3;
     create table public.resident_admission_cases(id uuid primary key,owner_id uuid,case_code text unique,deleted_at timestamptz,
-      admit_date date,age_years smallint check(age_years between 0 and 120),sex text,diagnosis text,
+      admit_date date,age_years smallint not null check(age_years between 0 and 120),sex text,diagnosis text,
       management text,operation text,unit_name text,status text,treatment_type text,created_by uuid,updated_by uuid);
   `);
   for(const [id,who] of [[owner,"resident"],[other,"resident"],[admin,"admin"]]){
     await db.query("insert into public.resident_user_roles values($1,$2,true)",[id,who]);
     await db.query("insert into public.resident_profiles values($1,true)",[id]);
   }
-  await db.query("insert into public.resident_admission_cases(id,owner_id,case_code,deleted_at) values($1,$3,$4,null),($2,$3,'ADM-00002',null)",[uuid,uuid2,owner,code]);
+  await db.query("insert into public.resident_admission_cases(id,owner_id,case_code,age_years) values($1,$3,$4,0),($2,$3,'ADM-00002',40)",[uuid,uuid2,owner,code]);
   await run("20261122100000_hn_production_foundation.sql");
   await run("20261122110000_hn_production_pilot_interfaces.sql");
   await run("20261126160000_hn_pilot_create_case.sql");
@@ -50,6 +50,8 @@ try {
   await run("20261126190000_hn_pilot_active_residents.sql");
   await run("20261126210000_hn_pilot_web_export.sql");
   await run("20261126220000_hn_export_by_admit_date.sql");
+  await run("20261205070000_admission_unknown_age.sql");
+  assert.equal(await q("select age_years as result from public.resident_admission_cases where id=$1",[uuid]),0);
   const host="https://dyiiivcyoatgmkmvgcnt.supabase.co";
   assert.equal(isCaseHnPilotEnabled("true",host,keyId),true);
   assert.equal(isCaseHnPilotEnabled("false",host,keyId),false);
@@ -97,7 +99,7 @@ try {
   const createId="00000000-2222-4000-8000-000000000003";
   const create=(op,fields,key,cipher,id=createId)=>q("select public.rc_hn_pilot_create_case($1,$2,$3,$4,$5) as result",
     [op,id,fields??null,key??null,cipher??null]);
-  const fields={admit_date:"2026-11-20",age_years:"40",sex:"male",diagnosis:"fixture",
+  const fields={admit_date:"2026-11-20",age_years:null,sex:"unspecified",diagnosis:"fixture",
     management:"",operation:"",unit_name:"Upper GI",status:"admit",treatment_type:"conservative"};
   await role(auth,admin);
   assert.equal(await create("status"),null);
@@ -112,6 +114,8 @@ try {
   await assert.rejects(create("save",fields,keyId,null),{code:"22023"});
   await assert.rejects(create("save",fields,keyId,hn),{code:"22023"});
   await assert.rejects(create("save",{...fields,hn},keyId,encrypted.ciphertext),{code:"22023"});
+  const {age_years, ...missingAge} = fields;
+  await assert.rejects(create("save",missingAge,keyId,encrypted.ciphertext),{code:"22023"});
   await assert.rejects(create("save",{...fields,age_years:"999"},keyId,encrypted.ciphertext),{code:"23514"});
   await role(null);
   assert.equal(await q("select count(*)::int as result from public.resident_admission_cases where id=$1",[createId]),0);
@@ -128,6 +132,8 @@ try {
     assert.equal(await q(`select count(*)::int as result from ${table} where ${column}=$1`, [createId]), 1);
   }
   const roundTrip=await exportBundle([createId]);
+  assert.deepEqual((await db.query("select age_years,sex from public.resident_admission_cases where id=$1",[createId])).rows,
+    [{age_years:null,sex:"unspecified"}]);
   assert.equal(roundTrip.records[0].ciphertext,encrypted.ciphertext);
   assert.equal(roundTrip.records[0].caseId,reserved.caseCode);
   // A future invite gets access only once both the Resident role and profile are active.
@@ -156,7 +162,7 @@ try {
   await role(null);
   await db.query("update public.resident_user_roles set active=true where user_id=$1",[future]);
   await role(auth,future);
-  assert.deepEqual(await create("save",fields,keyId,futureEnvelope.ciphertext,futureCaseId),{id:futureCaseId});
+  assert.deepEqual(await create("save",{...fields,age_years:"40",sex:"male"},keyId,futureEnvelope.ciphertext,futureCaseId),{id:futureCaseId});
   await assert.rejects(exportBundle(),{code:"42501"});
   await assert.rejects(history(),{code:"42501"});
   await role(null);

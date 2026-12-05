@@ -590,16 +590,20 @@ export function RoundCheckIn({ token: linkToken, onTokenUsed: onLinkTokenUsed, u
     }
     run();
   }, [token]);
-  return <section className="resident-panel round-checkin">
-    <h2>เช็คชื่อ MM &amp; Grand Round</h2>
-    {busy && <p role="status">กำลังตรวจสอบ QR และบันทึกเวลา…</p>}
-    {result && <div className="form-success" role="status"><strong>{result.already_checked_in ? "คุณเช็คชื่อไว้แล้ว" : "เช็คชื่อสำเร็จ"}</strong><p>Timestamp scan QR: {thaiTime(result.checked_in_at)}</p>{cme && <RoundCmeNext key={cme.sequence} href={cme.href} />}</div>}
-    {error && <p className="form-error" role="alert">{error}</p>}
-    {!token && <><p>สแกน QR ที่แสดงในห้องประชุมเพื่อเช็คชื่อ</p><RoundQrScanner onToken={setScannedToken} disabled={busy} role={user?.role} quickScan={quickScan} onQuickScanStarted={onQuickScanStarted} /></>}
-    <h3>ประวัติการเช็คชื่อของฉัน</h3>
-    {user && !token && <RoundHistory history={history} yearStart={academicYearStart()} />}
+  return <div className="round-checkin">
+    <section className="resident-panel">
+      <h2>เช็คชื่อ MM &amp; Grand Round</h2>
+      {busy && <p role="status">กำลังตรวจสอบ QR และบันทึกเวลา…</p>}
+      {result && <div className="form-success" role="status"><strong>{result.already_checked_in ? "คุณเช็คชื่อไว้แล้ว" : "เช็คชื่อสำเร็จ"}</strong><p>Timestamp scan QR: {thaiTime(result.checked_in_at)}</p>{cme && <RoundCmeNext key={cme.sequence} href={cme.href} />}</div>}
+      {error && <p className="form-error" role="alert">{error}</p>}
+      {!token && <><p>สแกน QR ที่แสดงในห้องประชุมเพื่อเช็คชื่อ</p><RoundQrScanner onToken={setScannedToken} disabled={busy} role={user?.role} quickScan={quickScan} onQuickScanStarted={onQuickScanStarted} /></>}
+    </section>
+    {user && !token && <section className="resident-panel" aria-labelledby="round-history-heading">
+      <h2 id="round-history-heading">ประวัติการเช็คชื่อของฉัน</h2>
+      <RoundHistory history={history} yearStart={academicYearStart()} />
+    </section>}
     {user && !token && <SeatMapPanel user={user} refreshKey={result?.checked_in_at || ""} checkedInSessionId={result?.session_id || activeConferenceId || ""} />}
-  </section>;
+  </div>;
 }
 
 function MissingAttendance({ session, attendance, onDone }) {

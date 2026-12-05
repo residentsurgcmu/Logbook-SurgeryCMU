@@ -64,8 +64,8 @@ export default function ResidentCornerHome({ workspace, onNavigate, onOpenReques
         <section className="resident-panel corner-tasks">
           <div className="corner-panel-heading"><h2>แหล่งเรียนรู้และตารางงาน</h2></div>
           <Shortcut title="คลังวิดีโอ" description="ยังไม่เชื่อมแหล่งวิดีโอ" icon={BookIcon} onClick={() => onNavigate("videos")} />
-          <Shortcut title={SCHEDULE_TITLE} description="ยังไม่เชื่อมตารางจริง" icon={CalendarIcon} onClick={() => onNavigate("schedule")} />
-          <Shortcut title="Microsoft 365 / Google" description="ดูสถานะการเชื่อมบัญชี" icon={KeyIcon} onClick={() => onNavigate("accounts")} />
+          <Shortcut title={SCHEDULE_TITLE} description={CORNER_SERVICES.schedule.note} icon={CalendarIcon} onClick={() => onNavigate("schedule")} />
+          <Shortcut title="Microsoft 365 / Google" description="ยังไม่เปิดใช้งาน" icon={KeyIcon} onClick={() => onNavigate("accounts")} />
         </section>
         {!admin && inbox}
       </div>

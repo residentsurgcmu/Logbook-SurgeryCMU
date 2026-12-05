@@ -1,5 +1,5 @@
 export const ROUND_HISTORY_TYPES = [
-  ["all", "ทั้งหมด"], ["central", "Conference กลาง"], ["breakout", "Conference ย่อย"],
+  ["all", "ทั้งหมด"], ["central", "กลาง"], ["breakout", "ย่อย"],
 ];
 
 export const roundHistoryType = (row) => row.conference_name?.trim() ? "breakout" : "central";

@@ -21,6 +21,11 @@ const media = [
 ];
 const notes = [{ id: "n1", author_id: "s1", body: "ทบทวน operative findings", created_at: "2026-10-02T02:00:00Z" }];
 
+test("case slides label an unknown age independently of sex", () => {
+  const [slide] = buildCaseSlides({ ...row, age_years: null, sex: "male" });
+  assert.equal(Object.fromEntries(slide.lines)["อายุ / เพศ"], "NA · ชาย");
+});
+
 test("a case deck is one info slide then one slide per image, without notes by default", () => {
   const slides = buildCaseSlides(row, { people, media, notes });
   assert.deepEqual(slides.map((slide) => slide.kind), ["case", "image", "image"]);

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { caseErrorMessage, caseSexLabel, caseUnitLabel, CASE_TYPES, CASE_UNITS, conferenceWeek, conferenceWeekForCase, conferenceWindow } from "../residentCases";
+import { caseErrorMessage, caseAgeLabel, caseSexLabel, caseUnitLabel, CASE_TYPES, CASE_UNITS, conferenceWeek, conferenceWeekForCase, conferenceWindow } from "../residentCases";
 import { bangkokIsoDate, shiftIsoDate } from "../roundSchedule";
 import { loadAdmissionCases, loadCaseMedia, loadCasePeople, loadCasesByIds, loadConferenceSession, resetConferenceAgenda, saveConferenceAgenda } from "../residentCasesApi";
 import { exportWeekDeck } from "../casePptxExport";
@@ -227,7 +227,7 @@ export default function ResidentConference({ user, initialCase = null }) {
         <div>
           <p><span className="case-count">{current.case_code}</span> <span className="case-count">{caseUnitLabel(current.unit_name)}</span> <CaseTypeChip type={current.treatment_type} /></p>
           <h2>{current.diagnosis}</h2>
-          <p className="case-muted">{caseSexLabel(current.sex)} {current.age_years} ปี · รับไว้ {thaiDate(current.admit_date)} · Owner: {personName(people, current.owner_id)}</p>
+          <p className="case-muted">{caseSexLabel(current.sex)} {caseAgeLabel(current.age_years)} · รับไว้ {thaiDate(current.admit_date)} · Owner: {personName(people, current.owner_id)}</p>
           <div className="case-field"><small>Management</small>{current.management || "ยังไม่ระบุ"}</div>
           <div className="case-field"><small>Operation</small>{current.operation || "ยังไม่ระบุ"}</div>
         </div>
@@ -332,7 +332,7 @@ export default function ResidentConference({ user, initialCase = null }) {
                       <td data-label="Diagnosis"><div className="case-cell">
                         {split ? <button type="button" className="link-button conf-select-case" aria-pressed={splitSelected && current?.id === row.id}
                           aria-label={`เลือกเคส ${row.case_code} · ${row.diagnosis}`} onClick={() => openDeck(position)}>{row.diagnosis}</button> : row.diagnosis}
-                        <br /><small>{caseSexLabel(row.sex)} · {row.age_years} ปี</small></div></td>
+                        <br /><small>{caseSexLabel(row.sex)} · {caseAgeLabel(row.age_years)}</small></div></td>
                       {!split && <>
                         <td data-label="Management / Operation"><CaseTreatmentSummary row={row} /></td>
                         <td data-label="หน่วย / Owner"><div className="case-cell">{caseUnitLabel(row.unit_name)}<br /><small>{personName(people, row.owner_id)}</small></div></td>
@@ -359,7 +359,7 @@ export default function ResidentConference({ user, initialCase = null }) {
                             </span></summary>
                             <div className="conf-mobile-details">
                               <dl>
-                                <dt>Diagnosis</dt><dd>{row.diagnosis} · {caseSexLabel(row.sex)} · {row.age_years} ปี</dd>
+                                <dt>Diagnosis</dt><dd>{row.diagnosis} · {caseSexLabel(row.sex)} · {caseAgeLabel(row.age_years)}</dd>
                                 <dt>หน่วย / Owner</dt><dd>{caseUnitLabel(row.unit_name)} · {personName(people, row.owner_id)}</dd>
                                 <dt>การรักษา</dt><dd><CaseTreatmentSummary row={row} /></dd>
                               </dl>

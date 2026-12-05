@@ -4,7 +4,7 @@ import { bangkokIsoDate, shiftIsoDate } from "./roundSchedule.js";
 export const CASE_UNITS = ["Upper GI", "Colorectal", "HPB", "B&E", "Vascular", "Trauma"];
 // Preserve existing database values; use the department label for forms and exports.
 export const caseUnitLabel = (value) => value === "HPB" ? "HBP" : value;
-export const CASE_SEXES = [["male", "ชาย"], ["female", "หญิง"], ["unspecified", "ไม่ระบุ"]];
+export const CASE_SEXES = [["male", "ชาย"], ["female", "หญิง"], ["unspecified", "NA"]];
 // Planned treatment, decided on the admission day. It replaces the visible case status;
 // the old status value is still stored (hidden) so existing rows and old app versions keep working.
 export const CASE_TYPES = [["conservative", "Non-operative"], ["operative", "Operative"]];
@@ -22,6 +22,7 @@ export const CASE_IMAGE_MAX_PER_SAVE = 10;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const labelOf = (pairs, value) => pairs.find(([key]) => key === value)?.[1] || value || "—";
 export const caseSexLabel = (value) => labelOf(CASE_SEXES, value);
+export const caseAgeLabel = (years) => years == null ? "NA" : `${years} ปี`;
 export const caseTypeLabel = (value) => (value ? labelOf(CASE_TYPES, value) : "ยังไม่ระบุ");
 
 export function caseTreatmentField(type) {
@@ -56,7 +57,7 @@ export function validateCaseForm(form, at = new Date(), { requireType = false, r
   if (date < CASE_MIN_ADMIT_DATE) return "วันที่รับต้องไม่เก่ากว่า 1 ม.ค. 2020";
   if (date > bangkokIsoDate(at)) return "วันที่รับต้องไม่เกินวันนี้";
   const age = Number(form.age_years);
-  if (String(form.age_years ?? "").trim() === "" || !Number.isInteger(age) || age < 0 || age > 120) return "อายุต้องเป็นจำนวนเต็ม 0–120 ปี";
+  if (form.age_years !== null && (String(form.age_years ?? "").trim() === "" || !Number.isInteger(age) || age < 0 || age > 120)) return "กรอกอายุ 0–120 ปี หรือเลือก NA หากไม่ทราบอายุ";
   if (!CASE_SEXES.some(([key]) => key === form.sex)) return "กรุณาเลือกเพศ";
   const diagnosis = String(form.diagnosis || "").trim();
   if (!diagnosis) return "กรุณาระบุ Diagnosis";
