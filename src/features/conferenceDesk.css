@@ -154,10 +154,19 @@ dialog.conf-projector .conf-stage-optiontray button[aria-pressed=true] { backgro
 .conf-discussion { margin-block:12px; }
 .conf-discussion > summary { width:fit-content; padding:8px 0; color:var(--brand-dark); cursor:pointer; font:600 1rem var(--font-sans); }
 @media (max-width:750px) {
-  .conf-focus { touch-action:pan-y pinch-zoom; }
-  .conf-focus-summary.with-preview { display:grid; grid-template-columns:minmax(0,1fr) minmax(84px,34%); align-items:start; gap:12px; }
-  .conf-thumbs { aspect-ratio:1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:minmax(0,1fr); gap:2px; overflow:hidden; border-radius:6px; background:#eef3f0; }
+  .conf-focus { touch-action:pan-y pinch-zoom; container-type:inline-size; }
+  .conf-focus-summary { display:flow-root; }
+  .conf-focus-body h3 { font-size:clamp(1.25rem,calc(1rem + 2cqi),1.625rem); line-height:1.35; }
+  .conf-focus-body h3, .conf-focus-treatment strong { white-space:pre-line; overflow-wrap:break-word; }
+  .conf-term { display:inline-block; max-inline-size:100%; overflow-wrap:anywhere; }
+  .conf-thumbs { float:right; width:clamp(90px,28%,128px); margin:0 0 8px 12px; aspect-ratio:1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:minmax(0,1fr); gap:2px; overflow:hidden; border-radius:6px; background:#eef3f0; }
   .conf-thumbs[data-count="1"] > *, .conf-thumbs[data-count="2"] > *, .conf-thumbs[data-count="3"] > :first-child { grid-column:span 2; }
   .conf-thumbs .case-photo-trigger { width:100%; height:100%; min-width:0; min-height:0; padding:0; overflow:hidden; }
   .conf-thumbs .case-photo-trigger img { width:100%; height:100%; object-fit:cover; }
+}
+
+@container (max-width:19rem) {
+  .conf-focus-summary:has(.conf-thumbs) { display:flex; flex-direction:column; }
+  .conf-focus-summary .conf-thumbs { order:1; float:none; width:100%; min-height:92px; aspect-ratio:2.25; margin:10px 0 0; }
+  .conf-focus-summary .conf-thumbs img { object-fit:contain; }
 }

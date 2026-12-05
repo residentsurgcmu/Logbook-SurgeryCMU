@@ -172,8 +172,17 @@
 @media (max-width:900px) {
   .corner-shell .app-user { flex:1; gap:3px; }
   .corner-shell .header-user-name { flex:1; min-width:0; max-width:none; margin:0; white-space:normal; overflow-wrap:anywhere; line-height:1.22; }
-  .corner-shell .app-user .role-chip { flex:none; min-width:24px; text-align:center; padding:2px 4px; }
+  .corner-shell .app-user .role-chip { display:inline-grid; place-items:center; flex:none; inline-size:1.75rem; block-size:1.75rem; min-height:0; margin:0; padding:0; line-height:1; }
   .corner-shell .app-user .corner-logout { flex:0 0 44px; display:grid; place-items:center; padding:0; }
   .corner-shell .app-user:has(.app-conference-status) { flex-wrap:wrap; }
   .corner-shell .app-user .app-conference-status { order:1; flex-basis:100%; max-width:none; }
+}
+
+@media (max-width:600px) {
+  .corner-shell main:has(> .corner-home) > .page-heading { margin-bottom:16px; }
+  .corner-shell main:has(> .corner-home) > .page-heading p { margin:4px 0 0; }
+  .corner-home, .corner-home .corner-columns, .corner-home .corner-stack { gap:16px; }
+  .corner-home .corner-welcome { flex-direction:column; align-items:flex-start; gap:12px; padding:0; }
+  .corner-home .corner-welcome p { margin:0; }
+  .corner-home .corner-welcome h2 { margin:4px 0; }
 }

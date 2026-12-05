@@ -36,7 +36,7 @@ test("legacy colour names alias the tokens instead of repeating hex values", asy
 
 test("phone bottom bar: at most four shortcuts per role, all real tabs, plus the menu", () => {
   const nav = [["request", "x"], ["history", "x"], ["attendance", "x"], ["qr", "x"], ["cases", "x"], ["notifications", "x"]];
-  assert.deepEqual(bottomNav("resident", nav).map(([id]) => id), ["request", "attendance", "qr", "cases"]);
+  assert.deepEqual(bottomNav("resident", nav).map(([id]) => id), ["request", "qr", "attendance", "cases"]);
   assert.deepEqual(bottomNav("resident", [["request", "x"]]).map(([id]) => id), ["request"]);
   assert.deepEqual(bottomNav("nobody", nav), []);
   for (const [role, items] of Object.entries(BOTTOM_NAV)) assert.ok(items.length <= 4, `${role} + menu stays within five slots`);
