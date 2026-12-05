@@ -4,11 +4,31 @@ import { ChevronIcon, PhotoIcon } from "../components/Icons";
 import { CaseModal, thaiDate } from "./CaseParts";
 import CasePhoto, { CasePhotoViewer } from "./CasePhoto";
 
-export function ConferenceDesk({ rows, index, onSelect, onOpenDeck }) {
+export function ConferenceDesk({ rows, index, onSelect, onOpenDeck, preview, mediaState, onRefresh }) {
   const current = rows[index];
+  const gesture = React.useRef(null);
+  function startSwipe(event) {
+    gesture.current = null;
+    if (!window.matchMedia("(max-width:750px)").matches || event.touches.length !== 1 ||
+        event.target.closest("button, select, a, dialog")) return;
+    const touch = event.touches[0];
+    gesture.current = { x: touch.clientX, y: touch.clientY, id: current.id };
+  }
+  function finishSwipe(event) {
+    const start = gesture.current;
+    gesture.current = null;
+    if (!start || event.touches.length || current.id !== start.id) return;
+    const touch = event.changedTouches[0];
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+    const next = index + (dx < 0 ? 1 : -1);
+    if (next >= 0 && next < rows.length) onSelect(next);
+  }
+  const previews = mediaState?.rows.slice(0, 4) || [];
   if (!current) return null;
   const field = conferenceTreatmentField(current);
-  return <section className="conf-desk" aria-label="คุมการฉาย">
+  return <section className="conf-desk" aria-label="คุมการนำเสนอ">
     <nav className="conf-queue" aria-label="คิวเคส">
       <div className="conf-pane-head"><strong>คิวเคส</strong><span>{rows.length} เคส</span></div>
       <ol>{rows.map((row, position) => <li key={row.id}>
@@ -23,14 +43,21 @@ export function ConferenceDesk({ rows, index, onSelect, onOpenDeck }) {
         </select>
       </label>
     </nav>
-    <article className="conf-focus">
+    <article className="conf-focus" onTouchStart={startSwipe} onTouchEnd={finishSwipe} onTouchCancel={() => { gesture.current = null; }}>
       <div className="conf-focus-top"><div><span className="conf-case-position">เคส {index + 1} / {rows.length}</span><span>วันที่รับ {thaiDate(current.admit_date)}</span></div></div>
       <div className="conf-focus-body">
-        <small>Diag</small><h3>{current.diagnosis || "ยังไม่ระบุ Diagnosis"}</h3>
-        <p>{current.age_years ?? "—"} ปี · {caseSexLabel(current.sex)}</p>
+        <div className={preview ? "conf-focus-summary with-preview" : "conf-focus-summary"}>
+        <div><small>Diag</small><h3>{current.diagnosis || "ยังไม่ระบุ Diagnosis"}</h3>
+        <p>{current.age_years ?? "—"} ปี · {caseSexLabel(current.sex)}</p></div>
+        {preview && (previews.length ? <div className="conf-thumbs" data-count={previews.length}>
+          {previews.map((item, i) => <CasePhoto key={item.id} src={item.url} label={item.caption || `ภาพที่ ${i + 1}`}
+            photos={mediaState.rows} startIndex={i} onRefresh={onRefresh} />)}
+        </div> : mediaState?.error ? <button type="button" className="secondary-button" onClick={onRefresh}>โหลดภาพอีกครั้ง</button>
+          : <small role="status">{mediaState ? "ไม่มีภาพที่แสดงได้" : "กำลังโหลดภาพ…"}</small>)}
+        </div>
         <div className="conf-focus-treatment"><small>{field === "management" ? "Management" : "Operation"}</small><strong>{current[field] || "ยังไม่ระบุ"}</strong></div>
       </div>
-      <div className="conf-focus-foot"><button type="button" className="secondary-button" onClick={() => onOpenDeck(index)}>ฉาย Deck เคสนี้ <ChevronIcon size={16} /></button>
+      <div className="conf-focus-foot"><button type="button" className="secondary-button" onClick={() => onOpenDeck(index)}>นำเสนอเคสนี้ <ChevronIcon size={16} /></button>
         <span><PhotoIcon size={16} /> {current.media_count || 0} ภาพ</span>
       </div>
     </article>

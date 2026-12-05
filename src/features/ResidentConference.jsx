@@ -47,7 +47,14 @@ export default function ResidentConference({ user, initialCase = null }) {
   const split = view === "split";
   const showDeck = view === "deck" || (split && splitSelected);
   const presenting = ["projector", "projectorDeck", "projectorPhoto"].includes(view);
-  const needsMedia = showDeck || view === "projectorDeck" || view === "projectorPhoto";
+  const [compactDesk, setCompactDesk] = useState(() => window.matchMedia("(max-width:750px)").matches);
+  useEffect(() => {
+    const query = window.matchMedia("(max-width:750px)");
+    const update = () => setCompactDesk(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  const needsDeckMedia = showDeck || view === "projectorDeck" || view === "projectorPhoto";
   useEffect(() => {
     if (typeof ResizeObserver !== "function") return;
     const host = panel.current.closest(".conference-main") || panel.current;
@@ -141,6 +148,8 @@ export default function ResidentConference({ user, initialCase = null }) {
   useEffect(() => {
     if (split && deckPane.current) deckPane.current.scrollTop = 0;
   }, [split, current?.id]);
+  const preview = compactDesk && task === "present" && !presenting && current?.media_count > 0;
+  const needsMedia = needsDeckMedia || preview;
   const currentMedia = mediaResult?.caseId === current?.id ? mediaResult : null;
   const media = currentMedia?.rows || [];
   const reloadMedia = () => { setMedia(null); setMediaVersion(n => n + 1); };
@@ -244,10 +253,10 @@ export default function ResidentConference({ user, initialCase = null }) {
         <div className="conf-toolbar-title"><span className="conf-toolbar-icon"><CalendarIcon size={26} /></span><div>
           <strong className="case-week-label">{label}</strong><span>{cases ? `${shown.length} เคส${filtersActive ? ` จาก ${included.length} เคส` : ""}` : "กำลังโหลดรายการ"}</span>
         </div></div>
-        <button type="button" className="primary-button conf-primary" disabled={!shown.length} onClick={() => setView("projector")}><TeachingIcon size={20} /> เริ่มฉาย</button>
+        <button type="button" className="primary-button conf-primary" disabled={!shown.length} onClick={() => setView("projector")}><TeachingIcon size={20} /> เริ่มการนำเสนอ</button>
       </div>
       <div className="conf-task-switch" role="group" aria-label="งานประชุม">
-        <button type="button" aria-pressed={task === "present"} onClick={() => switchTask("present")}>คุมการฉาย</button>
+        <button type="button" aria-pressed={task === "present"} onClick={() => switchTask("present")}>คุมการนำเสนอ</button>
         <button type="button" aria-pressed={task === "prepare"} onClick={() => switchTask("prepare")}>เตรียมรายการ</button>
       </div>
       {prepare && <div className="conf-prep-tools">
@@ -307,7 +316,7 @@ export default function ResidentConference({ user, initialCase = null }) {
           </details>
         </>}
       </ConferenceProjector>}
-      {!prepare && cases && shown.length > 0 && <ConferenceDesk rows={shown} index={Math.min(index, shown.length - 1)} onSelect={setIndex} onOpenDeck={projectCase} />}
+      {!prepare && cases && shown.length > 0 && <ConferenceDesk rows={shown} index={Math.min(index, shown.length - 1)} onSelect={setIndex} onOpenDeck={projectCase} preview={preview} mediaState={currentMedia} onRefresh={reloadMedia} />}
       {prepare && <div className={split ? "conf-workspace conf-workspace-split" : "conf-workspace"}>
         {cases && (view === "table" || split) && shown.length > 0 && (
           <section className="conf-agenda-pane" aria-label="ตารางประชุม">

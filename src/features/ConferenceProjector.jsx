@@ -221,9 +221,9 @@ export default function ConferenceProjector({ rows, index, setIndex, size, setSi
   }} onKeyDown={handleKey}>
     <header><div className="conf-stage-heading"><small>Resident Corner</small><h2>Friday Conference</h2></div>
       <div className="conf-stage-date" aria-live="polite"><small>วันที่รับ</small><strong>{current ? thaiDate(current.admit_date) : "—"}</strong></div>
-      <button type="button" className="conf-stage-exit" aria-label="ออกจากโหมดฉาย" title="ออกจากโหมดฉาย" onClick={onExit}>×</button>
+      <button type="button" className="conf-stage-exit" aria-label="ออกจากโหมดนำเสนอ" title="ออกจากโหมดนำเสนอ" onClick={onExit}>×</button>
     </header>
-    <div className={showingDeck ? "projected-case" : "conf-projector-table"} ref={viewport} role="region" aria-label={showingDeck ? "รายละเอียดเคสที่ฉาย" : "ตารางเคสที่ฉาย"} tabIndex={0}
+    <div className={showingDeck ? "projected-case" : "conf-projector-table"} ref={viewport} role="region" aria-label={showingDeck ? "รายละเอียดเคสที่นำเสนอ" : "ตารางเคสที่นำเสนอ"} tabIndex={0}
       onScroll={followTableScroll} onTouchStart={rememberTouch} onTouchEnd={finishTouch} onTouchCancel={() => { touchStart.current = null; }}>
       {showingDeck && current ? children : current ? <table className={size === 3 ? "large" : ""} data-full-page={start + size <= rows.length || undefined}>
         <thead><tr>{["ลำดับ","อายุ / เพศ","Diag","Operation"].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
@@ -249,8 +249,8 @@ export default function ConferenceProjector({ rows, index, setIndex, size, setSi
       <button type="button" ref={toggle} className="conf-stage-switch" disabled={!current} onClick={() => showingDeck ? onBack() : onDeck(selected)}>{showingDeck ? "กลับตาราง" : "เปิด Deck"}</button>
       <div className="conf-stage-options">
         <button type="button" className="conf-stage-options-toggle" ref={optionsToggle} aria-expanded={optionsOpen} aria-controls={optionsId}
-          aria-label="ตัวเลือกการฉาย" title="ตัวเลือกการฉาย" onClick={() => setOptionsOpen(open => !open)}>
-          <SettingsIcon size={20} /><span>ตัวเลือกการฉาย</span>
+          aria-label="ตัวเลือกการนำเสนอ" title="ตัวเลือกการนำเสนอ" onClick={() => setOptionsOpen(open => !open)}>
+          <SettingsIcon size={20} /><span>ตัวเลือกการนำเสนอ</span>
         </button>
         <div className="conf-stage-optiontray" id={optionsId} hidden={!optionsOpen}>
           {!showingDeck && <>
