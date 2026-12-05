@@ -98,7 +98,8 @@ export default function LoginAppearance({ children }) {
 
   return <main className="lg-page">
     <div className={`lg-screen lg-${theme ?? "horizon"}`} data-login-theme={theme || undefined}>
-      <header className="lg-identity"><div className="lg-seal"><img src="/surgery-cmu-logo.png" alt="Surgery CMU" /></div>
+      <header className="lg-identity">
+        <img className="lg-identity-mark" src="/rc-relay-v1.svg" width="56" height="56" alt="Resident Corner" />
         <div><strong>ภาควิชาศัลยศาสตร์</strong><small>คณะแพทยศาสตร์ มหาวิทยาลัยเชียงใหม่</small></div>
       </header>
       <div className="lg-intro"><h1>Resident <span>Corner</span></h1><p>พื้นที่ทำงานและการเรียนรู้<br />ของแพทย์ประจำบ้านศัลยศาสตร์</p></div>
