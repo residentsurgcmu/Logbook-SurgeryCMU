@@ -4,8 +4,8 @@
 .lg-identity { grid-area:identity; display:flex; align-items:center; gap:12px; z-index:1; }
 .lg-identity strong,.lg-identity small { display:block; line-height:1.5; }
 .lg-identity small { font-size:12px; }
-.lg-seal { display:grid; place-items:center; width:56px; height:56px; flex:0 0 56px; overflow:hidden; border-radius:50%; background:#fffcf5; }
-.lg-seal img { display:block; width:58%; height:76%; object-fit:contain; object-position:center; }
+.lg-identity-mark { display:block; flex:none; object-fit:contain; border-radius:12px; }
+.lg-horizon .lg-identity-mark, .lg-aperture .lg-identity-mark { outline:1px solid rgb(225 233 198 / 42%); outline-offset:-1px; }
 .lg-intro { grid-area:intro; align-self:center; z-index:1; }
 .lg-intro h1 { margin:0; font-size:clamp(40px,7cqw,100px); letter-spacing:-.06em; line-height:1; }
 .lg-intro h1 span { display:block; }
@@ -59,11 +59,19 @@
 @keyframes lg-unfold { from { transform:translateY(11px) skewY(-5deg) scaleY(.8); } to { transform:none; } }
 @media (prefers-reduced-motion:reduce) { .lg-art * { animation:none !important; } }
 @container (max-width:900px) {
-  .lg-screen { grid-template-areas:"identity identity" "intro art" "form form"; grid-template-columns:minmax(0,1fr) clamp(58px,22cqw,230px); grid-template-rows:auto auto 1fr; column-gap:9px; row-gap:12px; padding:14px clamp(14px,4cqw,32px) 22px; }
+  .lg-screen {
+    --lg-gutter:clamp(14px,4cqw,32px);
+    grid-template-areas:"identity identity" "intro art" "form form";
+    grid-template-columns:minmax(0,1fr) clamp(58px,22cqw,230px);
+    grid-template-rows:auto auto 1fr;
+    column-gap:9px; row-gap:12px;
+    padding:calc(14px + env(safe-area-inset-top)) max(var(--lg-gutter),env(safe-area-inset-right))
+      calc(22px + env(safe-area-inset-bottom)) max(var(--lg-gutter),env(safe-area-inset-left));
+  }
   .lg-intro h1 { font-size:clamp(25px,6.5cqw,44px); line-height:1.15; }
   .lg-intro h1 span { display:inline; }
   .lg-intro p { font-size:13px; margin:4px 0 0; }
-  .lg-seal { width:44px; height:44px; flex-basis:44px; }
+  .lg-identity-mark { width:48px; height:48px; border-radius:10px; }
   .lg-formarea { align-self:start; width:min(100%,540px); padding-block:12px; }
   .lg-horizon { background:#214b3d; }
   .lg-horizon .lg-formarea { background:#fbfcf8; padding-inline:14px; border-radius:10px; }

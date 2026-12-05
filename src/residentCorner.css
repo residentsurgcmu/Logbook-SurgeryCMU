@@ -140,7 +140,7 @@
   .corner-shell .app-crumb { display:block; flex:none; overflow:visible; }
   .corner-shell .app-crumb span { display:none; }
   .corner-shell .corner-home-name { display:grid; width:44px; height:44px; place-items:center; border-radius:8px; }
-  .corner-mobile-logo { display:block; width:34px; height:34px; }
+  .corner-mobile-logo { display:block; width:36px; height:36px; border-radius:8px; }
 }
 
 .corner-bell { position:relative; flex:none; display:grid; place-items:center; width:44px; height:44px; padding:0; border:1px solid transparent; border-radius:10px; background:transparent; color:#135950; cursor:pointer; }
@@ -168,7 +168,7 @@
 .notice-pages { justify-content:space-between; padding-top:6px; font-size:.875rem; color:#425d62; }
 
 .corner-shell .app-sidebar-brand > .app-menu-close { background:#20434a; color:white; border-color:#557479; min-width:44px; padding:0; }
-.corner-shell .app-sidebar-brand .corner-home-logo img { padding:0; border:0; border-radius:10px; }
+.corner-shell .app-sidebar-brand .corner-home-logo img { padding:0; border:0; border-radius:10px; outline:1px solid rgb(225 233 198 / 42%); outline-offset:-1px; }
 @media (max-width:900px) {
   .corner-shell .app-user { flex:1; gap:3px; }
   .corner-shell .header-user-name { flex:1; min-width:0; max-width:none; margin:0; white-space:normal; overflow-wrap:anywhere; line-height:1.22; }

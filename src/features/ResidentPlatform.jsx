@@ -995,7 +995,7 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
         onKeyDown={event => { if (drawerOpen && event.key === "Escape") { event.stopPropagation(); setMenuOpen(false); } }}>
         <div className="app-sidebar-brand">
           <button className="corner-home-logo" type="button" aria-label="กลับหน้าแรก Resident Corner" onClick={() => navigate("home")}>
-            <img src="/rc-open-seal.svg" alt="" />
+            <img src="/rc-relay-v1.svg" alt="" />
             <span className="corner-brand-copy">
               <strong>Resident Corner</strong>
               <span>ภาควิชาศัลยศาสตร์ มช.</span>
@@ -1040,7 +1040,7 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
         <div className="app-topbar">
           <button type="button" className="icon-button app-menu-button" onClick={openMenu} aria-label="เปิดเมนู" aria-expanded={menuOpen}><MenuIcon /></button>
           <div className="app-crumb"><button type="button" className="corner-home-name" aria-label="กลับหน้าแรก Resident Corner" onClick={() => navigate("home")}>
-            <img className="corner-mobile-logo" src="/resident-corner-192.png" alt="" /><span>Resident Corner</span>
+            <img className="corner-mobile-logo" src="/rc-relay-v1.svg" alt="" /><span>Resident Corner</span>
           </button> {tab !== "home" && <span>/ {titles[tab]}</span>}</div>
           <div className="app-user">
             <button type="button" className="corner-bell" onClick={() => navigate("notifications")}
