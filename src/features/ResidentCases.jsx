@@ -228,6 +228,10 @@ function CaseForm({ user, people, initial, onSaved, onReload, onClose }) {
     }
   }
 
+  const unitField = (
+    <label className="admission-unit">หน่วย<select aria-label="หน่วย" required value={form.unit_name} onChange={set("unit_name")}><option value="" disabled>เลือกหน่วย</option>{CASE_UNITS.map((unit) => <option key={unit} value={unit}>{caseUnitLabel(unit)}</option>)}</select></label>
+  );
+
   const fields = (
     <form className="case-form" noValidate onSubmit={submit}>
       {hnRequired ? <p className="case-muted" id="case-create-hn-note">HN จะเข้ารหัสก่อนส่ง ห้ามใส่ข้อมูลระบุตัวผู้ป่วยในช่องอื่นหรือภาพแนบ</p> : <PrivacyNotice />}
@@ -252,15 +256,16 @@ function CaseForm({ user, people, initial, onSaved, onReload, onClose }) {
           </div>
         </div>
         <label className="admission-sex">เพศ<select aria-label="เพศ" required value={form.sex} onChange={set("sex")}><option value="" disabled>เลือกเพศ</option>{CASE_SEXES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-        <label className="admission-unit">หน่วย<select aria-label="หน่วย" required value={form.unit_name} onChange={set("unit_name")}><option value="" disabled>เลือกหน่วย</option>{CASE_UNITS.map((unit) => <option key={unit} value={unit}>{caseUnitLabel(unit)}</option>)}</select></label>
-        <label className="case-full">Diagnosis<input maxLength={CASE_LIMITS.diagnosis} value={form.diagnosis} onChange={set("diagnosis")} required /></label>
+        {initial && unitField}
+        <label className="case-full admission-diagnosis">Diagnosis<input maxLength={CASE_LIMITS.diagnosis} value={form.diagnosis} onChange={set("diagnosis")} required /></label>
+        {!initial && unitField}
         <label className="admission-type">{initial ? "Type" : "Type (จำเป็น)"}<select value={form.treatment_type} onChange={set("treatment_type")} aria-required={!initial}><option value="">{initial ? "ยังไม่ระบุ" : "เลือก Type"}</option>{CASE_TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-        <label className="admission-owner">Owner (Resident)
+        {initial && <label className="admission-owner">Owner (Resident)
           <select value={form.owner_id} onChange={set("owner_id")} disabled={hnRequired} required>
             <option value="">เลือก Resident</option>
             {owners.map((person) => <option key={person.user_id} value={person.user_id}>{person.full_name}</option>)}
           </select>
-        </label>
+        </label>}
         {treatmentField === "operation" && <>
           <label className="case-full">Operation (จำเป็น)<input required maxLength={CASE_LIMITS.operation} value={form.operation} onChange={set("operation")} /></label>
           <details className="case-full admission-note" open={initial?.management ? true : undefined}>
@@ -288,9 +293,10 @@ function CaseForm({ user, people, initial, onSaved, onReload, onClose }) {
       </section>}
       <div className="case-form-images">
         <div className="case-images-head">
-          <strong>ภาพแนบ {pending.length ? `(${pending.length})` : ""}</strong>
+          {initial ? <strong>ภาพแนบ {pending.length ? `(${pending.length})` : ""}</strong> :
+            <span className="admission-owner-info">Owner <b>{owners.find(person => person.user_id === form.owner_id)?.full_name || user.name}</b></span>}
           <label className="secondary-button case-upload-button">
-            เลือกภาพ
+            {initial ? "เลือกภาพ" : pending.length ? `แนบภาพเพิ่ม (${pending.length})` : "+ แนบภาพ"}
             <input className="case-file-input" type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={busy} onChange={pick} />
           </label>
         </div>
@@ -305,7 +311,7 @@ function CaseForm({ user, people, initial, onSaved, onReload, onClose }) {
               </figure>
             ))}
           </div>
-        ) : (
+        ) : initial && (
           <p className="case-muted admission-photo-note">ระบบย่อภาพและลบ EXIF/GPS ก่อนอัปโหลดเมื่อบันทึก</p>
         )}
       </div>
@@ -316,7 +322,7 @@ function CaseForm({ user, people, initial, onSaved, onReload, onClose }) {
     </form>
   );
   return (
-    <CaseModal title={initial ? `แก้ไข ${initial.case_code}` : "เพิ่มเคส"} className="admission-modal"
+    <CaseModal title={initial ? `แก้ไข ${initial.case_code}` : "เพิ่มเคส"} className={initial ? "admission-modal" : "admission-modal admission-create-form"}
       closeDisabled={mediaBusy || (hnRequired && (busy || retryLocked))} onClose={closeForm}>
       {fields}
     </CaseModal>
