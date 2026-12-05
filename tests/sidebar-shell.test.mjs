@@ -27,10 +27,10 @@ test("every tab the app can show belongs to a group", async () => {
   for (const id of new Set(ids)) assert.ok(grouped.has(id), `${id} has no group`);
 });
 
-test("the shell is a sidebar with the original logo and a top bar with the user", async () => {
+test("the shell is a sidebar with the Open Seal logo and a top bar with the user", async () => {
   const shell = await read("src/features/ResidentPlatform.jsx");
   assert.match(shell, /className=\{`app-sidebar\$\{menuOpen \? " open" : ""\}`\}/);
-  assert.match(shell, /src="\/surgery-cmu-logo\.png"/);
+  assert.match(shell, /src="\/rc-open-seal\.svg"/);
   assert.match(shell, /groupNav\(nav, workspace\.user\.role\)/);
   assert.match(shell, /className="app-topbar"/);
   assert.match(shell, /aria-expanded=\{menuOpen\}/);

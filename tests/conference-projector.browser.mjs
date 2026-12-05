@@ -87,12 +87,12 @@ async function checkProjector(browser, width, height) {
     const menu = button(page, "เปิดเมนู");
     if (await menu.isVisible()) await menu.click();
     await button(page.locator(".app-sidebar"), "ประชุมวันศุกร์").click();
-    const launch = button(page, "เริ่มฉาย");
+    const launch = button(page, "เริ่มการนำเสนอ");
     await launch.scrollIntoViewIfNeeded();
     const outerY = await page.evaluate(() => scrollY);
     await launch.click();
     const dialog = page.getByRole("dialog", { name: "Friday Conference", exact: true });
-    const pane = dialog.getByRole("region", { name: "ตารางเคสที่ฉาย" });
+    const pane = dialog.getByRole("region", { name: "ตารางเคสที่นำเสนอ" });
     const selected = pane.locator('tr[aria-current="true"] b');
     await selected.waitFor();
     assert.equal(await selected.textContent(), "1");
@@ -106,7 +106,7 @@ async function checkProjector(browser, width, height) {
       await page.waitForFunction(() => document.querySelector('.conf-projector-table [aria-current] b').textContent === "2");
     }
 
-    const options = button(dialog, "ตัวเลือกการฉาย");
+    const options = button(dialog, "ตัวเลือกการนำเสนอ");
     const prev = button(dialog, "หน้าก่อน"), next = button(dialog, "หน้าถัดไป");
     assert.equal(await options.getAttribute("aria-expanded"), "false");
     const anchor = await options.boundingBox();
@@ -200,7 +200,7 @@ async function checkProjector(browser, width, height) {
     await page.keyboard.press("ArrowDown");
     assert.equal(await selected.textContent(), "7");
     await button(dialog, "เปิด Deck").click();
-    await dialog.getByRole("region", { name: "รายละเอียดเคสที่ฉาย" }).waitFor();
+    await dialog.getByRole("region", { name: "รายละเอียดเคสที่นำเสนอ" }).waitFor();
     if (width <= 600) await options.click();
     await button(dialog, "กลับตาราง").click();
     assert.equal(await selected.textContent(), "7");
@@ -211,7 +211,7 @@ async function checkProjector(browser, width, height) {
     const rowPosition = await pane.locator("tr[aria-current]").boundingBox();
     const headings = await pane.locator("th").first().boundingBox();
     assert.ok(rowPosition.y >= headings.y + headings.height - 1, "selected case is readable after returning from Deck");
-    await button(dialog, "ออกจากโหมดฉาย").click();
+    await button(dialog, "ออกจากโหมดนำเสนอ").click();
     assert.equal(await dialog.count(), 0);
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).overflowY === "hidden"), false);
     assert.deepEqual(errors, []);

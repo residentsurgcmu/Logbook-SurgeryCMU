@@ -66,6 +66,7 @@ import {
   UserIcon,
   VideoLibraryIcon,
   XIcon,
+  LogoutIcon,
 } from "../components/Icons";
 import {
   parseResidentQrToken,
@@ -949,6 +950,7 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
     }
   }
   function goTo(id, startAttendanceScan = false) {
+    scrollPageToTop();
     setLinkedAccount(null);
     setInboxDestination(null);
     setQuickAttendanceScan(startAttendanceScan);
@@ -965,8 +967,12 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
     setSelectedRequest(request);
     setTab("pending");
   };
+  function scrollPageToTop() {
+    requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  }
   const navigate = (id) => {
     if (!nav.some(([allowed]) => allowed === id)) return;
+    scrollPageToTop();
     setLinkedAccount(null);
     setInboxDestination(null);
     if (id === "conference" && tab !== "conference") setPresentCase(null);
@@ -989,7 +995,7 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
         onKeyDown={event => { if (drawerOpen && event.key === "Escape") { event.stopPropagation(); setMenuOpen(false); } }}>
         <div className="app-sidebar-brand">
           <button className="corner-home-logo" type="button" aria-label="กลับหน้าแรก Resident Corner" onClick={() => navigate("home")}>
-            <img src="/surgery-cmu-logo.png" alt="" />
+            <img src="/rc-open-seal.svg" alt="" />
             <span className="corner-brand-copy">
               <strong>Resident Corner</strong>
               <span>ภาควิชาศัลยศาสตร์ มช.</span>
@@ -1046,9 +1052,11 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
               <strong>In Conference</strong><span> · {currentConference.conference_name}</span>
             </span>}
             <span className="header-user-name" title={workspace.user.name}>{workspace.user.name}</span>
-            <span className="role-chip">{roleLabel[workspace.user.role]}</span>
-            <button className="text-button" type="button" onClick={onLogout}>
-              ออกจากระบบ
+            <span className="role-chip" aria-label={roleLabel[workspace.user.role]} title={roleLabel[workspace.user.role]}>
+              {mobileMenu ? roleLabel[workspace.user.role].slice(0, 1) : roleLabel[workspace.user.role]}
+            </span>
+            <button className="text-button corner-logout" type="button" onClick={onLogout} aria-label="ออกจากระบบ" title="ออกจากระบบ">
+              {mobileMenu ? <LogoutIcon size={20} /> : "ออกจากระบบ"}
             </button>
           </div>
         </div>

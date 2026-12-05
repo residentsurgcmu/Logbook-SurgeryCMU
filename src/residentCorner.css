@@ -166,3 +166,14 @@
 .inbox-actions, .notice-pages { display:flex; align-items:center; flex-wrap:wrap; gap:4px 8px; }
 .inbox-actions button, .notice-pages button { min-height:44px; }
 .notice-pages { justify-content:space-between; padding-top:6px; font-size:.875rem; color:#425d62; }
+
+.corner-shell .app-sidebar-brand > .app-menu-close { background:#20434a; color:white; border-color:#557479; min-width:44px; padding:0; }
+.corner-shell .app-sidebar-brand .corner-home-logo img { padding:0; border:0; border-radius:10px; }
+@media (max-width:900px) {
+  .corner-shell .app-user { flex:1; gap:3px; }
+  .corner-shell .header-user-name { flex:1; min-width:0; max-width:none; margin:0; white-space:normal; overflow-wrap:anywhere; line-height:1.22; }
+  .corner-shell .app-user .role-chip { flex:none; min-width:24px; text-align:center; padding:2px 4px; }
+  .corner-shell .app-user .corner-logout { flex:0 0 44px; display:grid; place-items:center; padding:0; }
+  .corner-shell .app-user:has(.app-conference-status) { flex-wrap:wrap; }
+  .corner-shell .app-user .app-conference-status { order:1; flex-basis:100%; max-width:none; }
+}
