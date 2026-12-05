@@ -4,6 +4,13 @@ import { ChevronIcon, PhotoIcon } from "../components/Icons";
 import { CaseModal, thaiDate } from "./CaseParts";
 import CasePhoto, { CasePhotoViewer } from "./CasePhoto";
 
+// Let a medical term move below the photo before breaking inside it. Leave
+// spaces, punctuation and Thai text to the browser's native line breaking.
+function wrapDiagnosis(text) {
+  return text.split(/([A-Za-z0-9]+)/).map((part, index) =>
+    index % 2 === 1 ? <span className="conf-term" key={index}>{part}</span> : part);
+}
+
 export function ConferenceDesk({ rows, index, onSelect, onOpenDeck, preview, mediaState, onRefresh }) {
   const current = rows[index];
   const gesture = React.useRef(null);
@@ -28,6 +35,7 @@ export function ConferenceDesk({ rows, index, onSelect, onOpenDeck, preview, med
   const previews = mediaState?.rows.slice(0, 4) || [];
   if (!current) return null;
   const field = conferenceTreatmentField(current);
+  const diagnosis = current.diagnosis || "ยังไม่ระบุ Diagnosis";
   return <section className="conf-desk" aria-label="คุมการนำเสนอ">
     <nav className="conf-queue" aria-label="คิวเคส">
       <div className="conf-pane-head"><strong>คิวเคส</strong><span>{rows.length} เคส</span></div>
@@ -46,14 +54,17 @@ export function ConferenceDesk({ rows, index, onSelect, onOpenDeck, preview, med
     <article className="conf-focus" onTouchStart={startSwipe} onTouchEnd={finishSwipe} onTouchCancel={() => { gesture.current = null; }}>
       <div className="conf-focus-top"><div><span className="conf-case-position">เคส {index + 1} / {rows.length}</span><span>วันที่รับ {thaiDate(current.admit_date)}</span></div></div>
       <div className="conf-focus-body">
-        <div className={preview ? "conf-focus-summary with-preview" : "conf-focus-summary"}>
-        <div><small>Diag</small><h3>{current.diagnosis || "ยังไม่ระบุ Diagnosis"}</h3>
-        <p>{current.age_years ?? "—"} ปี · {caseSexLabel(current.sex)}</p></div>
-        {preview && (previews.length ? <div className="conf-thumbs" data-count={previews.length}>
-          {previews.map((item, i) => <CasePhoto key={item.id} src={item.url} label={item.caption || `ภาพที่ ${i + 1}`}
-            photos={mediaState.rows} startIndex={i} onRefresh={onRefresh} />)}
-        </div> : mediaState?.error ? <button type="button" className="secondary-button" onClick={onRefresh}>โหลดภาพอีกครั้ง</button>
-          : <small role="status">{mediaState ? "ไม่มีภาพที่แสดงได้" : "กำลังโหลดภาพ…"}</small>)}
+        <div className="conf-focus-summary">
+          {preview && previews.length > 0 && <div className="conf-thumbs" data-count={previews.length}>
+            {previews.map((item, i) => <CasePhoto key={item.id} src={item.url} label={item.caption || `ภาพที่ ${i + 1}`}
+              photos={mediaState.rows} startIndex={i} onRefresh={onRefresh} />)}
+          </div>}
+          <small>Diag</small>
+          <h3>{preview && previews.length ? wrapDiagnosis(diagnosis) : diagnosis}</h3>
+          <p>{current.age_years ?? "—"} ปี · {caseSexLabel(current.sex)}</p>
+          {preview && previews.length === 0 && (mediaState?.error
+            ? <button type="button" className="secondary-button" onClick={onRefresh}>โหลดภาพอีกครั้ง</button>
+            : <small role="status">{mediaState ? "ไม่มีภาพที่แสดงได้" : "กำลังโหลดภาพ…"}</small>)}
         </div>
         <div className="conf-focus-treatment"><small>{field === "management" ? "Management" : "Operation"}</small><strong>{current[field] || "ยังไม่ระบุ"}</strong></div>
       </div>
