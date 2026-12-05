@@ -232,7 +232,7 @@ export default function ConferenceProjector({ rows, index, setIndex, size, setSi
           const field = conferenceTreatmentField(row);
           return <tr key={row.id} className={bands[position] ? "band" : ""} aria-current={selected === position ? "true" : undefined} onClick={() => onDeck(position)}>
             <td><b>{position + 1}</b>{(!offset || rows[position - 1].admit_date !== row.admit_date) && <small className="conf-row-date"><time dateTime={row.admit_date} aria-label={thaiDate(row.admit_date)}><span className="conf-date-full">{thaiDate(row.admit_date)}</span><span className="conf-date-compact">{row.admit_date ? `${Number(row.admit_date.slice(8,10))}/${Number(row.admit_date.slice(5,7))}` : "—"}</span></time></small>}</td>
-            <td>{row.age_years ?? "—"} · {caseSexLabel(row.sex)}</td><td><button onClick={e => { e.stopPropagation(); onDeck(position); }}>{row.diagnosis || "—"}</button>
+            <td>{row.age_years ?? "NA"} · {caseSexLabel(row.sex)}</td><td><button onClick={e => { e.stopPropagation(); onDeck(position); }}>{row.diagnosis || "—"}</button>
               {row.media_count > 0 && <button type="button" className="conf-stage-image" aria-label={`ดูภาพเคส ${position + 1}`}
                 onClick={event => { event.stopPropagation(); photoTrigger.current = event.currentTarget; onPhoto(position); }}><PhotoIcon size={17} /><span>{row.media_count} ภาพ</span></button>}</td>
             <td>{field === "management" && <small>Management</small>}{row[field] || "—"}</td></tr>;

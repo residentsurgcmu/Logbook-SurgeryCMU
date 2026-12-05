@@ -70,6 +70,14 @@ test("the workbook has a case sheet and a discussion sheet with Thai values", as
   assert.equal(discussion.getRow(2).values[5], "ทบทวน operative findings");
 });
 
+test("the workbook distinguishes unknown age from a numeric zero", () => {
+  const rows = [null, 0].map(age_years => ({ ...cases[0], age_years, sex: "unspecified" }));
+  const sheet = buildCaseWorkbook(ExcelJS, { rows }).getWorksheet("รายการเคส");
+  assert.equal(sheet.getCell("C2").value, "NA");
+  assert.equal(sheet.getCell("D2").value, "NA");
+  assert.equal(sheet.getCell("C3").value, 0);
+});
+
 test("legacy unit and type still filter and export under their new labels", async () => {
   const legacy = { ...cases[1], unit_name: "HPB", treatment_type: "conservative" };
   const range = { from: "2026-10-01", to: "2026-10-01", unit: "HPB" };

@@ -136,7 +136,27 @@
 .corner-home-logo:focus-visible { outline-color:white; }
 .corner-mobile-logo { display:none; }
 @media (max-width:900px) {
-  .corner-shell .app-topbar { gap:4px; }
+  .corner-shell { padding-top:0; }
+  .corner-shell .app-topbar {
+    top:0;
+    gap:4px;
+    margin-inline:-10px;
+    padding:calc(8px + env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) 8px max(14px, env(safe-area-inset-left, 0px));
+    border-width:0 0 1px;
+    border-radius:0;
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+  }
+  .corner-shell .app-topbar::before {
+    content:"";
+    position:absolute;
+    inset-inline:0;
+    bottom:100%;
+    height:100vh;
+    background:inherit;
+    pointer-events:none;
+  }
+  .corner-shell .app-sidebar { top:calc(10px + env(safe-area-inset-top, 0px)); }
   .corner-shell .app-crumb { display:block; flex:none; overflow:visible; }
   .corner-shell .app-crumb span { display:none; }
   .corner-shell .corner-home-name { display:grid; width:44px; height:44px; place-items:center; border-radius:8px; }

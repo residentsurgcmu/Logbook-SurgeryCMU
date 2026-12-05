@@ -9,6 +9,7 @@ import {
   canDeleteNote,
   canEditCase,
   canEditNote,
+  caseAgeLabel,
   caseErrorMessage,
   caseFormForSave,
   caseImagePath,
@@ -116,6 +117,17 @@ test("other fields are validated", () => {
   assert.match(validateCaseForm({ ...good, unit_name: "ENT" }, NOW), /หน่วย/);
   assert.match(validateCaseForm({ ...good, treatment_type: "x" }, NOW), /Type/);
   assert.match(validateCaseForm({ ...good, owner_id: "" }, NOW), /Owner/);
+});
+
+test("unknown age and sex can be chosen independently, including for a newborn", () => {
+  for (const [age, sex] of [[null, "male"], [null, "unspecified"], ["0", "unspecified"], [120, "female"]]) {
+    assert.equal(validateCaseForm({ ...good, age_years: age, sex }, NOW), "");
+  }
+  assert.match(validateCaseForm({ ...good, age_years: undefined }, NOW), /อายุ/);
+  assert.match(validateCaseForm({ ...good, age_years: null, sex: "" }, NOW), /เพศ/);
+  assert.equal(caseAgeLabel(null), "NA");
+  assert.equal(caseAgeLabel(0), "0 ปี");
+  assert.equal(caseSexLabel("unspecified"), "NA");
 });
 
 test("permission helpers mirror the spec matrix", () => {
