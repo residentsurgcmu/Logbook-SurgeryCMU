@@ -1,66 +1,64 @@
-name: Assemble Resident Corner visual review
+name: Original six journeys and final screen review
 on:
   push:
     branches: ["qa/rc-80-visual-evidence"]
-    paths: [".github/workflows/rc-80-evidence.yml", "qa-review/report.py"]
+    paths: [".github/workflows/rc-80-evidence.yml", "qa-review/**"]
 permissions:
   contents: read
-  actions: read
 jobs:
-  assemble:
+  capture:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - stage: legacy
+            revision: 6068599bad0d3101410528433ccfd590c63d480f
+          - stage: current
+            revision: 91f3872080c85bb9edc97669db35991dd187439c
     env:
-      BEFORE_REF: 94fd901724e317b35e6959d24a8467c43f326a3e
-      AFTER_REF: 91f3872080c85bb9edc97669db35991dd187439c
+      VITE_SUPABASE_URL: https://uxfixture.supabase.co
+      VITE_ALLOWED_STAGING_PROJECT_REF: uxfixture
+      VITE_SUPABASE_PUBLISHABLE_KEY: fake-local-only
       RC04_CHROME: /usr/bin/google-chrome
     steps:
       - uses: actions/checkout@v4
         with:
           path: qa
           persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: review-*
-          path: archives
-          run-id: 47629551081
-          github-token: ${{ github.token }}
-      - name: Assemble and verify PDF with original browser images
-        run: |
-          python -m pip install --quiet pillow pypdf
-          python - <<'PY'
-          from pathlib import Path
-          import shutil
-          for stage in ('before','after'):
-              folder=Path('archives')/('review-'+stage)
-              manifest=next(folder.rglob('metrics.json'))
-              shutil.copytree(manifest.parent,Path('output')/stage)
-          PY
-          python qa/qa-review/report.py
-      - uses: actions/upload-artifact@v4
-        with:
-          name: RC-Relay-Review
-          path: review/
-          retention-days: 30
-  publish-evidence:
-    runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/qa/rc-80-visual-evidence'
-    needs: assemble
-    permissions:
-      contents: write
-    steps:
       - uses: actions/checkout@v4
         with:
-          ref: qa/rc-80-visual-evidence
-      - uses: actions/download-artifact@v4
+          ref: ${{ matrix.revision }}
+          path: app
+          persist-credentials: false
+      - uses: actions/setup-node@v4
         with:
-          name: RC-Relay-Review
-          path: review/
-      - name: Attach synthetic review files to the evidence branch
+          node-version: '24'
+      - name: Install application and browser driver
         run: |
-          test "$(git branch --show-current)" = 'qa/rc-80-visual-evidence'
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- review/RC_Relay_Spacing_Before_After.pdf review/RC_Relay_Screenshots.zip review/Friday_Conference_Before_After.png review/metrics.json
-          git commit -m "Publish verified Relay and layout comparisons for PR 80"
-          git push origin HEAD:refs/heads/qa/rc-80-visual-evidence
+          npm install --global pnpm@10
+          pnpm --dir app install --frozen-lockfile
+          npm install --prefix "$RUNNER_TEMP/rc-browser" playwright@1.56.1 pngjs@7.0.0 jsqr@1.4.0
+          test -x "$RC04_CHROME"
+      - name: Build and run unit tests
+        if: matrix.stage == 'after'
+        working-directory: app
+        run: |
+          pnpm build
+          pnpm test > "$RUNNER_TEMP/rc-unit.log" || { tail -100 "$RUNNER_TEMP/rc-unit.log"; exit 1; }
+          tail -12 "$RUNNER_TEMP/rc-unit.log"
+      - name: Capture authenticated workflows with synthetic accounts
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/rc-browser/node_modules"
+          export EVIDENCE_DIR="$GITHUB_WORKSPACE/output"
+          pnpm --dir app exec vite --host 127.0.0.1 --port 5180 --strictPort > "$RUNNER_TEMP/rc-vite.log" 2>&1 &
+          for i in $(seq 1 70); do if curl --silent --fail http://127.0.0.1:5180/ >/dev/null; then break; fi; sleep 1; done
+          if [ "${{ matrix.stage }}" = "after" ]; then node app/tests/password-confirmation.browser.mjs; fi
+          node qa/qa-review/six.cjs "${{ matrix.stage }}" 5180
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: six-${{ matrix.stage }}
+          path: output/
+          retention-days: 14
