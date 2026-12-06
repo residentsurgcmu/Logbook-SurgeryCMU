@@ -84,7 +84,7 @@ test("navGroups: myspace sits right after home in the first group; calendar incl
   assert.deepEqual(NAV_GROUPS.slice(1), [
     ["การเรียนรู้และกิจกรรม", ["videos", "attendance", "round-admin"]],
     ["การประเมิน", ["request", "pending", "scan", "dashboard", "qr", "history", "exams"]],
-    ["อื่นๆ", ["accounts", "notifications", "export", "admin"]],
+    ["อื่นๆ", ["accounts", "notifications", "export", "admin", "appearance"]],
   ]);
   assert.deepEqual(BOTTOM_NAV, {
     resident: [["request", "ส่งประเมิน"], ["qr", "QR ของฉัน"], ["attendance", "สแกนเช็กชื่อ"], ["cases", "กรอกเคสรับใหม่"]],

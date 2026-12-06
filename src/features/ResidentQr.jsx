@@ -12,7 +12,21 @@ export function parseResidentQrToken(value) {
 
 export function ResidentQrCard({ user }) {
   const value = user.qrToken ? `${window.location.origin}/evaluate/${user.qrToken}` : "";
-  return <section className="resident-panel resident-qr-card"><div className="qr-card-copy"><span className="eyebrow"><QrIcon size={18} /> QR สำหรับการประเมิน</span><h2>ให้ Staff สแกนเพื่อเปิดรายการประเมินของคุณ</h2><p>QR นี้ระบุเฉพาะบัญชี Resident ไม่มีชื่อผู้ป่วย HN หรือรายละเอียดการรักษา</p><ol><li>ส่งแบบประเมินและเลือก Staff ให้ตรงกับผู้ประเมิน</li><li>แสดง QR นี้ให้ Staff สแกนจากโทรศัพท์หรือคอมพิวเตอร์</li><li>Staff ตรวจชื่อและเลือกคำขอก่อนเริ่มประเมิน</li></ol></div><div className="qr-code-panel">{value ? <QRCodeSVG value={value} size={230} level="H" marginSize={2} aria-label={`QR code ของ ${user.name}`} /> : <div className="qr-unavailable">กำลังเตรียม QR code<br />กรุณารีเฟรชหลัง Admin อัปเดตฐานข้อมูล</div>}<strong>{user.name}</strong><span>Resident{user.pgy ? ` · PGY ${user.pgy}` : ""}</span></div><div className="privacy-note wide-note"><ShieldIcon /><p><strong>QR มีไว้ยืนยันตัวตนเท่านั้น</strong><br />การสแกนไม่ใช่การอนุมัติผล และ Staff ต้องลงชื่อเข้าใช้ก่อนเสมอ</p></div></section>;
+  return <section className="resident-panel resident-qr-card">
+    <div className="qr-code-panel">
+      {value
+        ? <QRCodeSVG value={value} size={230} level="H" marginSize={4} aria-label={`QR code ของ ${user.name}`} />
+        : <div className="qr-unavailable">กำลังเตรียม QR code<br />กรุณารีเฟรชหลัง Admin อัปเดตฐานข้อมูล</div>}
+      <strong>{user.name}</strong><span>Resident{user.pgy ? ` · PGY ${user.pgy}` : ""}</span>
+    </div>
+    <div className="qr-card-copy">
+      <span className="eyebrow"><QrIcon size={18} /> QR สำหรับการประเมิน</span>
+      <h2>ให้ Staff สแกนเพื่อเปิดรายการประเมินของคุณ</h2>
+      <p>QR นี้ระบุเฉพาะบัญชี Resident ไม่มีชื่อผู้ป่วย HN หรือรายละเอียดการรักษา</p>
+      <ol><li>ส่งแบบประเมินและเลือก Staff ให้ตรงกับผู้ประเมิน</li><li>แสดง QR นี้ให้ Staff สแกนจากโทรศัพท์หรือคอมพิวเตอร์</li><li>Staff ตรวจชื่อและเลือกคำขอก่อนเริ่มประเมิน</li></ol>
+    </div>
+    <div className="privacy-note wide-note"><ShieldIcon /><p><strong>QR มีไว้ยืนยันตัวตนเท่านั้น</strong><br />การสแกนไม่ใช่การอนุมัติผล และ Staff ต้องลงชื่อเข้าใช้ก่อนเสมอ</p></div>
+  </section>;
 }
 
 // The handle is { html5, ready }: `ready` settles when the camera has started

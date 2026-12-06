@@ -202,7 +202,7 @@ html, body, .app-shell, .resident-app { background: var(--canvas); }
 .primary-button:hover:not(:disabled) { background: var(--brand-dark); }
 .secondary-button,
 .text-button.icon-button,
-.icon-button {
+.icon-button:where(:not(.primary-button)) {
   min-height: 44px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-md);
@@ -212,7 +212,7 @@ html, body, .app-shell, .resident-app { background: var(--canvas); }
   transition: background-color .15s ease;
 }
 .secondary-button:hover:not(:disabled),
-.icon-button:hover:not(:disabled) { background: var(--brand-soft); }
+.icon-button:where(:not(.primary-button)):hover:not(:disabled) { background: var(--brand-soft); }
 .role-chip {
   display: inline-flex;
   align-items: center;
@@ -781,7 +781,29 @@ button.admission-archive-heading { cursor: pointer; }
 .case-photo-trigger.rotated-thumb img { position:absolute; inset:auto; left:50%; top:50%; max-width:none; max-height:none; object-fit:contain; }
 
 
-.submitted-requests, .submitted-requests form { scroll-margin-block-start: 1rem; }
+.submitted-requests, .submitted-requests form { scroll-margin-block-start: calc(5.5rem + env(safe-area-inset-top, 0px)); }
 .submitted-requests-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
 .submitted-requests-heading h2 { margin:0; }
 .submitted-requests:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+
+.submitted-requests .sent-field { display:none; }
+@media (max-width:700px) {
+  .submitted-requests .submitted-requests-table { display:block; width:100%; min-width:0; }
+  .submitted-requests-table thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .submitted-requests-table tbody { display:grid; gap:12px; }
+  .submitted-requests-table tbody tr {
+    display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);
+    grid-template-areas:"activity status" "actions actions" "staff date" "attempt previous";
+    align-items:start; gap:8px; padding:12px; border:1px solid var(--line); border-radius:var(--radius-md);
+  }
+  .submitted-requests-table tbody td { min-width:0; padding:0; border:0; white-space:normal; overflow-wrap:anywhere; }
+  .submitted-requests .sent-field { display:block; color:var(--resident-muted); font-size:.8rem; }
+  .submitted-requests-table .sent-activity { grid-area:activity; font-weight:700; }
+  .submitted-requests-table .sent-status { grid-area:status; justify-self:end; }
+  .submitted-requests-table .sent-actions { grid-area:actions; display:flex; flex-wrap:wrap; gap:6px; }
+  .submitted-requests-table .sent-actions:empty { display:none; }
+  .submitted-requests-table .sent-staff { grid-area:staff; }
+  .submitted-requests-table .sent-at { grid-area:date; }
+  .submitted-requests-table .sent-attempt { grid-area:attempt; }
+  .submitted-requests-table .sent-previous { grid-area:previous; }
+}

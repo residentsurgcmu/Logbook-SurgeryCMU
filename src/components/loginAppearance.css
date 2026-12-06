@@ -76,3 +76,8 @@
   .lg-horizon { background:#214b3d; }
   .lg-horizon .lg-formarea { background:#fbfcf8; padding-inline:14px; border-radius:10px; }
 }
+
+.lg-recovery-actions { display:grid; min-width:0; gap:12px; }
+.lg-recovery-actions > p { margin:0; color:var(--lg-muted); line-height:1.55; }
+.lg-formarea .secondary-button { min-height:44px; border-color:var(--lg-stroke); background:var(--lg-input); color:var(--lg-ink); }
+.lg-recovery-actions .form-error { color:#802b28; }

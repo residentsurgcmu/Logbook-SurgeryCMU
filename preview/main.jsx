@@ -6,6 +6,7 @@ import '../src/resident.css';
 import '../src/mobile-assessment.css';
 import '../src/residentCorner.css';
 import '../src/mySpace.css';
+import '../src/workspaceThemes.css';
 import '../src/seatMap.css';
 import './preview.css';
 
@@ -40,6 +41,7 @@ function ModuleBoundary({tab,onHome}) {
 }
 function Preview() {
  const [role,setRole]=useState('resident');
+ const [theme,setTheme]=useState('horizon');
  const [empty,setEmpty]=useState(false);
  const [logout,setLogout]=useState(false);
  return <>
@@ -49,7 +51,7 @@ function Preview() {
    <label className="preview-empty"><input type="checkbox" checked={empty} onChange={e=>setEmpty(e.target.checked)}/>ทดลองไม่มีรายการ</label>
   </div>
   {logout?<main className="preview-boundary resident-panel"><h1>ออกจาก preview แล้ว</h1><p>นี่เป็นการจำลอง ไม่มีบัญชีจริงเชื่อมต่ออยู่</p><button className="primary-button" onClick={()=>setLogout(false)}>กลับเข้า preview</button></main>:
-  <ResidentPlatform key={role+String(empty)} workspace={fixture(role,empty)} onRefresh={async()=>{}} onLogout={()=>setLogout(true)} renderModulePreview={(tab,onHome)=><ModuleBoundary tab={tab} onHome={onHome}/>} />}
+  <ResidentPlatform theme={theme} onThemeChange={setTheme} key={role+String(empty)} workspace={fixture(role,empty)} onRefresh={async()=>{}} onLogout={()=>setLogout(true)} renderModulePreview={(tab,onHome)=><ModuleBoundary tab={tab} onHome={onHome}/>} />}
  </>;
 }
 createRoot(document.getElementById('root')).render(<Preview/>);

@@ -496,7 +496,7 @@ function LegacyResidentExams({ workspace, onRefresh }) {
 export default function ResidentExams({ workspace, onRefresh }) {
   const [mode, setMode] = useState("managed");
   return <div className="exam-layout"><div className="button-row" role="tablist" aria-label="ระบบผลสอบ">
-    <button type="button" role="tab" aria-selected={mode === "managed"} className={mode === "managed" ? "primary-button" : "secondary-button"} onClick={() => setMode("managed")}>X-ray &amp; Anatomy · นำเข้า Excel</button>
+    <button type="button" role="tab" aria-selected={mode === "managed"} className={mode === "managed" ? "primary-button" : "secondary-button"} onClick={() => setMode("managed")}>{workspace.user.role === "admin" ? "X-ray & Anatomy · นำเข้า Excel" : "ผล X-ray & Anatomy"}</button>
     <button type="button" role="tab" aria-selected={mode === "legacy"} className={mode === "legacy" ? "primary-button" : "secondary-button"} onClick={() => setMode("legacy")}>MCQ / รายการสอบเดิม</button>
   </div>{mode === "managed" ? <ManagedExams key={workspace.user.id} user={workspace.user} /> : <LegacyResidentExams workspace={workspace} onRefresh={onRefresh} />}</div>;
 }

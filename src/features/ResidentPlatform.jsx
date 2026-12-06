@@ -1,5 +1,6 @@
 import { SCHEDULE_TITLE } from "../embedLinkRules";
 import ResidentCalendar from "./ResidentCalendar";
+import RelayLogo from "../components/RelayLogo";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   deleteResidentAssessment,
@@ -36,6 +37,7 @@ import { buildAssessmentInbox } from "../assessmentInbox";
 import AdminFollowupPanel from "./AdminFollowupPanel";
 import useAdminFollowup from "./useAdminFollowup";
 import { HomeScreenBadgeSettings, useHomeScreenBadge } from "./HomeScreenBadge";
+import AppearanceSettings from "./AppearanceSettings";
 import ResidentCases from "./ResidentCases";
 import ResidentConference from "./ResidentConference";
 import ResidentExportCenter from "./ResidentExportCenter";
@@ -766,6 +768,7 @@ const navIcons = {
   schedule: ScheduleIcon,
   calendar: CalendarIcon,
   accounts: KeyIcon,
+  appearance: SettingsIcon,
   request: PlusIcon,
   pending: ClipboardIcon,
   scan: ScanIcon,
@@ -783,7 +786,7 @@ const navIcons = {
   myspace: UserIcon,
 };
 
-export default function ResidentPlatform({ workspace, onRefresh, onLogout, renderModulePreview }) {
+export default function ResidentPlatform({ theme = "horizon", onThemeChange, workspace, onRefresh, onLogout, renderModulePreview }) {
   const routeToken = parseResidentQrToken(window.location.pathname);
   // Read the attendance token once. RoundCheckIn clears it (and the URL) after
   // the first check-in so switching tabs or reloading never re-submits an
@@ -872,10 +875,18 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
   useEffect(() => {
     if (notificationsOpen && isAdmin) refreshFollowup();
   }, [notificationsOpen, isAdmin, refreshFollowup]);
+  const historyTitle = {
+    resident: "ผลการประเมินของฉัน",
+    staff: "ประวัติการประเมิน",
+    admin: "ผลการประเมินของ Resident",
+  }[workspace.user.role];
+  const examsTitle = {
+    resident: "ผลการสอบของฉัน", staff: "ผลการสอบ", admin: "การสอบ",
+  }[workspace.user.role];
   const nav = [
     ["home", "หน้าแรก"],
     ["dashboard", "ภาพรวม EPA / PBA"],
-    ["history", "ผลการประเมิน"],
+    ["history", historyTitle],
   ];
   if (workspace.user.role === "resident")
     nav.unshift(["request", "ส่งแบบประเมิน"]);
@@ -897,10 +908,11 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
   };
   const quickNav = bottomNav(workspace.user.role, nav);
   if (workspace.user.role === "admin")
-    nav.push(["round-admin", "MM & Grand Round"], ["exams", "การสอบ"], ["export", "Export ข้อมูล"], ["admin", "จัดการระบบ"]);
+    nav.push(["round-admin", "MM & Grand Round"], ["exams", examsTitle], ["export", "Export ข้อมูล"], ["admin", "จัดการระบบ"]);
   else
-    nav.push(["exams", workspace.user.role === "resident" ? "ผลการสอบของฉัน" : "ผลการสอบ"]);
+    nav.push(["exams", examsTitle]);
   nav.push(["videos", "คลังวิดีโอ"], ["schedule", SCHEDULE_TITLE], ["accounts", "บัญชีที่เชื่อมต่อ"]);
+  if (onThemeChange) nav.push(["appearance", "ตั้งค่าการแสดงผล"]);
   const titles = {
     home: "Resident Corner",
     myspace: "My space",
@@ -908,21 +920,19 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
     calendar: "ปฏิทินสอบและกิจกรรม",
     schedule: SCHEDULE_TITLE,
     accounts: "บัญชีที่เชื่อมต่อ",
+    appearance: "ตั้งค่าการแสดงผล",
     dashboard: "Dashboard การประเมิน",
-    request: "ส่งแบบประเมิน EPA/PBA",
+    request: fromMySpace ? "คำขอประเมินที่ส่ง" : "ส่งแบบประเมิน EPA/PBA",
     pending: "รายการรอ Staff ประเมิน",
     scan: "สแกน QR เพื่อประเมิน",
-    qr: "QR สำหรับ Staff",
-    history:
-      workspace.user.role === "staff"
-        ? "ประวัติการประเมิน"
-        : "ผลการประเมินของฉัน",
+    qr: "QR ของฉัน",
+    history: historyTitle,
     notifications: "การแจ้งเตือน",
     export: "Export ข้อมูลการประเมิน",
     admin: "จัดการระบบ Resident",
     attendance: "เช็คชื่อ MM & Grand Round",
     "round-admin": "MM & Grand Round",
-    exams: workspace.user.role === "resident" ? "ผลการสอบของฉัน" : "การสอบ",
+    exams: examsTitle,
     cases: "New admissions",
     conference: "ประชุมวันศุกร์",
   };
@@ -950,7 +960,7 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
     }
   }
   function goTo(id, startAttendanceScan = false) {
-    scrollPageToTop();
+    if (id !== "myspace-requests") scrollPageToTop();
     setLinkedAccount(null);
     setInboxDestination(null);
     setQuickAttendanceScan(startAttendanceScan);
@@ -990,12 +1000,12 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
   const personalInbox = <AssessmentInbox workspace={workspace} items={inboxItems} receipts={readReceipts}
     onRead={readNotification} onOpen={openInboxItem} readError={readError} embedded={isAdmin} />;
   return (
-    <div className="resident-app app-shell-v2 corner-shell">
+    <div className="resident-app app-shell-v2 corner-shell" data-workspace-theme={theme}>
       <aside className={`app-sidebar${menuOpen ? " open" : ""}`} aria-label="เมนูหลัก" inert={mobileMenu && !drawerOpen}
         onKeyDown={event => { if (drawerOpen && event.key === "Escape") { event.stopPropagation(); setMenuOpen(false); } }}>
         <div className="app-sidebar-brand">
           <button className="corner-home-logo" type="button" aria-label="กลับหน้าแรก Resident Corner" onClick={() => navigate("home")}>
-            <img src="/rc-relay-v1.svg" alt="" />
+            <RelayLogo theme={theme} />
             <span className="corner-brand-copy">
               <strong>Resident Corner</strong>
               <span>ภาควิชาศัลยศาสตร์ มช.</span>
@@ -1040,7 +1050,7 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
         <div className="app-topbar">
           <button type="button" className="icon-button app-menu-button" onClick={openMenu} aria-label="เปิดเมนู" aria-expanded={menuOpen}><MenuIcon /></button>
           <div className="app-crumb"><button type="button" className="corner-home-name" aria-label="กลับหน้าแรก Resident Corner" onClick={() => navigate("home")}>
-            <img className="corner-mobile-logo" src="/rc-relay-v1.svg" alt="" /><span>Resident Corner</span>
+            <RelayLogo theme={theme} className="corner-mobile-logo" /><span>Resident Corner</span>
           </button> {tab !== "home" && <span>/ {titles[tab]}</span>}</div>
           <div className="app-user">
             <button type="button" className="corner-bell" onClick={() => navigate("notifications")}
@@ -1071,7 +1081,9 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
           </div>
         </div>}
         {tab === "home" ? (
-          <ResidentCornerHome workspace={workspace} onNavigate={navigate} onOpenRequest={openScannedRequest} adminFollowupCount={worklist.count} personalUnreadCount={unreadCount} />
+          <ResidentCornerHome theme={theme} workspace={workspace} onNavigate={navigate} onOpenRequest={openScannedRequest} adminFollowupCount={worklist.count} personalUnreadCount={unreadCount} />
+        ) : tab === "appearance" ? (
+          <AppearanceSettings theme={theme} onThemeChange={onThemeChange} />
         ) : tab === "calendar" ? (
           <ResidentCalendar key={workspace.user.id} user={workspace.user} onNavigate={navigate} />
         ) : tab === "schedule" ? (
@@ -1139,7 +1151,7 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
             onReloadRoster={refreshFollowup} initialAccount={linkedAccount} />
         ) : tab === "request" ? (
           <>
-            <ResidentRequestForm workspace={workspace} onSaved={onRefresh} />
+            {!fromMySpace && <ResidentRequestForm workspace={workspace} onSaved={onRefresh} />}
             <ResidentRequestHistory workspace={workspace} onRefresh={onRefresh}
               onBackToMySpace={fromMySpace ? returnToMySpace : undefined} />
           </>

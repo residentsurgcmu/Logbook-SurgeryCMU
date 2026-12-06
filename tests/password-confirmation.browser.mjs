@@ -36,7 +36,10 @@ try {
  const context=await browser.newContext(),page=await context.newPage();let calls=0;
  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():(calls++,route.abort()));
  await page.goto(`${base}/confirm-password#token_hash=invalid&type=invite`);
- await page.getByText('ไม่พบ session สำหรับตั้งรหัสผ่าน',{exact:true}).waitFor();assert.equal(calls,0);await context.close();console.log('PASS malformed token fails closed');
+ await page.getByRole('button',{name:'ขอลิงก์ใหม่',exact:true}).click();
+ await page.getByRole('button',{name:'ส่งลิงก์ตั้งรหัสผ่านใหม่',exact:true}).waitFor();
+ assert.equal(new URL(page.url()).pathname,'/forgot-password');assert.equal(calls,0);
+ await page.reload();await page.getByRole('button',{name:'ส่งลิงก์ตั้งรหัสผ่านใหม่',exact:true}).waitFor();assert.equal(calls,0);await context.close();console.log('PASS malformed token fails closed');
 const rejected=await browser.newContext(),failed=await rejected.newPage();let attempts=0;
  await rejected.route('**/*',route=>{
   const url=new URL(route.request().url());if(url.hostname==='127.0.0.1')return route.continue();
@@ -46,5 +49,7 @@ const rejected=await browser.newContext(),failed=await rejected.newPage();let at
  await failed.goto(`${base}/confirm-password#token_hash=${'b'.repeat(64)}&type=recovery`);
  await failed.getByRole('button',{name:'ยืนยันและตั้งรหัสผ่าน',exact:true}).click();
  await failed.getByRole('alert').waitFor();assert.equal(attempts,1);assert.equal(await failed.getByLabel('รหัสผ่านใหม่',{exact:true}).count(),0);
+ await failed.getByRole('button',{name:'ขอลิงก์ใหม่',exact:true}).click();
+ await failed.getByRole('button',{name:'ส่งลิงก์ตั้งรหัสผ่านใหม่',exact:true}).waitFor();assert.equal(attempts,1);
  await rejected.close();console.log('PASS used/expired token cannot open password form');
 } finally { await browser.close(); }
