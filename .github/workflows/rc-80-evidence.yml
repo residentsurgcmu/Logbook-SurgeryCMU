@@ -1,0 +1,30 @@
+name: Resident Corner screenshot review
+on:
+  push:
+    branches: ["qa/rc-80-visual-evidence"]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Render approved Relay artwork
+        run: |
+          python -m pip install --quiet --target "$RUNNER_TEMP/svg-render" cairosvg==2.7.1
+          PYTHONPATH="$RUNNER_TEMP/svg-render" python - <<'PY'
+          import base64, pathlib, cairosvg
+          for size in (192, 512):
+              png = cairosvg.svg2png(url="public/rc-relay-v1.svg", output_width=size, output_height=size)
+              output = pathlib.Path(f"/tmp/rc-relay-v1-{size}.png")
+              output.write_bytes(png)
+              print(f"RELAY{size}=" + base64.b64encode(png).decode("ascii"))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RC-Relay-PNG
+          path: /tmp/rc-relay-v1-*.png
+          retention-days: 7
