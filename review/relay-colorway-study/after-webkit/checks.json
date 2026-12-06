@@ -1,0 +1,844 @@
+{
+  "stage": "after",
+  "engine": "webkit",
+  "metrics": [
+    {
+      "theme": "horizon",
+      "size": 320,
+      "layout": "phone",
+      "actual": 1,
+      "overflow": false,
+      "day": "2026-12-06",
+      "full": "วันอาทิตย์ที่ 6 ธันวาคม พ.ศ. 2569",
+      "text": "วันอาทิตย์ที่ 6 ธ.ค. 2569",
+      "width": 266,
+      "fontSize": 13,
+      "days": 365,
+      "maxLines": 1,
+      "spills": 0,
+      "example": "วันพฤหัสบดีที่ 1 ม.ค. 2569",
+      "bodyOverflow": 0
+    },
+    {
+      "theme": "horizon",
+      "size": 375,
+      "layout": "phone",
+      "actual": 1,
+      "overflow": false,
+      "day": "2026-12-06",
+      "full": "วันอาทิตย์ที่ 6 ธันวาคม พ.ศ. 2569",
+      "text": "วันอาทิตย์ที่ 6 ธ.ค. 2569",
+      "width": 321,
+      "fontSize": 13,
+      "days": 0,
+      "maxLines": 0,
+      "spills": 0,
+      "example": "",
+      "bodyOverflow": 0
+    },
+    {
+      "theme": "horizon",
+      "size": 393,
+      "layout": "phone",
+      "actual": 1,
+      "overflow": false,
+      "day": "2026-12-06",
+      "full": "วันอาทิตย์ที่ 6 ธันวาคม พ.ศ. 2569",
+      "text": "วันอาทิตย์ที่ 6 ธ.ค. 2569",
+      "width": 339,
+      "fontSize": 13,
+      "days": 0,
+      "maxLines": 0,
+      "spills": 0,
+      "example": "",
+      "bodyOverflow": 0
+    },
+    {
+      "theme": "horizon",
+      "size": 430,
+      "layout": "phone",
+      "actual": 1,
+      "overflow": false,
+      "day": "2026-12-06",
+      "full": "วันอาทิตย์ที่ 6 ธันวาคม พ.ศ. 2569",
+      "text": "วันอาทิตย์ที่ 6 ธ.ค. 2569",
+      "width": 376,
+      "fontSize": 13,
+      "days": 0,
+      "maxLines": 0,
+      "spills": 0,
+      "example": "",
+      "bodyOverflow": 0
+    },
+    {
+      "theme": "horizon",
+      "size": 768,
+      "layout": "phone",
+      "actual": 1,
+      "overflow": false,
+      "day": "2026-12-06",
+      "full": "วันอาทิตย์ที่ 6 ธันวาคม พ.ศ. 2569",
+      "text": "วันอาทิตย์ที่ 6 ธ.ค. 2569",
+      "width": 418,
+      "fontSize": 13,
+      "days": 0,
+      "maxLines": 0,
+      "spills": 0,
+      "example": "",
+      "bodyOverflow": 0
+    },
+    {
+      "theme": "horizon",
+      "size": 1024,
+      "layout": "desktop",
+      "actual": 1,
+      "overflow": false,
+      "day": "2026-12-06",
+      "full": "วันอาทิตย์ที่ 6 ธันวาคม พ.ศ. 2569",
+      "text": "วันอาทิตย์ที่ 6 ธ.ค. 2569",
+      "width": 351,
+      "fontSize": 13,
+      "days": 0,
+      "maxLines": 0,
+      "spills": 0,
+      "example": "",
+      "bodyOverflow": 0
+    },
+    {
+      "theme": "horizon",
+      "size": 1440,
+      "layout": "desktop",
+      "actual": 1,
+      "overflow": false,
+      "day": "2026-12-06",
+      "full": "วันอาทิตย์ที่ 6 ธันวาคม พ.ศ. 2569",
+      "text": "วันอาทิตย์ที่ 6 ธ.ค. 2569",
+      "width": 701,
+      "fontSize": 13,
+      "days": 0,
+      "maxLines": 0,
+      "spills": 0,
+      "example": "",
+      "bodyOverflow": 0
+    },
+    {
+      "theme": "index",
+      "size": 320,
+      "layout": "phone",
+      "actual": 1,
+      "overflow": false,
+      "day": "2026-12-06",
+      "full": "วันอาทิตย์ที่ 6 ธันวาคม พ.ศ. 2569",
+      "text": "วันอาทิตย์ที่ 6 ธ.ค. 2569",
+      "width": 266,
+      "fontSize": 13,
+      "days": 365,
+      "maxLines": 1,
+      "spills": 0,
+      "example": "วันพฤหัสบดีที่ 1 ม.ค. 2569",
+      "bodyOverflow": 0
+    },
+    {
+      "theme": "index",
+      "size": 375,
+      "layout": "phone",
+      "actual": 1,
+      "overflow": false,
+      "day": "2026-12-06",
+      "full": "วันอาทิตย์ที่ 6 ธันวาคม พ.ศ. 2569",
+      "text": "วันอาทิตย์ที่ 6 ธ.ค. 2569",
+      "width": 321,
+      "fontSize": 13,
+      "days": 0,
+      "maxLines": 0,
+      "spills": 0,
+      "example": "",
+      "bodyOverflow": 0
+    },
+    {
+      "theme": "index",
+      "size": 393,
+      "layout": "phone",
+      "actual": 1,
+      "overflow": false,
+      "day": "2026-12-06",
+      "full": "วันอาทิตย์ที่ 6 ธันวาคม พ.ศ. 2569",
+      "text": "วันอาทิตย์ที่ 6 ธ.ค. 2569",
+      "width": 339,
+      "fontSize": 13,
+      "days": 0,
+      "maxLines": 0,
+      "spills": 0,
+      "example": "",
+      "bodyOverflow": 0
+    },
+    {
+      "theme": "index",
+      "size": 430,
+      "layout": "phone",
+      "actual": 1,
+      "overflow": false,
+      "day": "2026-12-06",
+      "full": "วันอาทิตย์ที่ 6 ธันวาคม พ.ศ. 2569",
+      "text": "วันอาทิตย์ที่ 6 ธ.ค. 2569",
+      "width": 376,
+      "fontSize": 13,
+      "days": 0,
+      "maxLines": 0,
+      "spills": 0,
+      "example": "",
+      "bodyOverflow": 0
+    },
+    {
+      "theme": "index",
+      "size": 768,
+      "layout": "phone",
+      "actual": 1,
+      "overflow": false,
+      "day": "2026-12-06",
+      "full": "วันอาทิตย์ที่ 6 ธันวาคม พ.ศ. 2569",
+      "text": "วันอาทิตย์ที่ 6 ธ.ค. 2569",
+      "width": 395,
+      "fontSize": 13,
+      "days": 0,
+      "maxLines": 0,
+      "spills": 0,
+      "example": "",
+      "bodyOverflow": 0
+    },
+    {
+      "theme": "index",
+      "size": 1024,
+      "layout": "desktop",
+      "actual": 1,
+      "overflow": false,
+      "day": "2026-12-06",
+      "full": "วันอาทิตย์ที่ 6 ธันวาคม พ.ศ. 2569",
+      "text": "วันอาทิตย์ที่ 6 ธ.ค. 2569",
+      "width": 351,
+      "fontSize": 13,
+      "days": 0,
+      "maxLines": 0,
+      "spills": 0,
+      "example": "",
+      "bodyOverflow": 0
+    },
+    {
+      "theme": "index",
+      "size": 1440,
+      "layout": "desktop",
+      "actual": 1,
+      "overflow": false,
+      "day": "2026-12-06",
+      "full": "วันอาทิตย์ที่ 6 ธันวาคม พ.ศ. 2569",
+      "text": "วันอาทิตย์ที่ 6 ธ.ค. 2569",
+      "width": 701,
+      "fontSize": 13,
+      "days": 0,
+      "maxLines": 0,
+      "spills": 0,
+      "example": "",
+      "bodyOverflow": 0
+    },
+    {
+      "theme": "aperture",
+      "size": 320,
+      "layout": "phone",
+      "actual": 1,
+      "overflow": false,
+      "day": "2026-12-06",
+      "full": "วันอาทิตย์ที่ 6 ธันวาคม พ.ศ. 2569",
+      "text": "วันอาทิตย์ที่ 6 ธ.ค. 2569",
+      "width": 266,
+      "fontSize": 13,
+      "days": 365,
+      "maxLines": 1,
+      "spills": 0,
+      "example": "วันพฤหัสบดีที่ 1 ม.ค. 2569",
+      "bodyOverflow": 0
+    },
+    {
+      "theme": "aperture",
+      "size": 375,
+      "layout": "phone",
+      "actual": 1,
+      "overflow": false,
+      "day": "2026-12-06",
+      "full": "วันอาทิตย์ที่ 6 ธันวาคม พ.ศ. 2569",
+      "text": "วันอาทิตย์ที่ 6 ธ.ค. 2569",
+      "width": 321,
+      "fontSize": 13,
+      "days": 0,
+      "maxLines": 0,
+      "spills": 0,
+      "example": "",
+      "bodyOverflow": 0
+    },
+    {
+      "theme": "aperture",
+      "size": 393,
+      "layout": "phone",
+      "actual": 1,
+      "overflow": false,
+      "day": "2026-12-06",
+      "full": "วันอาทิตย์ที่ 6 ธันวาคม พ.ศ. 2569",
+      "text": "วันอาทิตย์ที่ 6 ธ.ค. 2569",
+      "width": 339,
+      "fontSize": 13,
+      "days": 0,
+      "maxLines": 0,
+      "spills": 0,
+      "example": "",
+      "bodyOverflow": 0
+    },
+    {
+      "theme": "aperture",
+      "size": 430,
+      "layout": "phone",
+      "actual": 1,
+      "overflow": false,
+      "day": "2026-12-06",
+      "full": "วันอาทิตย์ที่ 6 ธันวาคม พ.ศ. 2569",
+      "text": "วันอาทิตย์ที่ 6 ธ.ค. 2569",
+      "width": 376,
+      "fontSize": 13,
+      "days": 0,
+      "maxLines": 0,
+      "spills": 0,
+      "example": "",
+      "bodyOverflow": 0
+    },
+    {
+      "theme": "aperture",
+      "size": 768,
+      "layout": "phone",
+      "actual": 1,
+      "overflow": false,
+      "day": "2026-12-06",
+      "full": "วันอาทิตย์ที่ 6 ธันวาคม พ.ศ. 2569",
+      "text": "วันอาทิตย์ที่ 6 ธ.ค. 2569",
+      "width": 395,
+      "fontSize": 13,
+      "days": 0,
+      "maxLines": 0,
+      "spills": 0,
+      "example": "",
+      "bodyOverflow": 0
+    },
+    {
+      "theme": "aperture",
+      "size": 1024,
+      "layout": "desktop",
+      "actual": 1,
+      "overflow": false,
+      "day": "2026-12-06",
+      "full": "วันอาทิตย์ที่ 6 ธันวาคม พ.ศ. 2569",
+      "text": "วันอาทิตย์ที่ 6 ธ.ค. 2569",
+      "width": 351,
+      "fontSize": 13,
+      "days": 0,
+      "maxLines": 0,
+      "spills": 0,
+      "example": "",
+      "bodyOverflow": 0
+    },
+    {
+      "theme": "aperture",
+      "size": 1440,
+      "layout": "desktop",
+      "actual": 1,
+      "overflow": false,
+      "day": "2026-12-06",
+      "full": "วันอาทิตย์ที่ 6 ธันวาคม พ.ศ. 2569",
+      "text": "วันอาทิตย์ที่ 6 ธ.ค. 2569",
+      "width": 701,
+      "fontSize": 13,
+      "days": 0,
+      "maxLines": 0,
+      "spills": 0,
+      "example": "",
+      "bodyOverflow": 0
+    },
+    {
+      "theme": "suture",
+      "size": 320,
+      "layout": "phone",
+      "actual": 1,
+      "overflow": false,
+      "day": "2026-12-06",
+      "full": "วันอาทิตย์ที่ 6 ธันวาคม พ.ศ. 2569",
+      "text": "วันอาทิตย์ที่ 6 ธ.ค. 2569",
+      "width": 266,
+      "fontSize": 13,
+      "days": 365,
+      "maxLines": 1,
+      "spills": 0,
+      "example": "วันพฤหัสบดีที่ 1 ม.ค. 2569",
+      "bodyOverflow": 0
+    },
+    {
+      "theme": "suture",
+      "size": 375,
+      "layout": "phone",
+      "actual": 1,
+      "overflow": false,
+      "day": "2026-12-06",
+      "full": "วันอาทิตย์ที่ 6 ธันวาคม พ.ศ. 2569",
+      "text": "วันอาทิตย์ที่ 6 ธ.ค. 2569",
+      "width": 321,
+      "fontSize": 13,
+      "days": 0,
+      "maxLines": 0,
+      "spills": 0,
+      "example": "",
+      "bodyOverflow": 0
+    },
+    {
+      "theme": "suture",
+      "size": 393,
+      "layout": "phone",
+      "actual": 1,
+      "overflow": false,
+      "day": "2026-12-06",
+      "full": "วันอาทิตย์ที่ 6 ธันวาคม พ.ศ. 2569",
+      "text": "วันอาทิตย์ที่ 6 ธ.ค. 2569",
+      "width": 339,
+      "fontSize": 13,
+      "days": 0,
+      "maxLines": 0,
+      "spills": 0,
+      "example": "",
+      "bodyOverflow": 0
+    },
+    {
+      "theme": "suture",
+      "size": 430,
+      "layout": "phone",
+      "actual": 1,
+      "overflow": false,
+      "day": "2026-12-06",
+      "full": "วันอาทิตย์ที่ 6 ธันวาคม พ.ศ. 2569",
+      "text": "วันอาทิตย์ที่ 6 ธ.ค. 2569",
+      "width": 376,
+      "fontSize": 13,
+      "days": 0,
+      "maxLines": 0,
+      "spills": 0,
+      "example": "",
+      "bodyOverflow": 0
+    },
+    {
+      "theme": "suture",
+      "size": 768,
+      "layout": "phone",
+      "actual": 1,
+      "overflow": false,
+      "day": "2026-12-06",
+      "full": "วันอาทิตย์ที่ 6 ธันวาคม พ.ศ. 2569",
+      "text": "วันอาทิตย์ที่ 6 ธ.ค. 2569",
+      "width": 395,
+      "fontSize": 13,
+      "days": 0,
+      "maxLines": 0,
+      "spills": 0,
+      "example": "",
+      "bodyOverflow": 0
+    },
+    {
+      "theme": "suture",
+      "size": 1024,
+      "layout": "desktop",
+      "actual": 1,
+      "overflow": false,
+      "day": "2026-12-06",
+      "full": "วันอาทิตย์ที่ 6 ธันวาคม พ.ศ. 2569",
+      "text": "วันอาทิตย์ที่ 6 ธ.ค. 2569",
+      "width": 351,
+      "fontSize": 13,
+      "days": 0,
+      "maxLines": 0,
+      "spills": 0,
+      "example": "",
+      "bodyOverflow": 0
+    },
+    {
+      "theme": "suture",
+      "size": 1440,
+      "layout": "desktop",
+      "actual": 1,
+      "overflow": false,
+      "day": "2026-12-06",
+      "full": "วันอาทิตย์ที่ 6 ธันวาคม พ.ศ. 2569",
+      "text": "วันอาทิตย์ที่ 6 ธ.ค. 2569",
+      "width": 701,
+      "fontSize": 13,
+      "days": 0,
+      "maxLines": 0,
+      "spills": 0,
+      "example": "",
+      "bodyOverflow": 0
+    },
+    {
+      "theme": "fold",
+      "size": 320,
+      "layout": "phone",
+      "actual": 1,
+      "overflow": false,
+      "day": "2026-12-06",
+      "full": "วันอาทิตย์ที่ 6 ธันวาคม พ.ศ. 2569",
+      "text": "วันอาทิตย์ที่ 6 ธ.ค. 2569",
+      "width": 266,
+      "fontSize": 13,
+      "days": 365,
+      "maxLines": 1,
+      "spills": 0,
+      "example": "วันพฤหัสบดีที่ 1 ม.ค. 2569",
+      "bodyOverflow": 0
+    },
+    {
+      "theme": "fold",
+      "size": 375,
+      "layout": "phone",
+      "actual": 1,
+      "overflow": false,
+      "day": "2026-12-06",
+      "full": "วันอาทิตย์ที่ 6 ธันวาคม พ.ศ. 2569",
+      "text": "วันอาทิตย์ที่ 6 ธ.ค. 2569",
+      "width": 321,
+      "fontSize": 13,
+      "days": 0,
+      "maxLines": 0,
+      "spills": 0,
+      "example": "",
+      "bodyOverflow": 0
+    },
+    {
+      "theme": "fold",
+      "size": 393,
+      "layout": "phone",
+      "actual": 1,
+      "overflow": false,
+      "day": "2026-12-06",
+      "full": "วันอาทิตย์ที่ 6 ธันวาคม พ.ศ. 2569",
+      "text": "วันอาทิตย์ที่ 6 ธ.ค. 2569",
+      "width": 339,
+      "fontSize": 13,
+      "days": 0,
+      "maxLines": 0,
+      "spills": 0,
+      "example": "",
+      "bodyOverflow": 0
+    },
+    {
+      "theme": "fold",
+      "size": 430,
+      "layout": "phone",
+      "actual": 1,
+      "overflow": false,
+      "day": "2026-12-06",
+      "full": "วันอาทิตย์ที่ 6 ธันวาคม พ.ศ. 2569",
+      "text": "วันอาทิตย์ที่ 6 ธ.ค. 2569",
+      "width": 376,
+      "fontSize": 13,
+      "days": 0,
+      "maxLines": 0,
+      "spills": 0,
+      "example": "",
+      "bodyOverflow": 0
+    },
+    {
+      "theme": "fold",
+      "size": 768,
+      "layout": "phone",
+      "actual": 1,
+      "overflow": false,
+      "day": "2026-12-06",
+      "full": "วันอาทิตย์ที่ 6 ธันวาคม พ.ศ. 2569",
+      "text": "วันอาทิตย์ที่ 6 ธ.ค. 2569",
+      "width": 395,
+      "fontSize": 13,
+      "days": 0,
+      "maxLines": 0,
+      "spills": 0,
+      "example": "",
+      "bodyOverflow": 0
+    },
+    {
+      "theme": "fold",
+      "size": 1024,
+      "layout": "desktop",
+      "actual": 1,
+      "overflow": false,
+      "day": "2026-12-06",
+      "full": "วันอาทิตย์ที่ 6 ธันวาคม พ.ศ. 2569",
+      "text": "วันอาทิตย์ที่ 6 ธ.ค. 2569",
+      "width": 351,
+      "fontSize": 13,
+      "days": 0,
+      "maxLines": 0,
+      "spills": 0,
+      "example": "",
+      "bodyOverflow": 0
+    },
+    {
+      "theme": "fold",
+      "size": 1440,
+      "layout": "desktop",
+      "actual": 1,
+      "overflow": false,
+      "day": "2026-12-06",
+      "full": "วันอาทิตย์ที่ 6 ธันวาคม พ.ศ. 2569",
+      "text": "วันอาทิตย์ที่ 6 ธ.ค. 2569",
+      "width": 701,
+      "fontSize": 13,
+      "days": 0,
+      "maxLines": 0,
+      "spills": 0,
+      "example": "",
+      "bodyOverflow": 0
+    }
+  ],
+  "proof": [
+    {
+      "theme": "horizon",
+      "layout": "phone",
+      "loginMark": {
+        "path": "/rc-relay-v1.svg",
+        "tile": "#143F34",
+        "inkPixels": {
+          "#FAF0DA": 749,
+          "#E1E9C6": 633,
+          "#C9AEDD": 29
+        },
+        "size": 48
+      },
+      "shellMark": {
+        "path": "/rc-relay-v1.svg",
+        "tile": "#143F34",
+        "inkPixels": {
+          "#FAF0DA": 389,
+          "#E1E9C6": 334,
+          "#C9AEDD": 15
+        },
+        "size": 36
+      }
+    },
+    {
+      "theme": "horizon",
+      "layout": "desktop",
+      "loginMark": {
+        "path": "/rc-relay-v1.svg",
+        "tile": "#143F34",
+        "inkPixels": {
+          "#FAF0DA": 228,
+          "#E1E9C6": 193,
+          "#C9AEDD": 6
+        },
+        "size": 56
+      },
+      "shellMark": {
+        "path": "/rc-relay-v1.svg",
+        "tile": "#143F34",
+        "inkPixels": {
+          "#FAF0DA": 135,
+          "#E1E9C6": 123,
+          "#C9AEDD": 4
+        },
+        "size": 46
+      }
+    },
+    {
+      "theme": "index",
+      "layout": "phone",
+      "loginMark": {
+        "path": "/rc-relay-v1-index.svg",
+        "tile": "#E8ECD9",
+        "inkPixels": {
+          "#304734": 741,
+          "#526944": 633,
+          "#79578D": 29
+        },
+        "size": 48
+      },
+      "shellMark": {
+        "path": "/rc-relay-v1-index.svg",
+        "tile": "#E8ECD9",
+        "inkPixels": {
+          "#304734": 383,
+          "#526944": 334,
+          "#79578D": 15
+        },
+        "size": 36
+      }
+    },
+    {
+      "theme": "index",
+      "layout": "desktop",
+      "loginMark": {
+        "path": "/rc-relay-v1-index.svg",
+        "tile": "#E8ECD9",
+        "inkPixels": {
+          "#304734": 225,
+          "#526944": 193,
+          "#79578D": 6
+        },
+        "size": 56
+      },
+      "shellMark": {
+        "path": "/rc-relay-v1-index.svg",
+        "tile": "#E8ECD9",
+        "inkPixels": {
+          "#304734": 131,
+          "#526944": 123,
+          "#79578D": 4
+        },
+        "size": 46
+      }
+    },
+    {
+      "theme": "aperture",
+      "layout": "phone",
+      "loginMark": {
+        "path": "/rc-relay-v1-aperture.svg",
+        "tile": "#17354B",
+        "inkPixels": {
+          "#F1F5E9": 750,
+          "#9AD2D0": 633,
+          "#CDADE0": 29
+        },
+        "size": 48
+      },
+      "shellMark": {
+        "path": "/rc-relay-v1-aperture.svg",
+        "tile": "#17354B",
+        "inkPixels": {
+          "#F1F5E9": 388,
+          "#9AD2D0": 334,
+          "#CDADE0": 15
+        },
+        "size": 36
+      }
+    },
+    {
+      "theme": "aperture",
+      "layout": "desktop",
+      "loginMark": {
+        "path": "/rc-relay-v1-aperture.svg",
+        "tile": "#17354B",
+        "inkPixels": {
+          "#F1F5E9": 227,
+          "#9AD2D0": 193,
+          "#CDADE0": 6
+        },
+        "size": 56
+      },
+      "shellMark": {
+        "path": "/rc-relay-v1-aperture.svg",
+        "tile": "#17354B",
+        "inkPixels": {
+          "#F1F5E9": 136,
+          "#9AD2D0": 123,
+          "#CDADE0": 4
+        },
+        "size": 46
+      }
+    },
+    {
+      "theme": "suture",
+      "layout": "phone",
+      "loginMark": {
+        "path": "/rc-relay-v1-suture.svg",
+        "tile": "#E7EEED",
+        "inkPixels": {
+          "#2D3D42": 741,
+          "#50666A": 633,
+          "#815B89": 29
+        },
+        "size": 48
+      },
+      "shellMark": {
+        "path": "/rc-relay-v1-suture.svg",
+        "tile": "#E7EEED",
+        "inkPixels": {
+          "#2D3D42": 383,
+          "#50666A": 334,
+          "#815B89": 15
+        },
+        "size": 36
+      }
+    },
+    {
+      "theme": "suture",
+      "layout": "desktop",
+      "loginMark": {
+        "path": "/rc-relay-v1-suture.svg",
+        "tile": "#E7EEED",
+        "inkPixels": {
+          "#2D3D42": 223,
+          "#50666A": 193,
+          "#815B89": 6
+        },
+        "size": 56
+      },
+      "shellMark": {
+        "path": "/rc-relay-v1-suture.svg",
+        "tile": "#E7EEED",
+        "inkPixels": {
+          "#2D3D42": 131,
+          "#50666A": 123,
+          "#815B89": 4
+        },
+        "size": 46
+      }
+    },
+    {
+      "theme": "fold",
+      "layout": "phone",
+      "loginMark": {
+        "path": "/rc-relay-v1-fold.svg",
+        "tile": "#503B5D",
+        "inkPixels": {
+          "#FFF2E5": 747,
+          "#EEDCF3": 633,
+          "#C9A4D6": 29
+        },
+        "size": 48
+      },
+      "shellMark": {
+        "path": "/rc-relay-v1-fold.svg",
+        "tile": "#503B5D",
+        "inkPixels": {
+          "#FFF2E5": 389,
+          "#EEDCF3": 334,
+          "#C9A4D6": 15
+        },
+        "size": 36
+      }
+    },
+    {
+      "theme": "fold",
+      "layout": "desktop",
+      "loginMark": {
+        "path": "/rc-relay-v1-fold.svg",
+        "tile": "#503B5D",
+        "inkPixels": {
+          "#FFF2E5": 227,
+          "#EEDCF3": 193,
+          "#C9A4D6": 6
+        },
+        "size": 56
+      },
+      "shellMark": {
+        "path": "/rc-relay-v1-fold.svg",
+        "tile": "#503B5D",
+        "inkPixels": {
+          "#FFF2E5": 136,
+          "#EEDCF3": 123,
+          "#C9A4D6": 4
+        },
+        "size": 46
+      }
+    }
+  ],
+  "errors": []
+}
