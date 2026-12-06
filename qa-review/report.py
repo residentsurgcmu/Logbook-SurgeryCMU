@@ -72,6 +72,28 @@ for i,t in enumerate(themes,7):
     page(str(i).zfill(2)+' / ธีมหลังแก้',t.title()+' · '+about[t],'ภาพครอปขนาดเท่ากันจากมือถือ 393 × 852 ในการทดสอบชุดเดียวกัน ภาพเต็มของแต่ละขั้นตอนอยู่ใน ZIP', '<div class="themegrid">'+left+right+three+four+'</div>')
 def table(headers, rows):
     return '<table><thead><tr>'+''.join('<th>'+esc(h)+'</th>' for h in headers)+'</tr></thead><tbody>'+''.join('<tr>'+''.join('<td>'+esc(str(c))+'</td>' for c in rr)+'</tr>' for rr in rows)+'</tbody></table>'
+
+def sixkey(s,k,box=None): return crop(s,k,box)
+checks={s:json.loads((out/s/'checks.json').read_text()) for s in ['legacy','current']}
+def chk(s,k,f): return next(x[f] for x in checks[s] if x['screen']==k)
+def sixpair(k,box=None,phone=False):
+    return ('<div class="phonepair">' if phone else '<div class="stack">')+''.join(plate(sixkey(s,k,box),l) for s,l in [('legacy','ก่อน · รุ่นบน main'),('current','หลัง · PR รวมรอบนี้')])+'</div>'
+page('งานเดิม 1 / My Space','เปิดคำขอที่ส่งแล้วจาก My Space','แตะ “ดูคำขอที่ส่งและแก้ไข” แล้วถ่ายทันที ทั้งสองฝั่งใช้คำขอสมมติรายการเดียวกัน',
+     badge('ตำแหน่งปุ่มแก้ไขจากขอบบนจอ',fmt_pair([chk(s,'myspace','editY') for s in ['legacy','current']]))+sixpair('myspace',(0,0,393,745),True)+note('ภาพชุดงานเดิมทั้งหกเปรียบเทียบรุ่นบน main ก่อนเริ่มแก้ กับโค้ดล่าสุดใน PR ที่รวมระยะห่าง โลโก้ และธีมแล้ว'))
+page('งานเดิม 2 / ปฏิทิน','เปิดรายละเอียดของวันที่เลือก','เปิดเมนูปฏิทินจากบัญชี Admin แล้วคลิกวันที่ 11 ธันวาคมที่มีหนึ่งกิจกรรม ทั้งสองภาพถ่ายในจังหวะเดียวกัน',
+     badge('ตำแหน่งหัวข้อรายละเอียดจากขอบบนจอ',fmt_pair([chk(s,'calendar','detailY') for s in ['legacy','current']]))+sixpair('calday',(272,60,1423,490)))
+def btnrow(k,caption):
+    return '<h2>'+esc(caption)+'</h2><div class="btnrow">'+''.join(plate(sixkey(s,k),l) for s,l in [('legacy','ก่อน · รุ่นบน main'),('current','หลัง · PR รวมรอบนี้')])+'</div>'
+page('งานเดิม 3 / สีปุ่ม','ปุ่มเปิดกล้องและดาวน์โหลด PDF','ตัวอย่างจากปุ่มจริงขณะพร้อมกด ใช้เบราว์เซอร์อ่านสีของตัวอักษรและพื้นหลัง แล้วคำนวณอัตราส่วนคอนทราสต์',
+     btnrow('scan-button','Staff · เปิดกล้องสแกน QR')+btnrow('pdf-button','Admin · ดาวน์โหลด PDF')+
+     table(['ปุ่ม','ก่อน','หลัง'],[(k,str(chk('legacy',key,'contrast'))+' : 1',str(chk('current',key,'contrast'))+' : 1') for k,key in [('เปิดกล้อง','scan'),('ดาวน์โหลด PDF','export')]]))
+page('งานเดิม 4 / QR','มือถือเห็น QR พร้อมชื่อผู้ใช้','เปิดหน้า QR ของฉันบนมือถือจากเมนู วัดด้วยภาพหน้าจอเต็มก่อนเลื่อนหน้า',
+     sixpair('qr-393',(0,0,393,840),True)+note('ทดสอบอ่าน QR จากภาพหลังปรับที่ขนาด 320 × 568 และ 393 × 852 ด้วยตัวถอดรหัส'))
+page('งานเดิม 5 / เปลี่ยนรหัสผ่าน','ขอลิงก์ใหม่เมื่อเปิดลิงก์เดิมไม่ได้','ใช้ลิงก์จำลองที่ไม่สมบูรณ์เท่ากันทั้งสองฝั่ง หน้าใหม่ให้ไปกรอกอีเมลเพื่อขอลิงก์ได้ทันที',
+     sixpair('badlink',(0,0,393,832),True))
+page('งานเดิม 6 / ชื่อหน้าตามบทบาท','Admin เห็นผลของ Resident','ภาพเมนูและหัวหน้าผลการประเมินบนเดสก์ท็อป ชื่อที่แสดงสอดคล้องกับผู้ใช้งานและรายการที่ดูได้จริง',
+     sixpair('history',(20,40,1338,310))+table(['หน้าผลการประเมิน','ก่อน','หลัง'],[('Admin',chk('legacy','history','heading'),chk('current','history','heading'))])+note('เปิดหน้าผลสอบ Resident ในชุดทดสอบเดียวกัน ภาพเต็มของแท็บผลสอบทั้งสองรุ่นอยู่ใน ZIP'))
+
 for role in ['resident','staff','admin']:
     rows=[];items=[x for x in data['after']['metrics'] if x['role']==role and x['label']=='desktop' and 'key' in x]
     for item in items:
@@ -86,23 +108,24 @@ for label,size in [('desktop','1440 × 900'),('mobile','393 × 852'),('laptop','
 page('ขอบเขตการทดสอบ','ขนาดจอและหลักฐาน','นับการเปิดเมนูแยกตามบทบาท ทดสอบด้วย Chromium และจำลองการตอบกลับของบัญชี เคส และอีเมลในเบราว์เซอร์',table(['ขนาดจอ','รุ่น','เมนู × บทบาท','หน้าล้นแนวนอน'],summary)+note('ภาพก่อนและหลังถ่ายจากหน้าเดียวกันในสอง revision โดยใช้ข้อมูลชุดเดียวกัน หน้าแก้รหัสผ่านและคำเชิญใช้โทเคนจำลอง ไม่มีการส่งอีเมลจริงหรือทดสอบบน iPhone เครื่องจริง'))
 font=(pathlib.Path('qa/public/fonts/NotoSansThai.ttf').resolve()).as_uri()
 css='''@page{size:180mm 248mm;margin:0}*{box-sizing:border-box}body{margin:0;color:#19382e;font:13px Thai,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}.sheet{height:247.8mm;padding:7mm 8mm 10mm;break-after:page;position:relative;overflow:hidden}.sheet:last-child{break-after:auto}header,footer{display:flex;justify-content:space-between;align-items:center;color:#557068;font-size:10px}header{border-bottom:1px solid #c9d8cf;padding-bottom:6px}header b{font-size:15px;color:#153f32}.kicker{margin-top:14px;font-size:11px;color:#35644d;font-weight:bold}h1{font-size:25px;line-height:1.25;margin:3px 0 5px}.detail,.note{font-size:12px;line-height:1.55;color:#465e54;margin:5px 0 12px}.measure{display:flex;justify-content:space-between;align-items:center;background:#e8f2eb;padding:8px 11px;margin:10px 0;border-radius:7px;color:#214938}.measure strong{font-size:18px}.stack{display:grid;gap:10px;margin:10px 0}.phonepair,.themegrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px}.themegrid{row-gap:13px}.stack img{width:100%}figure{min-width:0;margin:0}figcaption{color:#294e40;font-weight:bold;font-size:11px;margin-bottom:4px}figure img{display:block;width:100%;height:auto;border:1px solid #cedbd3;border-radius:4px}.note{border-left:3px solid #80aa92;padding:4px 10px;margin-top:12px}footer{position:absolute;bottom:5mm;left:8mm;right:8mm;border-top:1px solid #d4e1d8;padding-top:4px}table{width:100%;border-collapse:collapse;font-size:11px;margin-top:14px}td,th{padding:6px 5px;border-bottom:1px solid #d8e1db;text-align:left}th{background:#e8f1eb}'''
+css+='.btnrow{display:grid;grid-template-columns:1fr 1fr;gap:15px;background:#f5f8f6;padding:12px}.btnrow img{width:auto;max-width:100%}h2{font-size:17px;margin-top:22px}'
 page_html='<!doctype html><html lang="th"><meta charset="utf-8"><style>@font-face{font-family:Thai;src:url("'+font+'");font-weight:100 900}'+css+'</style><body>'+''.join(pages)+'</body></html>'
 doc=assets/'index.html';doc.write_text(page_html)
 pdf=review/'RC_Relay_Spacing_Before_After.pdf'
 subprocess.run([os.environ.get('RC04_CHROME','/usr/bin/google-chrome'),'--headless=new','--no-sandbox','--disable-dev-shm-usage','--allow-file-access-from-files','--no-pdf-header-footer','--virtual-time-budget=3000','--print-to-pdf='+str(pdf),doc.as_uri()],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 reader=PdfReader(str(pdf));assert len(reader.pages)==len(pages),(len(reader.pages),len(pages))
-for i in range(11): assert len(reader.pages[i].images)>0,('no images',i+1)
+for i in range(17): assert len(reader.pages[i].images)>0,('no images',i+1)
 for stage in stages:
     assert len(data[stage]['proof'])==10
     assert len(data[stage]['metrics'])>=80
 images=sum(1 for _ in out.glob('*/*.png'))+sum(1 for _ in out.glob('*/pages/*.png'))
-manifest={'before':os.environ['BEFORE_REF'],'after':os.environ['AFTER_REF'],'pdf_pages':len(pages),'images':images,'data':data}
+manifest={'before':os.environ['BEFORE_REF'],'after':os.environ['AFTER_REF'],'pdf_pages':len(pages),'images':images,'data':data,'six_before':os.environ['LEGACY_REF'],'six_journeys':checks}
 (review/'metrics.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2))
 with zipfile.ZipFile(review/'RC_Relay_Screenshots.zip','w',zipfile.ZIP_DEFLATED,compresslevel=3) as z:
     for f in sorted(out.rglob('*')):
         if f.is_file():z.write(f,f.relative_to(out))
     z.write(review/'metrics.json','comparison.json')
-    z.writestr('INDEX.txt','Resident Corner\nbefore and after contain matching viewports and file names.\nUse comparison.json > data > before/after > metrics for each pages/filename and Thai menu label.\nIndividual theme screenshots: {desktop|mobile}-{theme}-{login|email|home|confirm|invalid|password}.png.\nAll users and data are synthetic. Browser simulation, not physical-device results.\n')
+    z.writestr('INDEX.txt','Resident Corner\nbefore and after contain matching viewports and file names.\nUse comparison.json > data > before/after > metrics for each pages/filename and Thai menu label.\nlegacy/ and current/ compare the original six workflows against main and the combined revision.\nIndividual theme screenshots: {desktop|mobile}-{theme}-{login|email|home|confirm|invalid|password}.png.\nAll users and data are synthetic. Browser simulation, not physical-device results.\n')
 # A single inline comparison reproduces the exact same crop in both builds.
 from PIL import ImageDraw,ImageFont
 im=Image.new('RGB',(1080,674),'#f7faf8');draw=ImageDraw.Draw(im);fontpath=str(pathlib.Path('qa/public/fonts/NotoSansThai.ttf').resolve());f=ImageFont.truetype(fontpath,22)
@@ -114,3 +137,16 @@ for i,stage in enumerate(stages):
         im.paste(picture,(12,y+39))
 im.save(review/'Friday_Conference_Before_After.png')
 print('REPORT',json.dumps({'pages':len(pages),'screenshots':images,'pdf_bytes':pdf.stat().st_size,'zip_bytes':(review/'RC_Relay_Screenshots.zip').stat().st_size,'friday':gap('desktop','resident',conference),'editor':[row(s,'mobile','admin','Calendar editor')['inset'] for s in stages]},ensure_ascii=False))
+
+# A compact mobile sheet lets reviewers compare all five welcome treatments without opening the app.
+wall=Image.new('RGB',(1050,575),'#f7faf8');pen=ImageDraw.Draw(wall);face=ImageFont.truetype(fontpath,21)
+for i,t in enumerate(themes):
+    x=8+i*208
+    pen.text((x,8),t.title(),font=face,fill='#244537')
+    with Image.open(image_file('after','mobile-'+t+'-login')) as src:
+        shot=src.crop((0,0,393,350)).resize((202,180),Image.Resampling.LANCZOS);wall.paste(shot,(x,48))
+    with Image.open(image_file('after','mobile-'+t+'-home')) as src:
+        shot=src.crop((0,52,393,480)).resize((202,220),Image.Resampling.LANCZOS);wall.paste(shot,(x,240))
+    with Image.open(image_file('after','mobile-'+t+'-password')) as src:
+        shot=src.crop((0,0,393,180)).resize((202,93),Image.Resampling.LANCZOS);wall.paste(shot,(x,472))
+wall.save(review/'Five_Themes.png')
