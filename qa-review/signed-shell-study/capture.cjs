@@ -61,6 +61,7 @@ async function login(page,role){
 
 
 async function capture(page, name){
+  await page.mouse.move(0,0);
   await settle(page);
   await page.evaluate(()=>Promise.all([...document.images].filter(im=>im.getBoundingClientRect().width>0).map(im=>im.decode().catch(()=>{}))));
   await page.screenshot({path:path.join(dir,name+'.png'),animations:'disabled'});
