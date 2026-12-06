@@ -14,6 +14,7 @@ test("password reset targets the dedicated SPA route and recognizes invite/recov
   assert.equal(hasPasswordRecoveryLink({ search: "", hash: "" }), false);
   assert.equal(isPasswordSetupRoute({ pathname: "/reset-password", search: "", hash: "" }), true);
   assert.equal(shouldLoadResidentWorkspace({ pathname: "/reset-password", search: "", hash: "" }), false);
+  assert.equal(shouldLoadResidentWorkspace({ pathname: "/forgot-password", search: "", hash: "" }), false);
   assert.equal(shouldLoadResidentWorkspace({ pathname: "/", search: "", hash: "" }), true);
 });
 

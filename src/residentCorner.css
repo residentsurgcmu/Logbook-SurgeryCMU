@@ -13,8 +13,9 @@
 .corner-shell main { padding:0 8px; }
 .corner-shell .page-heading { margin-bottom:20px; }
 .corner-shell .primary-button { background:#08675e; }
+.corner-shell .primary-button.icon-button:hover:not(:disabled) { background:var(--brand-dark); color:white; }
 /* Match the scan action's soft hover color at rest, including touch screens. */
-.corner-shell .round-scanner > .primary-button.icon-button { background:var(--brand-soft); }
+.corner-shell .round-scanner > .primary-button.icon-button { background:var(--brand-soft); color:var(--brand); }
 .corner-home { display:grid; gap:24px; }
 .corner-welcome { display:flex; align-items:center; justify-content:space-between; gap:24px; padding:8px 0 12px; }
 .corner-welcome h2 { font-size:clamp(24px,2.5vw,32px); letter-spacing:-.6px; margin:8px 0; line-height:1.4; }
@@ -205,4 +206,29 @@
   .corner-home .corner-welcome { flex-direction:column; align-items:flex-start; gap:12px; padding:0; }
   .corner-home .corner-welcome p { margin:0; }
   .corner-home .corner-welcome h2 { margin:4px 0; }
+}
+
+/* The code and its owner stay together when the two-column card stacks. */
+.resident-qr-card { grid-template-areas:"instructions code" "privacy privacy"; }
+.resident-qr-card .qr-code-panel { grid-area:code; min-width:0; }
+.resident-qr-card .qr-card-copy { grid-area:instructions; }
+.resident-qr-card .wide-note { grid-area:privacy; }
+@media (max-width:960px) {
+  .resident-qr-card { grid-template-areas:"code" "instructions" "privacy"; gap:18px; }
+  .resident-qr-card .qr-code-panel { padding:12px; }
+  .qr-code-panel strong { margin-top:4px; overflow-wrap:anywhere; }
+}
+@media (max-width:560px) and (max-height:700px) {
+  .resident-qr-card { padding:12px; }
+  .resident-qr-card .qr-code-panel svg { width:clamp(160px, 32svh, 230px); }
+}
+
+.calendar-month-layout { display:grid; gap:1.25rem; align-items:start; }
+.calendar-month-layout > * { min-width:0; }
+.calendar-month-layout .calendar-day-details { margin:0; padding:1rem; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-md); }
+.calendar-day-details h3:first-child { margin-top:0; }
+.calendar-day-details > .link-button { margin-top:.5rem; }
+.calendar-page :is([tabindex], [data-edit-event], .panel-title-row button) { scroll-margin-block:calc(5.5rem + env(safe-area-inset-top, 0px)) calc(5rem + env(safe-area-inset-bottom, 0px)); }
+@media (min-width:1200px) {
+  .calendar-month-layout { grid-template-columns:minmax(0,1.8fr) minmax(16rem,1fr); }
 }

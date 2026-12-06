@@ -775,35 +775,35 @@ export function ResidentRequestHistory({ workspace, onRefresh, onBackToMySpace }
           <button type="submit" className="primary-button" disabled={saving}>{saving ? "กำลังบันทึก…" : "บันทึกการแก้ไข"}</button></div>
       </form>}
       {workspace.requests.length === 0 ? <p>ยังไม่มีคำขอที่ส่ง</p> : <div className="resident-table-wrap">
-        <table>
+        <table className="submitted-requests-table" role="table">
           <thead>
             <tr>
-              <th>ส่งเมื่อ</th>
-              <th>แบบประเมิน</th>
-              <th>ครั้งที่</th>
-              <th>Staff</th>
-              <th>ครั้งก่อน</th>
-              <th>สถานะ</th>
-              <th></th>
+              <th scope="col">ส่งเมื่อ</th>
+              <th scope="col">แบบประเมิน</th>
+              <th scope="col">ครั้งที่</th>
+              <th scope="col">Staff</th>
+              <th scope="col">ครั้งก่อน</th>
+              <th scope="col">สถานะ</th>
+              <th scope="col"><span className="visually-hidden">จัดการคำขอ</span></th>
             </tr>
           </thead>
           <tbody>
             {workspace.requests.map((request) => (
               <tr key={request.id}>
-                <td>{timeLabel(request.submitted_at)}</td>
-                <td>
+                <td className="sent-at"><span className="sent-field" aria-hidden="true">ส่งเมื่อ</span>{timeLabel(request.submitted_at)}</td>
+                <td className="sent-activity">
                   {request.resident_template_definitions?.template_code} ·{" "}
                   {request.procedure_or_activity}
                 </td>
-                <td>{request.attempt_number}</td>
-                <td>{names.get(request.staff_id) || "—"}</td>
-                <td>{request.previous_staff_name || "—"}</td>
-                <td>
+                <td className="sent-attempt"><span className="sent-field" aria-hidden="true">ครั้งที่</span>{request.attempt_number}</td>
+                <td className="sent-staff"><span className="sent-field" aria-hidden="true">Staff</span>{names.get(request.staff_id) || "—"}</td>
+                <td className="sent-previous"><span className="sent-field" aria-hidden="true">Staff ครั้งก่อน</span>{request.previous_staff_name || "—"}</td>
+                <td className="sent-status">
                   <span className={`status-chip ${request.status}`}>
                     {requestStatusLabel(request.status)}
                   </span>
                 </td>
-                <td>
+                <td className="sent-actions">
                   {request.status === "pending" && request.resident_id === owner &&
                     <button type="button" className="secondary-button" disabled={saving || Boolean(cancellingId)} onClick={() => beginEdit(request)}>แก้ไขคำขอ</button>}
                   {request.status === "pending" && (

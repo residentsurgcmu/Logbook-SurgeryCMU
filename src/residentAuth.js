@@ -49,7 +49,7 @@ export function isPasswordSetupRoute(location) {
 }
 
 export function shouldLoadResidentWorkspace(location) {
-  return !isPasswordSetupRoute(location);
+  return location.pathname !== "/forgot-password" && !isPasswordSetupRoute(location);
 }
 
 // Decide whether a failed workspace reload should keep the user on the

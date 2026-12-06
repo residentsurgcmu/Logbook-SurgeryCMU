@@ -6,7 +6,11 @@ import LoginAppearance from "./components/LoginAppearance";
 import { passwordConfirmation, isPasswordSetupRoute, keepWorkspaceOnRefreshError, residentRoleLabels, residentRoles, retryResidentClockSkew, shouldLoadResidentWorkspace } from "./residentAuth";
 
 function Login({ onLogin, onRequestReset, onRetrySession, recoverable, error, initialMessage }) {
-  const [role, setRole] = useState("resident"); const [email, setEmail] = useState(""); const [password, setPassword] = useState(""); const [mode, setMode] = useState("login"); const [busy, setBusy] = useState(false); const [localError, setLocalError] = useState(""); const [message, setMessage] = useState(initialMessage || "");
+  const [role, setRole] = useState("resident"); const [email, setEmail] = useState(""); const [password, setPassword] = useState(""); const [mode, setMode] = useState(() => window.location.pathname === "/forgot-password" ? "reset" : "login"); const [busy, setBusy] = useState(false); const [localError, setLocalError] = useState(""); const [message, setMessage] = useState(initialMessage || "");
+  const modeHeading = useRef(null);
+  useEffect(() => {
+    if (mode === "reset") modeHeading.current?.focus();
+  }, [mode]);
   async function submit(event) {
     event.preventDefault(); setBusy(true); setLocalError(""); setMessage("");
     try {
@@ -14,11 +18,17 @@ function Login({ onLogin, onRequestReset, onRetrySession, recoverable, error, in
       else await onLogin({ email, password, role });
     } catch (nextError) { setLocalError(nextError.message === "Invalid login credentials" ? "อีเมลหรือรหัสผ่านไม่ถูกต้อง" : nextError.message); } finally { setBusy(false); }
   }
+  function changeMode(next) {
+    if (["/", "/forgot-password"].includes(window.location.pathname)) {
+      window.history.replaceState({}, document.title, (next === "reset" ? "/forgot-password" : "/") + window.location.search);
+    }
+    setMode(next); setLocalError(""); setMessage("");
+  }
   async function retrySession() {
     setBusy(true); setLocalError("");
     try { await onRetrySession(); } finally { setBusy(false); }
   }
-  return <LoginAppearance><form onSubmit={submit}><h2>{mode === "reset" ? "ลืมรหัสผ่าน" : `เข้าสู่ระบบ ${residentRoleLabels[role]}`}</h2>{mode === "reset" && <p className="lg-reset-copy">กรอกอีเมลของบัญชี<wbr /> ที่ภาควิชาสร้างหรือเชิญให้ใช้งาน</p>}{mode === "login" && <fieldset className="resident-role-selector"><legend>บทบาทผู้ใช้งาน</legend><div>{residentRoles.map((item) => <button key={item} type="button" className={role === item ? "active" : ""} aria-pressed={role === item} onClick={() => { setRole(item); setLocalError(""); }}>{residentRoleLabels[item]}</button>)}</div></fieldset>}<label>อีเมล<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required autoComplete="username" /></label>{mode === "login" && <label>รหัสผ่าน<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} required autoComplete="current-password" /></label>}{mode === "login" && <button className="forgot-password-button" type="button" onClick={() => { setMode("reset"); setLocalError(""); setMessage(""); }}>ลืมรหัสผ่าน?</button>}{localError && <p className="form-error" role="alert">{localError || error}</p>}{!localError && error && <p className="form-error" role="alert">{error}</p>}{message && <p className="form-success" role="status">{message}</p>}{recoverable && mode === "login" && <button className="secondary-button" type="button" disabled={busy} onClick={retrySession}>{busy ? "กำลังตรวจสอบ…" : "ตรวจสอบเซสชันอีกครั้ง"}</button>}<button className="primary-button" disabled={busy}>{busy ? "กำลังดำเนินการ…" : mode === "reset" ? "ส่งลิงก์ตั้งรหัสผ่านใหม่" : "เข้าสู่ระบบ"}</button>{mode === "reset" && <button className="login-mode-button" type="button" onClick={() => { setMode("login"); setLocalError(""); setMessage(""); }}>กลับไปเข้าสู่ระบบ</button>}</form></LoginAppearance>;
+  return <LoginAppearance><form onSubmit={submit}><h2 tabIndex={-1} ref={modeHeading}>{mode === "reset" ? "ลืมรหัสผ่าน" : `เข้าสู่ระบบ ${residentRoleLabels[role]}`}</h2>{mode === "reset" && <p className="lg-reset-copy">กรอกอีเมลของบัญชี<wbr /> ที่ภาควิชาสร้างหรือเชิญให้ใช้งาน</p>}{mode === "login" && <fieldset className="resident-role-selector"><legend>บทบาทผู้ใช้งาน</legend><div>{residentRoles.map((item) => <button key={item} type="button" className={role === item ? "active" : ""} aria-pressed={role === item} onClick={() => { setRole(item); setLocalError(""); }}>{residentRoleLabels[item]}</button>)}</div></fieldset>}<label>อีเมล<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required autoComplete="username" /></label>{mode === "login" && <label>รหัสผ่าน<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} required autoComplete="current-password" /></label>}{mode === "login" && <button className="forgot-password-button" type="button" onClick={() => changeMode("reset")}>ลืมรหัสผ่าน?</button>}{localError && <p className="form-error" role="alert">{localError || error}</p>}{!localError && error && <p className="form-error" role="alert">{error}</p>}{message && <p className="form-success" role="status">{message}</p>}{recoverable && mode === "login" && <button className="secondary-button" type="button" disabled={busy} onClick={retrySession}>{busy ? "กำลังตรวจสอบ…" : "ตรวจสอบเซสชันอีกครั้ง"}</button>}<button className="primary-button" disabled={busy}>{busy ? "กำลังดำเนินการ…" : mode === "reset" ? "ส่งลิงก์ตั้งรหัสผ่านใหม่" : "เข้าสู่ระบบ"}</button>{mode === "reset" && <button className="login-mode-button" type="button" onClick={() => changeMode("login")}>กลับไปเข้าสู่ระบบ</button>}</form></LoginAppearance>;
 }
 
 function PasswordSetup({ onSave }) {
@@ -32,21 +42,36 @@ function PasswordSetup({ onSave }) {
   return <main className="resident-login"><section><img src="/surgery-cmu-logo.png" alt="Surgery CMU" /><h1>ตั้งรหัสผ่าน</h1><p>สร้างรหัสผ่านสำหรับบัญชี Resident Surgery Assessment</p><small>ลิงก์นี้ใช้สำหรับบัญชีที่ได้รับคำเชิญหรือขอรีเซ็ตรหัสผ่าน</small></section><form onSubmit={submit}><h2>ตั้งรหัสผ่านใหม่</h2><label>รหัสผ่านใหม่<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} required minLength={8} autoComplete="new-password" /></label><label>ยืนยันรหัสผ่าน<input type="password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required minLength={8} autoComplete="new-password" /></label>{error && <p className="form-error">{error}</p>}<button className="primary-button" disabled={busy}>{busy ? "กำลังบันทึก…" : "บันทึกรหัสผ่าน"}</button></form></main>;
 }
 
-function PasswordSetupUnavailable({ onReturnToLogin }) {
-  return <main className="resident-login"><section><img src="/surgery-cmu-logo.png" alt="Surgery CMU" /><h1>ลิงก์ตั้งรหัสผ่านใช้ไม่ได้</h1><p>ลิงก์อาจหมดอายุ ถูกใช้งานแล้ว หรือเปิดในเบราว์เซอร์อื่น</p><small>เพื่อความปลอดภัย กรุณาขอลิงก์ตั้งรหัสผ่านใหม่</small></section><div className="resident-recovery-unavailable"><h2>ไม่พบ session สำหรับตั้งรหัสผ่าน</h2><p>กลับไปหน้าเข้าสู่ระบบ แล้วเลือก “ลืมรหัสผ่าน?” เพื่อส่งลิงก์ใหม่ไปยังอีเมลของคุณ</p><button className="primary-button" type="button" onClick={onReturnToLogin}>กลับไปหน้าเข้าสู่ระบบ</button></div></main>;
+function PasswordSetupUnavailable({ onRequestNewLink, onReturnToLogin }) {
+  return <main className="resident-login">
+    <section><img src="/surgery-cmu-logo.png" alt="Surgery CMU" /><h1>ลิงก์ตั้งรหัสผ่านใช้ไม่ได้</h1><p>ลิงก์อาจหมดอายุ ถูกใช้งานแล้ว หรือเปิดในเบราว์เซอร์อื่น</p></section>
+    <div className="resident-recovery-unavailable">
+      <h2>ขอลิงก์ตั้งรหัสผ่านอีกครั้ง</h2>
+      <p>ใช้อีเมลของบัญชีที่ภาควิชาสร้างหรือเชิญให้ใช้งาน</p>
+      <button className="primary-button" type="button" onClick={onRequestNewLink}>ขอลิงก์ใหม่</button>
+      <button className="secondary-button" type="button" onClick={onReturnToLogin}>กลับไปหน้าเข้าสู่ระบบ</button>
+    </div>
+  </main>;
 }
 
-function PasswordLinkConfirmation({ confirmation, onConfirm, onReturn }) {
+function PasswordLinkConfirmation({ confirmation, onConfirm, onReturn, onRequestNewLink }) {
   const [busy, setBusy] = useState(false), [error, setError] = useState("");
   const inFlight = useRef(false);
   async function confirm() {
     if (inFlight.current) return;
     inFlight.current = true; setBusy(true); setError("");
     try { await onConfirm(confirmation); }
-    catch { setError("ยืนยันลิงก์ไม่สำเร็จ ลิงก์อาจหมดอายุหรือถูกใช้แล้ว กรุณาขอลิงก์ใหม่จากหน้าเข้าสู่ระบบ"); }
+    catch { setError("ยืนยันลิงก์ไม่สำเร็จ ลิงก์อาจหมดอายุหรือถูกใช้แล้ว"); }
     finally { inFlight.current = false; setBusy(false); }
   }
-  return <main className="resident-login"><section><img src="/surgery-cmu-logo.png" alt="Surgery CMU" /><h1>{confirmation.type === "invite" ? "ยินดีต้อนรับสู่ Resident Corner" : "ตั้งรหัสผ่านใหม่"}</h1><p>กดปุ่มยืนยันเพื่อไปตั้งรหัสผ่านของคุณ</p></section><div className="resident-recovery-unavailable"><h2>ยืนยันการตั้งรหัสผ่าน</h2><p>เปิดหน้านี้อย่างเดียวยังไม่ใช้สิทธิ์ในลิงก์ กรุณากดยืนยันเมื่อพร้อม</p><button className="primary-button" type="button" disabled={busy} onClick={confirm}>{busy ? "กำลังยืนยัน…" : "ยืนยันและตั้งรหัสผ่าน"}</button>{error && <p className="form-error" role="alert">{error}</p>}<button className="secondary-button" type="button" disabled={busy} onClick={onReturn}>กลับไปหน้าเข้าสู่ระบบ / ขอลิงก์ใหม่</button></div></main>;
+  return <main className="resident-login"><section><img src="/surgery-cmu-logo.png" alt="Surgery CMU" /><h1>{confirmation.type === "invite" ? "ยินดีต้อนรับสู่ Resident Corner" : "ตั้งรหัสผ่านใหม่"}</h1><p>กดปุ่มยืนยันเพื่อไปตั้งรหัสผ่านของคุณ</p></section>
+    <div className="resident-recovery-unavailable">
+      <h2>ยืนยันการตั้งรหัสผ่าน</h2>
+      <p>เปิดหน้านี้อย่างเดียวยังไม่ใช้สิทธิ์ในลิงก์ กรุณากดยืนยันเมื่อพร้อม</p>
+      {error && <><p className="form-error" role="alert">{error}</p><button className="primary-button" type="button" disabled={busy} onClick={onRequestNewLink}>ขอลิงก์ใหม่</button></>}
+      <button className={error ? "secondary-button" : "primary-button"} type="button" disabled={busy} onClick={confirm}>{busy ? "กำลังยืนยัน…" : error ? "ลองยืนยันอีกครั้ง" : "ยืนยันและตั้งรหัสผ่าน"}</button>
+      <button className="secondary-button" type="button" disabled={busy} onClick={onReturn}>กลับไปหน้าเข้าสู่ระบบ</button>
+    </div></main>;
 }
 
 export default function App() {
@@ -107,6 +132,7 @@ export default function App() {
       window.history.replaceState({}, document.title, "/confirm-password");
     }
     else if (setupRoute) getResidentSession().then(startPasswordSetup).catch(() => startPasswordSetup(null));
+    else if (window.location.pathname === "/forgot-password") setWorkspace(null);
     else refresh();
     const { data: listener } = onAuthChange((event, session) => {
       if (confirmRoute.current) return;
@@ -117,10 +143,16 @@ export default function App() {
     });
     return () => { active = false; listener.subscription.unsubscribe(); };
   }, []);
-  const returnToLogin = () => { window.history.replaceState({}, document.title, "/"); confirmRoute.current = false; setConfirmation(null); setNeedsPassword(false); setPasswordSession(null); setWorkspace(null); };
+  function leavePasswordSetup(path) {
+    window.history.replaceState({}, document.title, path);
+    confirmRoute.current = false; setConfirmation(null); setNeedsPassword(false); setPasswordSession(null);
+    setWorkspace(null); setError(""); setAuthMessage("");
+  }
+  const returnToLogin = () => leavePasswordSetup("/");
+  const requestNewLink = () => leavePasswordSetup("/forgot-password");
   if (confirmRoute.current) {
-    if (!confirmation) return <PasswordSetupUnavailable onReturnToLogin={returnToLogin} />;
-    return <PasswordLinkConfirmation confirmation={confirmation} onReturn={returnToLogin} onConfirm={async (value) => {
+    if (!confirmation) return <PasswordSetupUnavailable onRequestNewLink={requestNewLink} onReturnToLogin={returnToLogin} />;
+    return <PasswordLinkConfirmation confirmation={confirmation} onReturn={returnToLogin} onRequestNewLink={requestNewLink} onConfirm={async (value) => {
       const session = await confirmPasswordLink(value);
       window.history.replaceState({}, document.title, "/reset-password");
       confirmRoute.current = false; setConfirmation(null); setNeedsPassword(true); setPasswordSession(session);
@@ -128,7 +160,7 @@ export default function App() {
   }
   if (needsPassword) {
     if (passwordSession === undefined) return <div className="resident-loading">กำลังตรวจสอบลิงก์ตั้งรหัสผ่าน…</div>;
-    if (!passwordSession) return <PasswordSetupUnavailable onReturnToLogin={() => { window.history.replaceState({}, document.title, "/"); setNeedsPassword(false); setPasswordSession(null); setWorkspace(null); }} />;
+    if (!passwordSession) return <PasswordSetupUnavailable onRequestNewLink={requestNewLink} onReturnToLogin={returnToLogin} />;
     return <PasswordSetup onSave={async (password) => { await updatePassword(password); await signOut(); window.history.replaceState({}, document.title, "/"); setNeedsPassword(false); setPasswordSession(null); setAuthMessage("ตั้งรหัสผ่านใหม่สำเร็จ กรุณาเข้าสู่ระบบอีกครั้ง"); setWorkspace(null); }} />;
   }
   if (workspace === undefined) return <div className="resident-loading">กำลังเชื่อมต่อ Resident Surgery Assessment…</div>;

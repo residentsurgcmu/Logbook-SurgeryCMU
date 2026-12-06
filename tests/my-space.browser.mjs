@@ -39,7 +39,15 @@ try {
   await submitted.waitFor();
   ok(await submitted.evaluate(el => el === document.activeElement), "My Space focuses the submitted list");
   ok(await submitted.getByRole("button", { name: "แก้ไขคำขอ", exact: true }).count() === 3, "sent requests are actionable");
+  const firstEdit = submitted.getByRole("button", { name: "แก้ไขคำขอ", exact: true }).first();
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  ok(await firstEdit.evaluate(el => {
+    const r = el.getBoundingClientRect();
+    return r.left >= 0 && r.right <= innerWidth && r.top >= document.querySelector(".app-topbar").getBoundingClientRect().bottom
+      && r.bottom <= document.querySelector(".bottom-nav").getBoundingClientRect().top;
+  }), "first pending request can be edited without scrolling in either direction");
   await submitted.getByRole("button", { name: "← กลับ My Space", exact: true }).click();
+  await page.waitForFunction(() => document.activeElement?.textContent.includes("ดูคำขอที่ส่งและแก้ไข"));
   await submittedLink.waitFor();
   await page.getByRole("button", { name: "ดูผลการประเมินทั้งหมด →", exact: true }).click();
   await page.getByRole("heading", { name: "ผลการประเมินของฉัน", exact: true }).waitFor();
@@ -75,11 +83,11 @@ try {
   await page.getByRole("tab", { name: "ภาพรวม", exact: true }).click(); await page.getByRole("tab", { name: "ผลสอบ", exact: true }).click(); ok(await page.locator(".ms-exam-cell").count() === 0, "tab re-entry starts hidden");
   await page.evaluate(() => window.setMySpaceScenario("empty")); await page.getByRole("tab", { name: "ภาพรวม", exact: true }).click(); ok(await page.getByText("ตอนนี้ไม่มีแบบที่รอ Staff ประเมิน", { exact: true }).isVisible(), "empty state readable");
   await page.getByRole("tab", { name: "การประชุม", exact: true }).click();
-  await page.getByLabel("กรองประเภทการประชุม", { exact: true }).waitFor();
+  await page.getByRole("group", { name: "ประเภทการประชุม", exact: true }).waitFor();
   await page.locator(".ms-page select").filter({ has: page.getByRole("option", { name: "ทุกปีการศึกษา", exact: true }) }).selectOption("all");
-  await page.getByRole("button", { name: "Conference กลาง (0)", exact: true }).click();
+  await page.getByRole("button", { name: "กลาง (0)", exact: true }).click();
   ok(await page.getByText("ไม่มีประวัติเช็คชื่อในช่วงและประเภทที่เลือก", { exact: true }).isVisible(), "central filter excludes breakout check-in");
-  await page.getByRole("button", { name: "Conference ย่อย (1)", exact: true }).click();
+  await page.getByRole("button", { name: "ย่อย (1)", exact: true }).click();
   ok(await page.getByText("Upper GI Journal Club", { exact: true }).isVisible(), "breakout history shows conference name");
   attendanceError = true; await open(390); await page.getByRole("alert").waitFor(); ok(await page.getByRole("heading", { name: "ความก้าวหน้าของฉัน", exact: true }).isVisible(), "attendance failure keeps progress visible");
   attendanceError = false; await open(1440); await page.screenshot({ path: "../myspace-live-desktop.png", fullPage: true });

@@ -872,10 +872,18 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
   useEffect(() => {
     if (notificationsOpen && isAdmin) refreshFollowup();
   }, [notificationsOpen, isAdmin, refreshFollowup]);
+  const historyTitle = {
+    resident: "ผลการประเมินของฉัน",
+    staff: "ประวัติการประเมิน",
+    admin: "ผลการประเมินของ Resident",
+  }[workspace.user.role];
+  const examsTitle = {
+    resident: "ผลการสอบของฉัน", staff: "ผลการสอบ", admin: "การสอบ",
+  }[workspace.user.role];
   const nav = [
     ["home", "หน้าแรก"],
     ["dashboard", "ภาพรวม EPA / PBA"],
-    ["history", "ผลการประเมิน"],
+    ["history", historyTitle],
   ];
   if (workspace.user.role === "resident")
     nav.unshift(["request", "ส่งแบบประเมิน"]);
@@ -897,9 +905,9 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
   };
   const quickNav = bottomNav(workspace.user.role, nav);
   if (workspace.user.role === "admin")
-    nav.push(["round-admin", "MM & Grand Round"], ["exams", "การสอบ"], ["export", "Export ข้อมูล"], ["admin", "จัดการระบบ"]);
+    nav.push(["round-admin", "MM & Grand Round"], ["exams", examsTitle], ["export", "Export ข้อมูล"], ["admin", "จัดการระบบ"]);
   else
-    nav.push(["exams", workspace.user.role === "resident" ? "ผลการสอบของฉัน" : "ผลการสอบ"]);
+    nav.push(["exams", examsTitle]);
   nav.push(["videos", "คลังวิดีโอ"], ["schedule", SCHEDULE_TITLE], ["accounts", "บัญชีที่เชื่อมต่อ"]);
   const titles = {
     home: "Resident Corner",
@@ -909,20 +917,17 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
     schedule: SCHEDULE_TITLE,
     accounts: "บัญชีที่เชื่อมต่อ",
     dashboard: "Dashboard การประเมิน",
-    request: "ส่งแบบประเมิน EPA/PBA",
+    request: fromMySpace ? "คำขอประเมินที่ส่ง" : "ส่งแบบประเมิน EPA/PBA",
     pending: "รายการรอ Staff ประเมิน",
     scan: "สแกน QR เพื่อประเมิน",
-    qr: "QR สำหรับ Staff",
-    history:
-      workspace.user.role === "staff"
-        ? "ประวัติการประเมิน"
-        : "ผลการประเมินของฉัน",
+    qr: "QR ของฉัน",
+    history: historyTitle,
     notifications: "การแจ้งเตือน",
     export: "Export ข้อมูลการประเมิน",
     admin: "จัดการระบบ Resident",
     attendance: "เช็คชื่อ MM & Grand Round",
     "round-admin": "MM & Grand Round",
-    exams: workspace.user.role === "resident" ? "ผลการสอบของฉัน" : "การสอบ",
+    exams: examsTitle,
     cases: "New admissions",
     conference: "ประชุมวันศุกร์",
   };
@@ -950,7 +955,7 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
     }
   }
   function goTo(id, startAttendanceScan = false) {
-    scrollPageToTop();
+    if (id !== "myspace-requests") scrollPageToTop();
     setLinkedAccount(null);
     setInboxDestination(null);
     setQuickAttendanceScan(startAttendanceScan);
@@ -1139,7 +1144,7 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
             onReloadRoster={refreshFollowup} initialAccount={linkedAccount} />
         ) : tab === "request" ? (
           <>
-            <ResidentRequestForm workspace={workspace} onSaved={onRefresh} />
+            {!fromMySpace && <ResidentRequestForm workspace={workspace} onSaved={onRefresh} />}
             <ResidentRequestHistory workspace={workspace} onRefresh={onRefresh}
               onBackToMySpace={fromMySpace ? returnToMySpace : undefined} />
           </>
