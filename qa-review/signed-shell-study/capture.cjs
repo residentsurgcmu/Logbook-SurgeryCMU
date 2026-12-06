@@ -29,6 +29,7 @@ function fixture(role){
   }
   const profiles=[person,{user_id:sid,full_name:'อาจารย์ สมมติ',active:true,email:'staff@example.invalid'}];
   let rows=[];
+  if(op==='get_my_epa_progress')rows=['EPA-1','EPA-2','EPA-3','EPA-4','EPA-5','EPA-6','EPA-7-L1-L2','EPA-7-L3','EPA-8'].map((template_code,i)=>({template_code,met:i===1,attempts_used:i<2?1:0,attempts_cap:4,attempts_this_year:i<2?1:0,latest_below:[]}));
   if(op==='resident_user_roles')rows=[{user_id:uid,role,active:true}];
   if(op==='resident_profiles')rows=u.searchParams.has('user_id')?[person]:profiles;
   if(op==='resident_template_definitions')rows=[template];
@@ -100,6 +101,9 @@ async function main(){
     if(mode==='A' && mobile)await capture(p,'entry-'+theme);
     await login(p,'resident');
     if(mode==='A')await p.addStyleTag({path:path.join(__dirname,'study.css')});
+    const paintedCanvas = mode==='B'?'rgb(243, 246, 247)':({horizon:'rgb(242, 245, 238)',index:'rgb(242, 241, 231)',aperture:'rgb(20, 38, 48)',suture:'rgb(238, 242, 242)',fold:'rgb(242, 237, 244)'})[theme];
+    await p.waitForFunction(expected=>getComputedStyle(document.querySelector('.corner-shell')).backgroundColor===expected,paintedCanvas);
+    await settle(p);
     const r=await read(p,'home',mode,theme,layout);assert.match(r.scope,/6 ธ.ค. 2569/);
     const label=mode+'-'+(mode==='B'?'fixed':theme)+'-'+layout;
     const save=mode==='A'||theme==='fold';
@@ -115,7 +119,11 @@ async function main(){
       await read(p,'space',mode,theme,layout);await capture(p,label+'-space');
       await p.getByRole('tab',{name:'EPA / PBA',exact:true}).click();
       await p.locator('.ms-filters').waitFor();await settle(p);
-      await read(p,'space-assessment',mode,theme,layout);await capture(p,label+'-assessment');
+      const assessment=await read(p,'space-assessment',mode,theme,layout);await capture(p,label+'-assessment');
+      if(mobile)for(const state of ['waiting','reached']){
+        const badge=p.locator('.ms-status-'+state).first();await badge.waitFor({state:'visible'});
+        await badge.screenshot({path:path.join(dir,label+'-status-'+state+'.png'),animations:'disabled'});
+      }
     }
     console.log(mode,theme,layout,'captured');
    }finally{await ctx.close();}

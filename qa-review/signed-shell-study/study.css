@@ -48,6 +48,8 @@
 .corner-shell .ms-heading-actions .primary-button { background:var(--study-brand); color:var(--study-on); border-color:var(--study-brand); }
 .corner-shell .ms-heading-actions .secondary-button { background:var(--study-surface); color:var(--study-brand); border-color:var(--study-edge); }
 .corner-shell .ms-card { background:var(--study-surface); color:var(--study-ink); border-color:var(--study-line); }
-.corner-shell .ms-status-reached,.corner-shell .ms-status-finished { color:var(--success); }
+.corner-shell .ms-status-reached,.corner-shell .ms-status-finished { color:#08675e; }
 .corner-shell :is(.ms-link,.ms-tabs button[aria-selected="true"]) { color:var(--study-brand); }
 .corner-shell .ms-tabs button[aria-selected="true"] { background:var(--study-soft); }
+
+.corner-shell .ms-note { color:#714900; background:var(--warning-soft); }
