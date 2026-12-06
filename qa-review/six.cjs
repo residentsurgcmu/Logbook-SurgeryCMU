@@ -95,7 +95,7 @@ async function captureSix(){
    }
   }else if(role==='admin'){
    await go(p,/ปฏิทินกิจกรรม/);await p.locator('[data-calendar-day="2026-12-11"]').click();await shot(p,'calday');
-   const y=Math.round((await p.locator('.calendar-day-details h3').boundingBox()).y);proof.push({screen:'calendar',detailY:y});
+   const y=Math.round((await p.locator('.calendar-day-details > h3').boundingBox()).y);proof.push({screen:'calendar',detailY:y});
    await go(p,/Export ข้อมูล/);const b=p.getByRole('button',{name:'ดาวน์โหลด PDF',exact:true});await b.waitFor();await b.screenshot({path:path.join(root,'pdf-button.png')});proof.push({screen:'export',contrast:await contrast(b)});
    await go(p,/ผลการประเมิน/);await shot(p,'history');proof.push({screen:'history',heading:await p.locator('main h1').innerText()});
   }else {
