@@ -1,8 +1,8 @@
 {
   "before": "94fd901724e317b35e6959d24a8467c43f326a3e",
   "after": "91f3872080c85bb9edc97669db35991dd187439c",
-  "pdf_pages": 15,
-  "images": 296,
+  "pdf_pages": 21,
+  "images": 314,
   "data": {
     "before": {
       "metrics": [
@@ -2754,5 +2754,80 @@
       ],
       "errors": []
     }
+  },
+  "six_before": "6068599bad0d3101410528433ccfd590c63d480f",
+  "six_journeys": {
+    "legacy": [
+      {
+        "screen": "qr-393",
+        "decoded": false
+      },
+      {
+        "screen": "myspace",
+        "editY": 1191
+      },
+      {
+        "screen": "exams",
+        "controls": [
+          "X-ray & Anatomy · นำเข้า Excel"
+        ]
+      },
+      {
+        "screen": "qr-320",
+        "decoded": false
+      },
+      {
+        "screen": "calendar",
+        "detailY": 1091
+      },
+      {
+        "screen": "export",
+        "contrast": 1.34
+      },
+      {
+        "screen": "history",
+        "heading": "ผลการประเมินของฉัน"
+      },
+      {
+        "screen": "scan",
+        "contrast": 1.34
+      }
+    ],
+    "current": [
+      {
+        "screen": "qr-393",
+        "decoded": true
+      },
+      {
+        "screen": "myspace",
+        "editY": 276
+      },
+      {
+        "screen": "exams",
+        "controls": [
+          "ผล X-ray & Anatomy"
+        ]
+      },
+      {
+        "screen": "qr-320",
+        "decoded": true
+      },
+      {
+        "screen": "calendar",
+        "detailY": 88
+      },
+      {
+        "screen": "export",
+        "contrast": 6.75
+      },
+      {
+        "screen": "history",
+        "heading": "ผลการประเมินของ Resident"
+      },
+      {
+        "screen": "scan",
+        "contrast": 6.75
+      }
+    ]
   }
 }
