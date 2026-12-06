@@ -118,11 +118,27 @@ async function shot(page,name){
  await settle(page);const file=path.join(root,name+'.png');fs.mkdirSync(path.dirname(file),{recursive:true});await page.screenshot({path:file,animations:'disabled',timeout:10000});
 }
 async function measure(page){return page.evaluate(()=>{
- const main=document.querySelector('.app-workspace main'),heading=main.querySelector(':scope > .page-heading'),source=heading?.querySelector('p')||heading?.querySelector('h1');
- const panel=heading?.nextElementSibling;
- let gap=source&&panel?Math.round(panel.getBoundingClientRect().top-source.getBoundingClientRect().bottom):null;
- let variant=source?'shared':'custom';
- if(!source){const h=main.querySelector('.ms-page-heading,.admission-title'),next=h?.nextElementSibling;if(h&&next)gap=Math.round(next.getBoundingClientRect().top-h.getBoundingClientRect().bottom);}
- return {gap,variant,overflow:Math.max(0,document.documentElement.scrollWidth-innerWidth),first:(main.innerText||'').trim().slice(0,46)};
+ const main=document.querySelector('.app-workspace main');
+ function visible(el){
+   if(!el)return false;
+   const rect=el.getBoundingClientRect(),css=getComputedStyle(el);
+   return rect.width>1 && rect.height>1 && css.visibility!=='hidden' && css.display!=='none' && css.clipPath!=='inset(50%)';
+ }
+ function nextVisible(el){let next=el?.nextElementSibling;while(next&&!visible(next))next=next.nextElementSibling;return next;}
+ const heading=main.querySelector(':scope > .page-heading');
+ let from,to,variant,anchor;
+ if(visible(heading)){
+   const labels=[...heading.querySelectorAll('h1,p')].filter(visible);
+   from=Math.max(...labels.map(e=>e.getBoundingClientRect().bottom));
+   to=nextVisible(heading);variant='shared';anchor='page title/subtitle to first panel';
+ }else if(heading && main.querySelector(':scope > .admin-workspace-nav')){
+   from=document.querySelector('.app-topbar').getBoundingClientRect().bottom;
+   to=main.querySelector(':scope > .admin-workspace-nav');variant='toolbar';anchor='mobile header to visible admin tabs';
+ }else {
+   const h=main.querySelector('.ms-page-heading,.admission-title');from=h?.getBoundingClientRect().bottom;to=nextVisible(h);variant='custom';anchor='local heading to next visible section';
+ }
+ const gap=Number.isFinite(from)&&visible(to)?Math.round(to.getBoundingClientRect().top-from):null;
+ if(gap===null || gap<0)throw Error('Invalid visible gap for '+main.innerText.slice(0,30)+' '+gap);
+ return {gap,variant,anchor,overflow:Math.max(0,document.documentElement.scrollWidth-innerWidth),first:(main.innerText||'').trim().slice(0,46)};
 });}
 capture().catch(e=>{console.error(e);process.exitCode=1});
