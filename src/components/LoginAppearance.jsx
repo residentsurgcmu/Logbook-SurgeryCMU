@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
 import LoginArtwork from "./LoginArtwork";
-import { createLoginThemePicker } from "../loginThemes.mjs";
 import { suturePose } from "../loginSuture.mjs";
 import "./loginAppearance.css";
 
@@ -12,25 +11,12 @@ function getStorage() {
   try { return window.localStorage; } catch { return null; }
 }
 
-export default function LoginAppearance({ children }) {
-  const [theme, setTheme] = useState(null);
+export default function LoginAppearance({ children, theme, label = "เข้าสู่ระบบ Resident Corner" }) {
   const [reduced, setReduced] = useState(() => window.matchMedia(MOTION_QUERY).matches);
   const [paused, setPaused] = useState(() => {
     try { return getStorage()?.getItem(MOTION_KEY) === "1"; } catch { return false; }
   });
-  const visit = useRef(null);
   const artwork = useRef(null);
-  useEffect(() => {
-    let active = true;
-    if (!visit.current) {
-      let locks;
-      try { locks = navigator.locks; } catch { /* Storage and locks are optional. */ }
-      visit.current = createLoginThemePicker({ storage: getStorage(), locks }).next();
-    }
-    visit.current.then(({ id }) => { if (active) setTheme(id); });
-    return () => { active = false; };
-  }, []);
-
   useEffect(() => {
     const query = window.matchMedia(MOTION_QUERY);
     const change = (event) => setReduced(event.matches);
@@ -104,7 +90,7 @@ export default function LoginAppearance({ children }) {
       </header>
       <div className="lg-intro"><h1>Resident <span>Corner</span></h1><p>พื้นที่ทำงานและการเรียนรู้<br />ของแพทย์ประจำบ้านศัลยศาสตร์</p></div>
       <div className="lg-art" ref={artwork} aria-hidden="true">{theme && <LoginArtwork theme={theme} />}</div>
-      <section className="lg-formarea" aria-label="เข้าสู่ระบบ Resident Corner">
+      <section className="lg-formarea" aria-label={label}>
         {children}
         <p className="lg-helper">ใช้เฉพาะบัญชีที่ภาควิชาสร้างให้<wbr /> หรือส่งคำเชิญให้ใช้งาน</p>
         <button type="button" className="lg-motion" disabled={reduced} aria-pressed={paused || reduced} onClick={toggleMotion}>

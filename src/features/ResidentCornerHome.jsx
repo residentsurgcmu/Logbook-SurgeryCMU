@@ -1,5 +1,6 @@
 import { SCHEDULE_TITLE } from "../embedLinkRules";
 import React from "react";
+import LoginArtwork from "../components/LoginArtwork";
 import { BedIcon, BookIcon, CalendarIcon, ChevronIcon, ClipboardIcon, MicIcon, BellIcon, KeyIcon } from "../components/Icons";
 import { cornerSummary, CORNER_SERVICES } from "../residentCorner";
 
@@ -10,7 +11,7 @@ function Shortcut({ title, description, icon: Icon, onClick }) {
   </button>;
 }
 
-export default function ResidentCornerHome({ workspace, onNavigate, onOpenRequest, adminFollowupCount, personalUnreadCount }) {
+export default function ResidentCornerHome({ theme, workspace, onNavigate, onOpenRequest, adminFollowupCount, personalUnreadCount }) {
   const { user } = workspace;
   const staff = user.role === "staff";
   const admin = user.role === "admin";
@@ -21,13 +22,14 @@ export default function ResidentCornerHome({ workspace, onNavigate, onOpenReques
     <BellIcon /><span>{admin ? "งานที่ Admin ต้องติดตาม" : "การแจ้งเตือนที่ยังไม่อ่าน"}</span>
     <strong>{admin ? adminFollowupCount ?? "—" : summary.unread}</strong><ChevronIcon size={18} />
   </button>;
-  return <div className="corner-home">
+  return <div className="corner-home" data-home-theme={theme}>
     <section className="corner-welcome" aria-label="พื้นที่ทำงานของคุณ">
-      <div><p className="corner-eyebrow">SURGERY WORKSPACE · {date}</p>
+      <div className="corner-welcome-copy"><p className="corner-eyebrow">SURGERY WORKSPACE · {date}</p>
         <h2>{staff ? "งานสอนและการประเมิน" : admin ? "ดูแลพื้นที่ทำงานของภาควิชา" : "เริ่มวันทำงานของคุณ"}</h2>
         <p>{staff ? "ติดตามคำขอประเมิน ให้ feedback และเตรียมเคสสำหรับการสอน" : admin ? "จัดการสมาชิก กิจกรรม และติดตามภาพรวมการฝึกอบรม" : "รวบรวมเคส เตรียมประชุม และติดตามการฝึกอบรมในพื้นที่เดียว"}</p>
       </div>
       <button type="button" className="primary-button" onClick={() => onNavigate(staff ? "pending" : admin ? "admin" : "myspace")}>{staff ? "เปิดคิวประเมิน" : admin ? "จัดการระบบ" : "เปิด My Space"}<ChevronIcon size={18} /></button>
+      <div className="corner-home-art" aria-hidden="true"><LoginArtwork theme={theme} /></div>
     </section>
     {admin && inbox}
     <div className="corner-columns">

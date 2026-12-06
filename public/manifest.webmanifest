@@ -9,7 +9,7 @@
   "background_color": "#f3f6f7",
   "theme_color": "#08675e",
   "icons": [
-    { "src": "/resident-corner-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/resident-corner-512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "/rc-relay-v1-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/rc-relay-v1-512.png", "sizes": "512x512", "type": "image/png" }
   ]
 }

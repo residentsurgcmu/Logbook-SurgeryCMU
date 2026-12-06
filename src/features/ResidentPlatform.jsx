@@ -783,7 +783,7 @@ const navIcons = {
   myspace: UserIcon,
 };
 
-export default function ResidentPlatform({ workspace, onRefresh, onLogout, renderModulePreview }) {
+export default function ResidentPlatform({ theme = "horizon", workspace, onRefresh, onLogout, renderModulePreview }) {
   const routeToken = parseResidentQrToken(window.location.pathname);
   // Read the attendance token once. RoundCheckIn clears it (and the URL) after
   // the first check-in so switching tabs or reloading never re-submits an
@@ -995,7 +995,7 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
   const personalInbox = <AssessmentInbox workspace={workspace} items={inboxItems} receipts={readReceipts}
     onRead={readNotification} onOpen={openInboxItem} readError={readError} embedded={isAdmin} />;
   return (
-    <div className="resident-app app-shell-v2 corner-shell">
+    <div className="resident-app app-shell-v2 corner-shell" data-workspace-theme={theme}>
       <aside className={`app-sidebar${menuOpen ? " open" : ""}`} aria-label="เมนูหลัก" inert={mobileMenu && !drawerOpen}
         onKeyDown={event => { if (drawerOpen && event.key === "Escape") { event.stopPropagation(); setMenuOpen(false); } }}>
         <div className="app-sidebar-brand">
@@ -1076,7 +1076,7 @@ export default function ResidentPlatform({ workspace, onRefresh, onLogout, rende
           </div>
         </div>}
         {tab === "home" ? (
-          <ResidentCornerHome workspace={workspace} onNavigate={navigate} onOpenRequest={openScannedRequest} adminFollowupCount={worklist.count} personalUnreadCount={unreadCount} />
+          <ResidentCornerHome theme={theme} workspace={workspace} onNavigate={navigate} onOpenRequest={openScannedRequest} adminFollowupCount={worklist.count} personalUnreadCount={unreadCount} />
         ) : tab === "calendar" ? (
           <ResidentCalendar key={workspace.user.id} user={workspace.user} onNavigate={navigate} />
         ) : tab === "schedule" ? (
