@@ -14,6 +14,7 @@
           "title": "หน้าแรก",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "Resident Corner\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nSU"
         },
@@ -25,6 +26,7 @@
           "title": "My space",
           "gap": 18,
           "variant": "custom",
+          "anchor": "local heading to next visible section",
           "overflow": 0,
           "first": "My space\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2 · ปีการศึก"
         },
@@ -36,6 +38,7 @@
           "title": "New admissions",
           "gap": 12,
           "variant": "custom",
+          "anchor": "local heading to next visible section",
           "overflow": 0,
           "first": "เคสรับใหม่\nเพิ่มเคส\n\nยังไม่เปิดให้บันทึกเคสพร้"
         },
@@ -47,6 +50,7 @@
           "title": "ประชุมวันศุกร์",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ประชุมวันศุกร์\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nประ"
         },
@@ -58,6 +62,7 @@
           "title": "ปฏิทินกิจกรรม",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ปฏิทินสอบและกิจกรรม\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2"
         },
@@ -69,6 +74,7 @@
           "title": "คิว OR / Rotation / เวรวันนี้",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "คิว OR / Rotation / เวรวันนี้\n\nนพ.ตัวอย่าง ทดส"
         },
@@ -80,6 +86,7 @@
           "title": "เช็คชื่อประชุม",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "เช็คชื่อ MM & Grand Round\n\nนพ.ตัวอย่าง ทดสอบ ·"
         },
@@ -91,6 +98,7 @@
           "title": "คลังวิดีโอ",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "คลังวิดีโอ\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nRESIDEN"
         },
@@ -102,6 +110,7 @@
           "title": "ส่งแบบประเมิน",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ส่งแบบประเมิน EPA/PBA\n\nนพ.ตัวอย่าง ทดสอบ · PGY"
         },
@@ -113,6 +122,7 @@
           "title": "QR ของฉัน",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "QR ของฉัน\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nนพ.ตัวอย"
         },
@@ -124,6 +134,7 @@
           "title": "ภาพรวม EPA / PBA",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "Dashboard การประเมิน\n\nนพ.ตัวอย่าง ทดสอบ · PGY "
         },
@@ -135,6 +146,7 @@
           "title": "ผลการประเมินของฉัน",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ผลการประเมินของฉัน\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n"
         },
@@ -146,6 +158,7 @@
           "title": "ผลการสอบของฉัน",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ผลการสอบของฉัน\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nผล "
         },
@@ -157,6 +170,7 @@
           "title": "การแจ้งเตือน",
           "gap": 20,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "การแจ้งเตือน\nกล่องแจ้งเตือน\nยังไม่อ่าน (0)\nประ"
         },
@@ -168,6 +182,7 @@
           "title": "บัญชีที่เชื่อมต่อ",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "บัญชีที่เชื่อมต่อ\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\n"
         },
@@ -179,6 +194,7 @@
           "title": "หน้าแรก",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "Resident Corner\n\nอาจารย์ ตัวอย่าง\n\nSURGERY WOR"
         },
@@ -188,8 +204,9 @@
           "slug": "02",
           "key": "desktop-staff-02",
           "title": "New admissions",
-          "gap": -158,
+          "gap": 12,
           "variant": "custom",
+          "anchor": "local heading to next visible section",
           "overflow": 0,
           "first": "เคสรับใหม่\nเคสรอบปัจจุบัน\n3\nOperative\n0\nNon-op"
         },
@@ -201,6 +218,7 @@
           "title": "ประชุมวันศุกร์",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ประชุมวันศุกร์\n\nอาจารย์ ตัวอย่าง\n\nประชุมวันศุก"
         },
@@ -212,6 +230,7 @@
           "title": "ปฏิทินกิจกรรม",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ปฏิทินสอบและกิจกรรม\n\nอาจารย์ ตัวอย่าง\n\nปฏิทินส"
         },
@@ -223,6 +242,7 @@
           "title": "คิว OR / Rotation / เวรวันนี้",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "คิว OR / Rotation / เวรวันนี้\n\nอาจารย์ ตัวอย่า"
         },
@@ -234,6 +254,7 @@
           "title": "รอประเมิน",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "รายการรอ Staff ประเมิน\n\nอาจารย์ ตัวอย่าง\n\nแบบป"
         },
@@ -245,6 +266,7 @@
           "title": "สแกน QR",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "สแกน QR เพื่อประเมิน\n\nอาจารย์ ตัวอย่าง\n\nสแกน Q"
         },
@@ -256,6 +278,7 @@
           "title": "ภาพรวม EPA / PBA",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "Dashboard การประเมิน\n\nอาจารย์ ตัวอย่าง\n\nมี 1 ร"
         },
@@ -267,6 +290,7 @@
           "title": "ประวัติการประเมิน",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ประวัติการประเมิน\n\nอาจารย์ ตัวอย่าง\n\nResident "
         },
@@ -278,6 +302,7 @@
           "title": "ผลการสอบ",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ผลการสอบ\n\nอาจารย์ ตัวอย่าง\n\nผล X-ray & Anatomy"
         },
@@ -289,6 +314,7 @@
           "title": "เช็คชื่อประชุม",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "เช็คชื่อ MM & Grand Round\n\nอาจารย์ ตัวอย่าง\n\nเ"
         },
@@ -300,6 +326,7 @@
           "title": "คลังวิดีโอ",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "คลังวิดีโอ\n\nอาจารย์ ตัวอย่าง\n\nRESIDENT CORNER\n"
         },
@@ -311,6 +338,7 @@
           "title": "การแจ้งเตือน",
           "gap": 20,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "การแจ้งเตือน\nกล่องแจ้งเตือน\nยังไม่อ่าน (0)\nประ"
         },
@@ -322,6 +350,7 @@
           "title": "บัญชีที่เชื่อมต่อ",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "บัญชีที่เชื่อมต่อ\n\nอาจารย์ ตัวอย่าง\n\nRESIDENT "
         },
@@ -333,6 +362,7 @@
           "title": "หน้าแรก",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "Resident Corner\n\nผู้ดูแล ทดสอบ\n\nSURGERY WORKSP"
         },
@@ -342,8 +372,9 @@
           "slug": "02",
           "key": "desktop-admin-02",
           "title": "New admissions",
-          "gap": -158,
+          "gap": 12,
           "variant": "custom",
+          "anchor": "local heading to next visible section",
           "overflow": 0,
           "first": "เคสรับใหม่\nเคสรอบปัจจุบัน\n3\nOperative\n0\nNon-op"
         },
@@ -355,6 +386,7 @@
           "title": "ประชุมวันศุกร์",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ประชุมวันศุกร์\n\nผู้ดูแล ทดสอบ\n\nประชุมวันศุกร์ท"
         },
@@ -366,6 +398,7 @@
           "title": "ปฏิทินกิจกรรม",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ปฏิทินสอบและกิจกรรม\n\nผู้ดูแล ทดสอบ\n\nปฏิทินสอบแ"
         },
@@ -383,6 +416,7 @@
           "title": "คิว OR / Rotation / เวรวันนี้",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "คิว OR / Rotation / เวรวันนี้\n\nผู้ดูแล ทดสอบ\n\n"
         },
@@ -394,6 +428,7 @@
           "title": "MM & Grand Round",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "MM & Grand Round\n\nผู้ดูแล ทดสอบ\n\nรอบประชุมและเ"
         },
@@ -405,6 +440,7 @@
           "title": "คลังวิดีโอ",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "คลังวิดีโอ\n\nผู้ดูแล ทดสอบ\n\nRESIDENT CORNER\n\nทบ"
         },
@@ -416,6 +452,7 @@
           "title": "ภาพรวม EPA / PBA",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "Dashboard การประเมิน\n\nผู้ดูแล ทดสอบ\n\nResident\n"
         },
@@ -427,6 +464,7 @@
           "title": "ผลการประเมินของ Resident",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ผลการประเมินของ Resident\n\nผู้ดูแล ทดสอบ\n\nผลการ"
         },
@@ -438,6 +476,7 @@
           "title": "การสอบ",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "การสอบ\n\nผู้ดูแล ทดสอบ\n\nX-ray & Anatomy · นำเข้"
         },
@@ -449,6 +488,7 @@
           "title": "การแจ้งเตือน",
           "gap": 20,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "การแจ้งเตือน\nงานที่ Admin ต้องติดตาม\n\nกระดิ่ง "
         },
@@ -460,6 +500,7 @@
           "title": "Export ข้อมูล",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "Export ข้อมูลการประเมิน\n\nผู้ดูแล ทดสอบ\n\nเลือกข"
         },
@@ -469,8 +510,9 @@
           "slug": "13",
           "key": "desktop-admin-13",
           "title": "จัดการระบบ",
-          "gap": 12,
+          "gap": 10,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "จัดการระบบ Resident\n\nผู้ดูแล ทดสอบ\n\nบัญชีและคำ"
         },
@@ -482,6 +524,7 @@
           "title": "บัญชีที่เชื่อมต่อ",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "บัญชีที่เชื่อมต่อ\n\nผู้ดูแล ทดสอบ\n\nRESIDENT COR"
         },
@@ -493,6 +536,7 @@
           "title": "หน้าแรก",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "Resident Corner\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nSU"
         },
@@ -504,6 +548,7 @@
           "title": "My space",
           "gap": 18,
           "variant": "custom",
+          "anchor": "local heading to next visible section",
           "overflow": 0,
           "first": "My space\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2 · ปีการศึก"
         },
@@ -515,6 +560,7 @@
           "title": "New admissions",
           "gap": 8,
           "variant": "custom",
+          "anchor": "local heading to next visible section",
           "overflow": 0,
           "first": "เคสรับใหม่\nเพิ่มเคส\n\nยังไม่เปิดให้บันทึกเคสพร้"
         },
@@ -526,6 +572,7 @@
           "title": "ประชุมวันศุกร์",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ประชุมวันศุกร์\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nประ"
         },
@@ -537,6 +584,7 @@
           "title": "ปฏิทินกิจกรรม",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ปฏิทินสอบและกิจกรรม\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2"
         },
@@ -548,6 +596,7 @@
           "title": "คิว OR / Rotation / เวรวันนี้",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "คิว OR / Rotation / เวรวันนี้\n\nนพ.ตัวอย่าง ทดส"
         },
@@ -559,6 +608,7 @@
           "title": "เช็คชื่อประชุม",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "เช็คชื่อ MM & Grand Round\n\nนพ.ตัวอย่าง ทดสอบ ·"
         },
@@ -570,6 +620,7 @@
           "title": "คลังวิดีโอ",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "คลังวิดีโอ\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nRESIDEN"
         },
@@ -581,6 +632,7 @@
           "title": "ส่งแบบประเมิน",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ส่งแบบประเมิน EPA/PBA\n\nนพ.ตัวอย่าง ทดสอบ · PGY"
         },
@@ -592,6 +644,7 @@
           "title": "QR ของฉัน",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "QR ของฉัน\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nนพ.ตัวอย"
         },
@@ -603,6 +656,7 @@
           "title": "ภาพรวม EPA / PBA",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "Dashboard การประเมิน\n\nนพ.ตัวอย่าง ทดสอบ · PGY "
         },
@@ -614,6 +668,7 @@
           "title": "ผลการประเมินของฉัน",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ผลการประเมินของฉัน\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n"
         },
@@ -625,6 +680,7 @@
           "title": "ผลการสอบของฉัน",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ผลการสอบของฉัน\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nผล "
         },
@@ -636,6 +692,7 @@
           "title": "การแจ้งเตือน",
           "gap": 20,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "การแจ้งเตือน\nกล่องแจ้งเตือน\nยังไม่อ่าน (0)\nประ"
         },
@@ -647,6 +704,7 @@
           "title": "บัญชีที่เชื่อมต่อ",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "บัญชีที่เชื่อมต่อ\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\n"
         },
@@ -658,6 +716,7 @@
           "title": "หน้าแรก",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "Resident Corner\n\nอาจารย์ ตัวอย่าง\n\nSURGERY WOR"
         },
@@ -669,6 +728,7 @@
           "title": "New admissions",
           "gap": 8,
           "variant": "custom",
+          "anchor": "local heading to next visible section",
           "overflow": 0,
           "first": "เคสรับใหม่\n\nรอบนี้ 3 เคส · 0 Operative · 0 Non"
         },
@@ -680,6 +740,7 @@
           "title": "ประชุมวันศุกร์",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ประชุมวันศุกร์\n\nอาจารย์ ตัวอย่าง\n\nประชุมวันศุก"
         },
@@ -691,6 +752,7 @@
           "title": "ปฏิทินกิจกรรม",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ปฏิทินสอบและกิจกรรม\n\nอาจารย์ ตัวอย่าง\n\nปฏิทินส"
         },
@@ -702,6 +764,7 @@
           "title": "คิว OR / Rotation / เวรวันนี้",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "คิว OR / Rotation / เวรวันนี้\n\nอาจารย์ ตัวอย่า"
         },
@@ -713,6 +776,7 @@
           "title": "รอประเมิน",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "รายการรอ Staff ประเมิน\n\nอาจารย์ ตัวอย่าง\n\nแบบป"
         },
@@ -724,6 +788,7 @@
           "title": "สแกน QR",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "สแกน QR เพื่อประเมิน\n\nอาจารย์ ตัวอย่าง\n\nสแกน Q"
         },
@@ -735,6 +800,7 @@
           "title": "ภาพรวม EPA / PBA",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "Dashboard การประเมิน\n\nอาจารย์ ตัวอย่าง\n\nมี 1 ร"
         },
@@ -746,6 +812,7 @@
           "title": "ประวัติการประเมิน",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ประวัติการประเมิน\n\nอาจารย์ ตัวอย่าง\n\nResident "
         },
@@ -757,6 +824,7 @@
           "title": "ผลการสอบ",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ผลการสอบ\n\nอาจารย์ ตัวอย่าง\n\nผล X-ray & Anatomy"
         },
@@ -768,6 +836,7 @@
           "title": "เช็คชื่อประชุม",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "เช็คชื่อ MM & Grand Round\n\nอาจารย์ ตัวอย่าง\n\nเ"
         },
@@ -779,6 +848,7 @@
           "title": "คลังวิดีโอ",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "คลังวิดีโอ\n\nอาจารย์ ตัวอย่าง\n\nRESIDENT CORNER\n"
         },
@@ -790,6 +860,7 @@
           "title": "การแจ้งเตือน",
           "gap": 20,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "การแจ้งเตือน\nกล่องแจ้งเตือน\nยังไม่อ่าน (0)\nประ"
         },
@@ -801,6 +872,7 @@
           "title": "บัญชีที่เชื่อมต่อ",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "บัญชีที่เชื่อมต่อ\n\nอาจารย์ ตัวอย่าง\n\nRESIDENT "
         },
@@ -812,6 +884,7 @@
           "title": "หน้าแรก",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "Resident Corner\n\nผู้ดูแล ทดสอบ\n\nSURGERY WORKSP"
         },
@@ -823,6 +896,7 @@
           "title": "New admissions",
           "gap": 8,
           "variant": "custom",
+          "anchor": "local heading to next visible section",
           "overflow": 0,
           "first": "เคสรับใหม่\n\nรอบนี้ 3 เคส · 0 Operative · 0 Non"
         },
@@ -834,6 +908,7 @@
           "title": "ประชุมวันศุกร์",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ประชุมวันศุกร์\n\nผู้ดูแล ทดสอบ\n\nประชุมวันศุกร์ท"
         },
@@ -845,6 +920,7 @@
           "title": "ปฏิทินกิจกรรม",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ปฏิทินสอบและกิจกรรม\n\nผู้ดูแล ทดสอบ\n\nปฏิทินสอบแ"
         },
@@ -862,6 +938,7 @@
           "title": "คิว OR / Rotation / เวรวันนี้",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "คิว OR / Rotation / เวรวันนี้\n\nผู้ดูแล ทดสอบ\n\n"
         },
@@ -873,6 +950,7 @@
           "title": "MM & Grand Round",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "MM & Grand Round\n\nผู้ดูแล ทดสอบ\n\nรอบประชุมและเ"
         },
@@ -884,6 +962,7 @@
           "title": "คลังวิดีโอ",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "คลังวิดีโอ\n\nผู้ดูแล ทดสอบ\n\nRESIDENT CORNER\n\nทบ"
         },
@@ -895,6 +974,7 @@
           "title": "ภาพรวม EPA / PBA",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "Dashboard การประเมิน\n\nผู้ดูแล ทดสอบ\n\nResident\n"
         },
@@ -906,6 +986,7 @@
           "title": "ผลการประเมินของ Resident",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ผลการประเมินของ Resident\n\nผู้ดูแล ทดสอบ\n\nผลการ"
         },
@@ -917,6 +998,7 @@
           "title": "การสอบ",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "การสอบ\n\nผู้ดูแล ทดสอบ\n\nX-ray & Anatomy · นำเข้"
         },
@@ -928,6 +1010,7 @@
           "title": "การแจ้งเตือน",
           "gap": 20,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "การแจ้งเตือน\nงานที่ Admin ต้องติดตาม\n\nกระดิ่ง "
         },
@@ -939,6 +1022,7 @@
           "title": "Export ข้อมูล",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "Export ข้อมูลการประเมิน\n\nผู้ดูแล ทดสอบ\n\nเลือกข"
         },
@@ -948,8 +1032,9 @@
           "slug": "13",
           "key": "mobile-admin-13",
           "title": "จัดการระบบ",
-          "gap": -59,
-          "variant": "shared",
+          "gap": 8,
+          "variant": "toolbar",
+          "anchor": "mobile header to visible admin tabs",
           "overflow": 0,
           "first": "จัดการระบบ Resident\n\nผู้ดูแล ทดสอบ\n\nบัญชีและคำ"
         },
@@ -961,6 +1046,7 @@
           "title": "บัญชีที่เชื่อมต่อ",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "บัญชีที่เชื่อมต่อ\n\nผู้ดูแล ทดสอบ\n\nRESIDENT COR"
         },
@@ -972,6 +1058,7 @@
           "title": "หน้าแรก",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "Resident Corner\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nSU"
         },
@@ -983,6 +1070,7 @@
           "title": "My space",
           "gap": 18,
           "variant": "custom",
+          "anchor": "local heading to next visible section",
           "overflow": 0,
           "first": "My space\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2 · ปีการศึก"
         },
@@ -994,6 +1082,7 @@
           "title": "New admissions",
           "gap": 12,
           "variant": "custom",
+          "anchor": "local heading to next visible section",
           "overflow": 0,
           "first": "เคสรับใหม่\nเพิ่มเคส\n\nยังไม่เปิดให้บันทึกเคสพร้"
         },
@@ -1005,6 +1094,7 @@
           "title": "ประชุมวันศุกร์",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ประชุมวันศุกร์\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nประ"
         },
@@ -1016,6 +1106,7 @@
           "title": "ปฏิทินกิจกรรม",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ปฏิทินสอบและกิจกรรม\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2"
         },
@@ -1027,6 +1118,7 @@
           "title": "คิว OR / Rotation / เวรวันนี้",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "คิว OR / Rotation / เวรวันนี้\n\nนพ.ตัวอย่าง ทดส"
         },
@@ -1038,6 +1130,7 @@
           "title": "เช็คชื่อประชุม",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "เช็คชื่อ MM & Grand Round\n\nนพ.ตัวอย่าง ทดสอบ ·"
         },
@@ -1049,6 +1142,7 @@
           "title": "คลังวิดีโอ",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "คลังวิดีโอ\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nRESIDEN"
         },
@@ -1060,6 +1154,7 @@
           "title": "ส่งแบบประเมิน",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ส่งแบบประเมิน EPA/PBA\n\nนพ.ตัวอย่าง ทดสอบ · PGY"
         },
@@ -1071,6 +1166,7 @@
           "title": "QR ของฉัน",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "QR ของฉัน\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nนพ.ตัวอย"
         },
@@ -1082,6 +1178,7 @@
           "title": "ภาพรวม EPA / PBA",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "Dashboard การประเมิน\n\nนพ.ตัวอย่าง ทดสอบ · PGY "
         },
@@ -1093,6 +1190,7 @@
           "title": "ผลการประเมินของฉัน",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ผลการประเมินของฉัน\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n"
         },
@@ -1104,6 +1202,7 @@
           "title": "ผลการสอบของฉัน",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ผลการสอบของฉัน\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nผล "
         },
@@ -1115,6 +1214,7 @@
           "title": "การแจ้งเตือน",
           "gap": 20,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "การแจ้งเตือน\nกล่องแจ้งเตือน\nยังไม่อ่าน (0)\nประ"
         },
@@ -1126,6 +1226,7 @@
           "title": "บัญชีที่เชื่อมต่อ",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "บัญชีที่เชื่อมต่อ\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\n"
         },
@@ -1137,6 +1238,7 @@
           "title": "หน้าแรก",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "Resident Corner\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nSU"
         },
@@ -1148,6 +1250,7 @@
           "title": "My space",
           "gap": 18,
           "variant": "custom",
+          "anchor": "local heading to next visible section",
           "overflow": 0,
           "first": "My space\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2 · ปีการศึก"
         },
@@ -1159,6 +1262,7 @@
           "title": "New admissions",
           "gap": 8,
           "variant": "custom",
+          "anchor": "local heading to next visible section",
           "overflow": 0,
           "first": "เคสรับใหม่\nเพิ่มเคส\n\nยังไม่เปิดให้บันทึกเคสพร้"
         },
@@ -1170,6 +1274,7 @@
           "title": "ประชุมวันศุกร์",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ประชุมวันศุกร์\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nประ"
         },
@@ -1181,6 +1286,7 @@
           "title": "ปฏิทินกิจกรรม",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ปฏิทินสอบและกิจกรรม\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2"
         },
@@ -1192,6 +1298,7 @@
           "title": "คิว OR / Rotation / เวรวันนี้",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "คิว OR / Rotation / เวรวันนี้\n\nนพ.ตัวอย่าง ทดส"
         },
@@ -1203,6 +1310,7 @@
           "title": "เช็คชื่อประชุม",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "เช็คชื่อ MM & Grand Round\n\nนพ.ตัวอย่าง ทดสอบ ·"
         },
@@ -1214,6 +1322,7 @@
           "title": "คลังวิดีโอ",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "คลังวิดีโอ\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nRESIDEN"
         },
@@ -1225,6 +1334,7 @@
           "title": "ส่งแบบประเมิน",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ส่งแบบประเมิน EPA/PBA\n\nนพ.ตัวอย่าง ทดสอบ · PGY"
         },
@@ -1236,6 +1346,7 @@
           "title": "QR ของฉัน",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "QR ของฉัน\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nนพ.ตัวอย"
         },
@@ -1247,6 +1358,7 @@
           "title": "ภาพรวม EPA / PBA",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "Dashboard การประเมิน\n\nนพ.ตัวอย่าง ทดสอบ · PGY "
         },
@@ -1258,6 +1370,7 @@
           "title": "ผลการประเมินของฉัน",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ผลการประเมินของฉัน\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n"
         },
@@ -1269,6 +1382,7 @@
           "title": "ผลการสอบของฉัน",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ผลการสอบของฉัน\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nผล "
         },
@@ -1280,6 +1394,7 @@
           "title": "การแจ้งเตือน",
           "gap": 20,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "การแจ้งเตือน\nกล่องแจ้งเตือน\nยังไม่อ่าน (0)\nประ"
         },
@@ -1291,6 +1406,7 @@
           "title": "บัญชีที่เชื่อมต่อ",
           "gap": 44,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "บัญชีที่เชื่อมต่อ\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\n"
         }
@@ -1389,6 +1505,7 @@
           "title": "หน้าแรก",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "Resident Corner\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nSU"
         },
@@ -1400,6 +1517,7 @@
           "title": "My space",
           "gap": 18,
           "variant": "custom",
+          "anchor": "local heading to next visible section",
           "overflow": 0,
           "first": "My space\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2 · ปีการศึก"
         },
@@ -1411,6 +1529,7 @@
           "title": "New admissions",
           "gap": 12,
           "variant": "custom",
+          "anchor": "local heading to next visible section",
           "overflow": 0,
           "first": "เคสรับใหม่\nเพิ่มเคส\n\nยังไม่เปิดให้บันทึกเคสพร้"
         },
@@ -1422,6 +1541,7 @@
           "title": "ประชุมวันศุกร์",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ประชุมวันศุกร์\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nประ"
         },
@@ -1433,6 +1553,7 @@
           "title": "ปฏิทินกิจกรรม",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ปฏิทินสอบและกิจกรรม\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2"
         },
@@ -1444,6 +1565,7 @@
           "title": "คิว OR / Rotation / เวรวันนี้",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "คิว OR / Rotation / เวรวันนี้\n\nนพ.ตัวอย่าง ทดส"
         },
@@ -1455,6 +1577,7 @@
           "title": "เช็คชื่อประชุม",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "เช็คชื่อ MM & Grand Round\n\nนพ.ตัวอย่าง ทดสอบ ·"
         },
@@ -1466,6 +1589,7 @@
           "title": "คลังวิดีโอ",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "คลังวิดีโอ\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nRESIDEN"
         },
@@ -1477,6 +1601,7 @@
           "title": "ส่งแบบประเมิน",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ส่งแบบประเมิน EPA/PBA\n\nนพ.ตัวอย่าง ทดสอบ · PGY"
         },
@@ -1488,6 +1613,7 @@
           "title": "QR ของฉัน",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "QR ของฉัน\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nนพ.ตัวอย"
         },
@@ -1499,6 +1625,7 @@
           "title": "ภาพรวม EPA / PBA",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "Dashboard การประเมิน\n\nนพ.ตัวอย่าง ทดสอบ · PGY "
         },
@@ -1510,6 +1637,7 @@
           "title": "ผลการประเมินของฉัน",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ผลการประเมินของฉัน\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n"
         },
@@ -1521,6 +1649,7 @@
           "title": "ผลการสอบของฉัน",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ผลการสอบของฉัน\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nผล "
         },
@@ -1532,6 +1661,7 @@
           "title": "การแจ้งเตือน",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "การแจ้งเตือน\nกล่องแจ้งเตือน\nยังไม่อ่าน (0)\nประ"
         },
@@ -1543,6 +1673,7 @@
           "title": "บัญชีที่เชื่อมต่อ",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "บัญชีที่เชื่อมต่อ\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\n"
         },
@@ -1554,6 +1685,7 @@
           "title": "หน้าแรก",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "Resident Corner\n\nอาจารย์ ตัวอย่าง\n\nSURGERY WOR"
         },
@@ -1563,8 +1695,9 @@
           "slug": "02",
           "key": "desktop-staff-02",
           "title": "New admissions",
-          "gap": -158,
+          "gap": 12,
           "variant": "custom",
+          "anchor": "local heading to next visible section",
           "overflow": 0,
           "first": "เคสรับใหม่\nเคสรอบปัจจุบัน\n3\nOperative\n0\nNon-op"
         },
@@ -1576,6 +1709,7 @@
           "title": "ประชุมวันศุกร์",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ประชุมวันศุกร์\n\nอาจารย์ ตัวอย่าง\n\nประชุมวันศุก"
         },
@@ -1587,6 +1721,7 @@
           "title": "ปฏิทินกิจกรรม",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ปฏิทินสอบและกิจกรรม\n\nอาจารย์ ตัวอย่าง\n\nปฏิทินส"
         },
@@ -1598,6 +1733,7 @@
           "title": "คิว OR / Rotation / เวรวันนี้",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "คิว OR / Rotation / เวรวันนี้\n\nอาจารย์ ตัวอย่า"
         },
@@ -1609,6 +1745,7 @@
           "title": "รอประเมิน",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "รายการรอ Staff ประเมิน\n\nอาจารย์ ตัวอย่าง\n\nแบบป"
         },
@@ -1620,6 +1757,7 @@
           "title": "สแกน QR",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "สแกน QR เพื่อประเมิน\n\nอาจารย์ ตัวอย่าง\n\nสแกน Q"
         },
@@ -1631,6 +1769,7 @@
           "title": "ภาพรวม EPA / PBA",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "Dashboard การประเมิน\n\nอาจารย์ ตัวอย่าง\n\nมี 1 ร"
         },
@@ -1642,6 +1781,7 @@
           "title": "ประวัติการประเมิน",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ประวัติการประเมิน\n\nอาจารย์ ตัวอย่าง\n\nResident "
         },
@@ -1653,6 +1793,7 @@
           "title": "ผลการสอบ",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ผลการสอบ\n\nอาจารย์ ตัวอย่าง\n\nผล X-ray & Anatomy"
         },
@@ -1664,6 +1805,7 @@
           "title": "เช็คชื่อประชุม",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "เช็คชื่อ MM & Grand Round\n\nอาจารย์ ตัวอย่าง\n\nเ"
         },
@@ -1675,6 +1817,7 @@
           "title": "คลังวิดีโอ",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "คลังวิดีโอ\n\nอาจารย์ ตัวอย่าง\n\nRESIDENT CORNER\n"
         },
@@ -1686,6 +1829,7 @@
           "title": "การแจ้งเตือน",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "การแจ้งเตือน\nกล่องแจ้งเตือน\nยังไม่อ่าน (0)\nประ"
         },
@@ -1697,6 +1841,7 @@
           "title": "บัญชีที่เชื่อมต่อ",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "บัญชีที่เชื่อมต่อ\n\nอาจารย์ ตัวอย่าง\n\nRESIDENT "
         },
@@ -1708,6 +1853,7 @@
           "title": "หน้าแรก",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "Resident Corner\n\nผู้ดูแล ทดสอบ\n\nSURGERY WORKSP"
         },
@@ -1717,8 +1863,9 @@
           "slug": "02",
           "key": "desktop-admin-02",
           "title": "New admissions",
-          "gap": -158,
+          "gap": 12,
           "variant": "custom",
+          "anchor": "local heading to next visible section",
           "overflow": 0,
           "first": "เคสรับใหม่\nเคสรอบปัจจุบัน\n3\nOperative\n0\nNon-op"
         },
@@ -1730,6 +1877,7 @@
           "title": "ประชุมวันศุกร์",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ประชุมวันศุกร์\n\nผู้ดูแล ทดสอบ\n\nประชุมวันศุกร์ท"
         },
@@ -1741,6 +1889,7 @@
           "title": "ปฏิทินกิจกรรม",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ปฏิทินสอบและกิจกรรม\n\nผู้ดูแล ทดสอบ\n\nปฏิทินสอบแ"
         },
@@ -1758,6 +1907,7 @@
           "title": "คิว OR / Rotation / เวรวันนี้",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "คิว OR / Rotation / เวรวันนี้\n\nผู้ดูแล ทดสอบ\n\n"
         },
@@ -1769,6 +1919,7 @@
           "title": "MM & Grand Round",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "MM & Grand Round\n\nผู้ดูแล ทดสอบ\n\nรอบประชุมและเ"
         },
@@ -1780,6 +1931,7 @@
           "title": "คลังวิดีโอ",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "คลังวิดีโอ\n\nผู้ดูแล ทดสอบ\n\nRESIDENT CORNER\n\nทบ"
         },
@@ -1791,6 +1943,7 @@
           "title": "ภาพรวม EPA / PBA",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "Dashboard การประเมิน\n\nผู้ดูแล ทดสอบ\n\nResident\n"
         },
@@ -1802,6 +1955,7 @@
           "title": "ผลการประเมินของ Resident",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ผลการประเมินของ Resident\n\nผู้ดูแล ทดสอบ\n\nผลการ"
         },
@@ -1813,6 +1967,7 @@
           "title": "การสอบ",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "การสอบ\n\nผู้ดูแล ทดสอบ\n\nX-ray & Anatomy · นำเข้"
         },
@@ -1824,6 +1979,7 @@
           "title": "การแจ้งเตือน",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "การแจ้งเตือน\nงานที่ Admin ต้องติดตาม\n\nกระดิ่ง "
         },
@@ -1835,6 +1991,7 @@
           "title": "Export ข้อมูล",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "Export ข้อมูลการประเมิน\n\nผู้ดูแล ทดสอบ\n\nเลือกข"
         },
@@ -1844,8 +2001,9 @@
           "slug": "13",
           "key": "desktop-admin-13",
           "title": "จัดการระบบ",
-          "gap": 18,
+          "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "จัดการระบบ Resident\n\nผู้ดูแล ทดสอบ\n\nบัญชีและคำ"
         },
@@ -1857,6 +2015,7 @@
           "title": "บัญชีที่เชื่อมต่อ",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "บัญชีที่เชื่อมต่อ\n\nผู้ดูแล ทดสอบ\n\nRESIDENT COR"
         },
@@ -1868,6 +2027,7 @@
           "title": "หน้าแรก",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "Resident Corner\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nSU"
         },
@@ -1879,6 +2039,7 @@
           "title": "My space",
           "gap": 18,
           "variant": "custom",
+          "anchor": "local heading to next visible section",
           "overflow": 0,
           "first": "My space\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2 · ปีการศึก"
         },
@@ -1890,6 +2051,7 @@
           "title": "New admissions",
           "gap": 8,
           "variant": "custom",
+          "anchor": "local heading to next visible section",
           "overflow": 0,
           "first": "เคสรับใหม่\nเพิ่มเคส\n\nยังไม่เปิดให้บันทึกเคสพร้"
         },
@@ -1901,6 +2063,7 @@
           "title": "ประชุมวันศุกร์",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ประชุมวันศุกร์\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nประ"
         },
@@ -1912,6 +2075,7 @@
           "title": "ปฏิทินกิจกรรม",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ปฏิทินสอบและกิจกรรม\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2"
         },
@@ -1923,6 +2087,7 @@
           "title": "คิว OR / Rotation / เวรวันนี้",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "คิว OR / Rotation / เวรวันนี้\n\nนพ.ตัวอย่าง ทดส"
         },
@@ -1934,6 +2099,7 @@
           "title": "เช็คชื่อประชุม",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "เช็คชื่อ MM & Grand Round\n\nนพ.ตัวอย่าง ทดสอบ ·"
         },
@@ -1945,6 +2111,7 @@
           "title": "คลังวิดีโอ",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "คลังวิดีโอ\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nRESIDEN"
         },
@@ -1956,6 +2123,7 @@
           "title": "ส่งแบบประเมิน",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ส่งแบบประเมิน EPA/PBA\n\nนพ.ตัวอย่าง ทดสอบ · PGY"
         },
@@ -1967,6 +2135,7 @@
           "title": "QR ของฉัน",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "QR ของฉัน\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nนพ.ตัวอย"
         },
@@ -1978,6 +2147,7 @@
           "title": "ภาพรวม EPA / PBA",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "Dashboard การประเมิน\n\nนพ.ตัวอย่าง ทดสอบ · PGY "
         },
@@ -1989,6 +2159,7 @@
           "title": "ผลการประเมินของฉัน",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ผลการประเมินของฉัน\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n"
         },
@@ -2000,6 +2171,7 @@
           "title": "ผลการสอบของฉัน",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ผลการสอบของฉัน\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nผล "
         },
@@ -2011,6 +2183,7 @@
           "title": "การแจ้งเตือน",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "การแจ้งเตือน\nกล่องแจ้งเตือน\nยังไม่อ่าน (0)\nประ"
         },
@@ -2022,6 +2195,7 @@
           "title": "บัญชีที่เชื่อมต่อ",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "บัญชีที่เชื่อมต่อ\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\n"
         },
@@ -2033,6 +2207,7 @@
           "title": "หน้าแรก",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "Resident Corner\n\nอาจารย์ ตัวอย่าง\n\nSURGERY WOR"
         },
@@ -2044,6 +2219,7 @@
           "title": "New admissions",
           "gap": 8,
           "variant": "custom",
+          "anchor": "local heading to next visible section",
           "overflow": 0,
           "first": "เคสรับใหม่\n\nรอบนี้ 3 เคส · 0 Operative · 0 Non"
         },
@@ -2055,6 +2231,7 @@
           "title": "ประชุมวันศุกร์",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ประชุมวันศุกร์\n\nอาจารย์ ตัวอย่าง\n\nประชุมวันศุก"
         },
@@ -2066,6 +2243,7 @@
           "title": "ปฏิทินกิจกรรม",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ปฏิทินสอบและกิจกรรม\n\nอาจารย์ ตัวอย่าง\n\nปฏิทินส"
         },
@@ -2077,6 +2255,7 @@
           "title": "คิว OR / Rotation / เวรวันนี้",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "คิว OR / Rotation / เวรวันนี้\n\nอาจารย์ ตัวอย่า"
         },
@@ -2088,6 +2267,7 @@
           "title": "รอประเมิน",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "รายการรอ Staff ประเมิน\n\nอาจารย์ ตัวอย่าง\n\nแบบป"
         },
@@ -2099,6 +2279,7 @@
           "title": "สแกน QR",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "สแกน QR เพื่อประเมิน\n\nอาจารย์ ตัวอย่าง\n\nสแกน Q"
         },
@@ -2110,6 +2291,7 @@
           "title": "ภาพรวม EPA / PBA",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "Dashboard การประเมิน\n\nอาจารย์ ตัวอย่าง\n\nมี 1 ร"
         },
@@ -2121,6 +2303,7 @@
           "title": "ประวัติการประเมิน",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ประวัติการประเมิน\n\nอาจารย์ ตัวอย่าง\n\nResident "
         },
@@ -2132,6 +2315,7 @@
           "title": "ผลการสอบ",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ผลการสอบ\n\nอาจารย์ ตัวอย่าง\n\nผล X-ray & Anatomy"
         },
@@ -2143,6 +2327,7 @@
           "title": "เช็คชื่อประชุม",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "เช็คชื่อ MM & Grand Round\n\nอาจารย์ ตัวอย่าง\n\nเ"
         },
@@ -2154,6 +2339,7 @@
           "title": "คลังวิดีโอ",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "คลังวิดีโอ\n\nอาจารย์ ตัวอย่าง\n\nRESIDENT CORNER\n"
         },
@@ -2165,6 +2351,7 @@
           "title": "การแจ้งเตือน",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "การแจ้งเตือน\nกล่องแจ้งเตือน\nยังไม่อ่าน (0)\nประ"
         },
@@ -2176,6 +2363,7 @@
           "title": "บัญชีที่เชื่อมต่อ",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "บัญชีที่เชื่อมต่อ\n\nอาจารย์ ตัวอย่าง\n\nRESIDENT "
         },
@@ -2187,6 +2375,7 @@
           "title": "หน้าแรก",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "Resident Corner\n\nผู้ดูแล ทดสอบ\n\nSURGERY WORKSP"
         },
@@ -2198,6 +2387,7 @@
           "title": "New admissions",
           "gap": 8,
           "variant": "custom",
+          "anchor": "local heading to next visible section",
           "overflow": 0,
           "first": "เคสรับใหม่\n\nรอบนี้ 3 เคส · 0 Operative · 0 Non"
         },
@@ -2209,6 +2399,7 @@
           "title": "ประชุมวันศุกร์",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ประชุมวันศุกร์\n\nผู้ดูแล ทดสอบ\n\nประชุมวันศุกร์ท"
         },
@@ -2220,6 +2411,7 @@
           "title": "ปฏิทินกิจกรรม",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ปฏิทินสอบและกิจกรรม\n\nผู้ดูแล ทดสอบ\n\nปฏิทินสอบแ"
         },
@@ -2237,6 +2429,7 @@
           "title": "คิว OR / Rotation / เวรวันนี้",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "คิว OR / Rotation / เวรวันนี้\n\nผู้ดูแล ทดสอบ\n\n"
         },
@@ -2248,6 +2441,7 @@
           "title": "MM & Grand Round",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "MM & Grand Round\n\nผู้ดูแล ทดสอบ\n\nรอบประชุมและเ"
         },
@@ -2259,6 +2453,7 @@
           "title": "คลังวิดีโอ",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "คลังวิดีโอ\n\nผู้ดูแล ทดสอบ\n\nRESIDENT CORNER\n\nทบ"
         },
@@ -2270,6 +2465,7 @@
           "title": "ภาพรวม EPA / PBA",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "Dashboard การประเมิน\n\nผู้ดูแล ทดสอบ\n\nResident\n"
         },
@@ -2281,6 +2477,7 @@
           "title": "ผลการประเมินของ Resident",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ผลการประเมินของ Resident\n\nผู้ดูแล ทดสอบ\n\nผลการ"
         },
@@ -2292,6 +2489,7 @@
           "title": "การสอบ",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "การสอบ\n\nผู้ดูแล ทดสอบ\n\nX-ray & Anatomy · นำเข้"
         },
@@ -2303,6 +2501,7 @@
           "title": "การแจ้งเตือน",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "การแจ้งเตือน\nงานที่ Admin ต้องติดตาม\n\nกระดิ่ง "
         },
@@ -2314,6 +2513,7 @@
           "title": "Export ข้อมูล",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "Export ข้อมูลการประเมิน\n\nผู้ดูแล ทดสอบ\n\nเลือกข"
         },
@@ -2323,8 +2523,9 @@
           "slug": "13",
           "key": "mobile-admin-13",
           "title": "จัดการระบบ",
-          "gap": -62,
-          "variant": "shared",
+          "gap": 8,
+          "variant": "toolbar",
+          "anchor": "mobile header to visible admin tabs",
           "overflow": 0,
           "first": "จัดการระบบ Resident\n\nผู้ดูแล ทดสอบ\n\nบัญชีและคำ"
         },
@@ -2336,6 +2537,7 @@
           "title": "บัญชีที่เชื่อมต่อ",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "บัญชีที่เชื่อมต่อ\n\nผู้ดูแล ทดสอบ\n\nRESIDENT COR"
         },
@@ -2347,6 +2549,7 @@
           "title": "หน้าแรก",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "Resident Corner\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nSU"
         },
@@ -2358,6 +2561,7 @@
           "title": "My space",
           "gap": 18,
           "variant": "custom",
+          "anchor": "local heading to next visible section",
           "overflow": 0,
           "first": "My space\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2 · ปีการศึก"
         },
@@ -2369,6 +2573,7 @@
           "title": "New admissions",
           "gap": 12,
           "variant": "custom",
+          "anchor": "local heading to next visible section",
           "overflow": 0,
           "first": "เคสรับใหม่\nเพิ่มเคส\n\nยังไม่เปิดให้บันทึกเคสพร้"
         },
@@ -2380,6 +2585,7 @@
           "title": "ประชุมวันศุกร์",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ประชุมวันศุกร์\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nประ"
         },
@@ -2391,6 +2597,7 @@
           "title": "ปฏิทินกิจกรรม",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ปฏิทินสอบและกิจกรรม\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2"
         },
@@ -2402,6 +2609,7 @@
           "title": "คิว OR / Rotation / เวรวันนี้",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "คิว OR / Rotation / เวรวันนี้\n\nนพ.ตัวอย่าง ทดส"
         },
@@ -2413,6 +2621,7 @@
           "title": "เช็คชื่อประชุม",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "เช็คชื่อ MM & Grand Round\n\nนพ.ตัวอย่าง ทดสอบ ·"
         },
@@ -2424,6 +2633,7 @@
           "title": "คลังวิดีโอ",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "คลังวิดีโอ\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nRESIDEN"
         },
@@ -2435,6 +2645,7 @@
           "title": "ส่งแบบประเมิน",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ส่งแบบประเมิน EPA/PBA\n\nนพ.ตัวอย่าง ทดสอบ · PGY"
         },
@@ -2446,6 +2657,7 @@
           "title": "QR ของฉัน",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "QR ของฉัน\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nนพ.ตัวอย"
         },
@@ -2457,6 +2669,7 @@
           "title": "ภาพรวม EPA / PBA",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "Dashboard การประเมิน\n\nนพ.ตัวอย่าง ทดสอบ · PGY "
         },
@@ -2468,6 +2681,7 @@
           "title": "ผลการประเมินของฉัน",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ผลการประเมินของฉัน\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n"
         },
@@ -2479,6 +2693,7 @@
           "title": "ผลการสอบของฉัน",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ผลการสอบของฉัน\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nผล "
         },
@@ -2490,6 +2705,7 @@
           "title": "การแจ้งเตือน",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "การแจ้งเตือน\nกล่องแจ้งเตือน\nยังไม่อ่าน (0)\nประ"
         },
@@ -2501,6 +2717,7 @@
           "title": "บัญชีที่เชื่อมต่อ",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "บัญชีที่เชื่อมต่อ\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\n"
         },
@@ -2512,6 +2729,7 @@
           "title": "หน้าแรก",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "Resident Corner\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nSU"
         },
@@ -2523,6 +2741,7 @@
           "title": "My space",
           "gap": 18,
           "variant": "custom",
+          "anchor": "local heading to next visible section",
           "overflow": 0,
           "first": "My space\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2 · ปีการศึก"
         },
@@ -2534,6 +2753,7 @@
           "title": "New admissions",
           "gap": 8,
           "variant": "custom",
+          "anchor": "local heading to next visible section",
           "overflow": 0,
           "first": "เคสรับใหม่\nเพิ่มเคส\n\nยังไม่เปิดให้บันทึกเคสพร้"
         },
@@ -2545,6 +2765,7 @@
           "title": "ประชุมวันศุกร์",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ประชุมวันศุกร์\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nประ"
         },
@@ -2556,6 +2777,7 @@
           "title": "ปฏิทินกิจกรรม",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ปฏิทินสอบและกิจกรรม\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2"
         },
@@ -2567,6 +2789,7 @@
           "title": "คิว OR / Rotation / เวรวันนี้",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "คิว OR / Rotation / เวรวันนี้\n\nนพ.ตัวอย่าง ทดส"
         },
@@ -2578,6 +2801,7 @@
           "title": "เช็คชื่อประชุม",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "เช็คชื่อ MM & Grand Round\n\nนพ.ตัวอย่าง ทดสอบ ·"
         },
@@ -2589,6 +2813,7 @@
           "title": "คลังวิดีโอ",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "คลังวิดีโอ\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nRESIDEN"
         },
@@ -2600,6 +2825,7 @@
           "title": "ส่งแบบประเมิน",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ส่งแบบประเมิน EPA/PBA\n\nนพ.ตัวอย่าง ทดสอบ · PGY"
         },
@@ -2611,6 +2837,7 @@
           "title": "QR ของฉัน",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "QR ของฉัน\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nนพ.ตัวอย"
         },
@@ -2622,6 +2849,7 @@
           "title": "ภาพรวม EPA / PBA",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "Dashboard การประเมิน\n\nนพ.ตัวอย่าง ทดสอบ · PGY "
         },
@@ -2633,6 +2861,7 @@
           "title": "ผลการประเมินของฉัน",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ผลการประเมินของฉัน\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n"
         },
@@ -2644,6 +2873,7 @@
           "title": "ผลการสอบของฉัน",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "ผลการสอบของฉัน\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\nผล "
         },
@@ -2655,6 +2885,7 @@
           "title": "การแจ้งเตือน",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "การแจ้งเตือน\nกล่องแจ้งเตือน\nยังไม่อ่าน (0)\nประ"
         },
@@ -2666,6 +2897,7 @@
           "title": "บัญชีที่เชื่อมต่อ",
           "gap": 16,
           "variant": "shared",
+          "anchor": "page title/subtitle to first panel",
           "overflow": 0,
           "first": "บัญชีที่เชื่อมต่อ\n\nนพ.ตัวอย่าง ทดสอบ · PGY 2\n\n"
         }
