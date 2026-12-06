@@ -3,7 +3,7 @@ import { confirmPasswordLink, getResidentSession, onAuthChange, loadResidentWork
 import ResidentPlatform from "./features/ResidentPlatform";
 import { clearHomeScreenBadge } from "./features/HomeScreenBadge";
 import LoginAppearance from "./components/LoginAppearance";
-import { createAppearanceVisit } from "./loginThemes.mjs";
+import { createAppearancePreference, THEME_PREFERENCE_KEY } from "./loginThemes.mjs";
 import { passwordConfirmation, isPasswordSetupRoute, keepWorkspaceOnRefreshError, residentRoleLabels, residentRoles, retryResidentClockSkew, shouldLoadResidentWorkspace } from "./residentAuth";
 
 function Login({ theme, onLogin, onRequestReset, onRetrySession, recoverable, error, initialMessage }) {
@@ -79,24 +79,26 @@ function browserAppearance() {
   try { storage = window.localStorage; } catch { /* Optional. */ }
   try { tabStorage = window.sessionStorage; } catch { /* Optional. */ }
   try { locks = navigator.locks; } catch { /* Optional. */ }
-  return createAppearanceVisit({ storage, tabStorage, locks });
+  return createAppearancePreference({ storage, tabStorage, locks });
 }
 
 export default function App() {
   const [confirmation, setConfirmation] = useState(() => passwordConfirmation(window.location));
   const confirmRoute = useRef(window.location.pathname === "/confirm-password");
   const [workspace, setWorkspace] = useState(undefined); const [error, setError] = useState(""); const [recoverable, setRecoverable] = useState(false); const [authMessage, setAuthMessage] = useState(""); const [needsPassword, setNeedsPassword] = useState(() => isPasswordSetupRoute(window.location)); const [passwordSession, setPasswordSession] = useState(() => isPasswordSetupRoute(window.location) ? undefined : null);
-  const [visit] = useState(browserAppearance);
-  const [theme, setTheme] = useState(visit.current);
-  const passwordRoute = confirmRoute.current || needsPassword || window.location.pathname === "/forgot-password";
-  const appearanceReady = passwordRoute || workspace !== undefined;
-  const resumeAppearance = !!workspace?.user || passwordRoute;
+  const [appearance] = useState(browserAppearance);
+  const [theme, setTheme] = useState(appearance.current);
   useEffect(() => {
-    if (!appearanceReady) return;
     let mounted = true;
-    visit.resolve(resumeAppearance).then(id => { if (mounted) setTheme(id); });
-    return () => { mounted = false; };
-  }, [visit, appearanceReady, resumeAppearance]);
+    function syncTheme(event) {
+      if (event.key === THEME_PREFERENCE_KEY) {
+        setTheme(appearance.sync());
+      }
+    }
+    window.addEventListener("storage", syncTheme);
+    appearance.resolve().then(() => { if (mounted) setTheme(appearance.current()); });
+    return () => { mounted = false; window.removeEventListener("storage", syncTheme); };
+  }, [appearance]);
   const refreshInFlight = useRef(null);
   const refreshQueued = useRef(null);
   const loginRole = useRef(null);
@@ -169,7 +171,7 @@ export default function App() {
   }
   const returnToLogin = () => leavePasswordSetup("/");
   const requestNewLink = () => leavePasswordSetup("/forgot-password");
-  if (!theme && appearanceReady) return <div className="resident-loading" role="status">กำลังเปิด Resident Corner…</div>;
+  if (!theme) return <div className="resident-loading" role="status">กำลังเปิด Resident Corner…</div>;
   if (confirmRoute.current) {
     if (!confirmation) return <PasswordSetupUnavailable theme={theme} onRequestNewLink={requestNewLink} onReturnToLogin={returnToLogin} />;
     return <PasswordLinkConfirmation theme={theme} confirmation={confirmation} onReturn={returnToLogin} onRequestNewLink={requestNewLink} onConfirm={async (value) => {
@@ -179,14 +181,14 @@ export default function App() {
     }} />;
   }
   if (needsPassword) {
-    if (passwordSession === undefined) return <div className="resident-loading">กำลังตรวจสอบลิงก์ตั้งรหัสผ่าน…</div>;
+    if (passwordSession === undefined) return <div className="resident-loading" data-workspace-theme={theme} role="status">กำลังตรวจสอบลิงก์ตั้งรหัสผ่าน…</div>;
     if (!passwordSession) return <PasswordSetupUnavailable theme={theme} onRequestNewLink={requestNewLink} onReturnToLogin={returnToLogin} />;
     return <PasswordSetup theme={theme} onSave={async (password) => { await updatePassword(password); await signOut(); window.history.replaceState({}, document.title, "/"); setNeedsPassword(false); setPasswordSession(null); setAuthMessage("ตั้งรหัสผ่านใหม่สำเร็จ กรุณาเข้าสู่ระบบอีกครั้ง"); setWorkspace(null); }} />;
   }
-  if (workspace === undefined) return <div className="resident-loading">กำลังเชื่อมต่อ Resident Surgery Assessment…</div>;
+  if (workspace === undefined) return <div className="resident-loading" data-workspace-theme={theme} role="status">กำลังเชื่อมต่อ Resident Surgery Assessment…</div>;
   if (!workspace || workspace.unauthorized) return <Login theme={theme} initialMessage={authMessage} error={workspace?.unauthorized ? "บัญชีนี้ยังไม่ได้รับสิทธิ์ในระบบ Resident Surgery Assessment" : error} recoverable={recoverable} onRetrySession={refresh} onLogin={async (credentials) => { setAuthMessage(""); loginRole.current = credentials.role; roleMismatch.current = ""; try { await signIn(credentials); } catch (signInError) { loginRole.current = null; throw signInError; } await refresh(); }} onRequestReset={requestPasswordReset} />;
   return <>
     {staleRefresh && <div className="resident-stale-banner" role="status">โหลดข้อมูลล่าสุดไม่สำเร็จ ข้อมูลบนจออาจยังไม่อัปเดต <button type="button" className="link-button" onClick={refresh}>ลองโหลดใหม่</button></div>}
-    <ResidentPlatform theme={theme} key={workspace.user.id + ":" + workspace.user.role} workspace={workspace} onRefresh={refresh} onLogout={async () => { await signOut(); setTheme(await visit.nextVisit()); setStaleRefresh(false); setWorkspace(null); }} />
+    <ResidentPlatform theme={theme} onThemeChange={id => setTheme(appearance.select(id))} key={workspace.user.id + ":" + workspace.user.role} workspace={workspace} onRefresh={refresh} onLogout={async () => { await signOut(); setStaleRefresh(false); setWorkspace(null); }} />
   </>;
 }

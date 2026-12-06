@@ -61,7 +61,7 @@
 .ms-form-row > summary { display:grid; grid-template-columns:30px minmax(0,1fr) auto 12px; align-items:center; gap:7px 10px; padding:13px 0; min-height:60px; cursor:pointer; list-style:none; }
 .ms-form-row > summary::-webkit-details-marker { display:none; }
 .ms-status { display:inline-block; max-width:100%; padding:4px 7px; border-radius:6px; font-size:12px; font-weight:600; color:var(--resident-muted); background:var(--canvas); overflow-wrap:anywhere; }
-.ms-status-reached, .ms-status-finished { background:var(--success-soft); color:var(--resident-green); }
+.ms-status-reached, .ms-status-finished { background:var(--success-soft); color:#08675e; }
 .ms-status-waiting { background:var(--warning-soft); color:var(--warning); }
 .ms-status-stuck { background:var(--danger-soft); color:var(--danger); }
 .ms-expand { font-size:15px; color:var(--resident-muted); }
@@ -78,7 +78,7 @@
 .ms-meeting-list { margin:14px 0 0; padding:0; list-style:none; }
 .ms-meeting-list li { display:flex; align-items:baseline; justify-content:space-between; gap:8px 20px; flex-wrap:wrap; padding:13px 0; border-top:1px solid var(--line); font-size:14px; }
 .ms-meeting-list span { color:var(--resident-muted); }
-.ms-note { margin:0 0 14px; padding:10px 14px; border-radius:8px; background:var(--warning-soft); border:1px solid var(--line); font-size:14px; }
+.ms-note { color:#714900; margin:0 0 14px; padding:10px 14px; border-radius:8px; background:var(--warning-soft); border:1px solid var(--line); font-size:14px; }
 .ms-error { padding:10px 0; color:var(--danger); font-weight:700; font-size:14px; }
 .ms-page .rc04-personal { gap:14px; }
 .ms-personal-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }

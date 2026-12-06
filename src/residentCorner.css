@@ -1,5 +1,5 @@
 /* Resident Corner shell: scoped so legacy records and forms retain their styles. */
-.corner-shell { --resident-green:#08675e; --resident-ink:#18383d; --resident-muted:#61777b; --resident-line:#dce5e6; background:#f3f6f7; gap:24px; }
+.corner-shell { --resident-green:#08675e; --resident-ink:#18383d; --resident-muted:#556b70; --resident-line:#dce5e6; background:#f3f6f7; gap:24px; }
 .corner-shell .app-sidebar { background:#0e3036; border-color:#0e3036; border-radius:16px; box-shadow:none; }
 .corner-shell .app-sidebar-brand { padding:0; border-bottom-color:#33535a; gap:4px; }
 .corner-shell .app-sidebar-brand strong { color:#fff; font-size:17px; }
@@ -24,22 +24,6 @@
 .corner-shell {
   --welcome-bg:#214b3d; --welcome-ink:#fbfcf1; --welcome-muted:#d5e7db;
   --welcome-button:#d8efd9; --welcome-button-ink:#163c2c; --welcome-line:#527363;
-}
-.corner-shell[data-workspace-theme="index"] {
-  --welcome-bg:#f8f8f1; --welcome-ink:#213b2a; --welcome-muted:#435b46;
-  --welcome-button:#426244; --welcome-button-ink:white; --welcome-line:#a8b8a6;
-}
-.corner-shell[data-workspace-theme="aperture"] {
-  --welcome-bg:#15252e; --welcome-ink:#eef4e8; --welcome-muted:#c0d2c9;
-  --welcome-button:#c8dfae; --welcome-button-ink:#172e22; --welcome-line:#536c73;
-}
-.corner-shell[data-workspace-theme="suture"] {
-  --welcome-bg:#fff; --welcome-ink:#17382b; --welcome-muted:#466153;
-  --welcome-button:#205b42; --welcome-button-ink:white; --welcome-line:#b6c4b7;
-}
-.corner-shell[data-workspace-theme="fold"] {
-  --welcome-bg:#eee7ef; --welcome-ink:#33273d; --welcome-muted:#62516b;
-  --welcome-button:#53405e; --welcome-button-ink:white; --welcome-line:#baacbf;
 }
 .corner-welcome {
   display:grid; position:relative; isolation:isolate; overflow:hidden; border:1px solid var(--welcome-line);

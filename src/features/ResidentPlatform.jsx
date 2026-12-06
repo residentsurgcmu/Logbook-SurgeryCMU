@@ -37,6 +37,7 @@ import { buildAssessmentInbox } from "../assessmentInbox";
 import AdminFollowupPanel from "./AdminFollowupPanel";
 import useAdminFollowup from "./useAdminFollowup";
 import { HomeScreenBadgeSettings, useHomeScreenBadge } from "./HomeScreenBadge";
+import AppearanceSettings from "./AppearanceSettings";
 import ResidentCases from "./ResidentCases";
 import ResidentConference from "./ResidentConference";
 import ResidentExportCenter from "./ResidentExportCenter";
@@ -767,6 +768,7 @@ const navIcons = {
   schedule: ScheduleIcon,
   calendar: CalendarIcon,
   accounts: KeyIcon,
+  appearance: SettingsIcon,
   request: PlusIcon,
   pending: ClipboardIcon,
   scan: ScanIcon,
@@ -784,7 +786,7 @@ const navIcons = {
   myspace: UserIcon,
 };
 
-export default function ResidentPlatform({ theme = "horizon", workspace, onRefresh, onLogout, renderModulePreview }) {
+export default function ResidentPlatform({ theme = "horizon", onThemeChange, workspace, onRefresh, onLogout, renderModulePreview }) {
   const routeToken = parseResidentQrToken(window.location.pathname);
   // Read the attendance token once. RoundCheckIn clears it (and the URL) after
   // the first check-in so switching tabs or reloading never re-submits an
@@ -910,6 +912,7 @@ export default function ResidentPlatform({ theme = "horizon", workspace, onRefre
   else
     nav.push(["exams", examsTitle]);
   nav.push(["videos", "คลังวิดีโอ"], ["schedule", SCHEDULE_TITLE], ["accounts", "บัญชีที่เชื่อมต่อ"]);
+  if (onThemeChange) nav.push(["appearance", "ตั้งค่าการแสดงผล"]);
   const titles = {
     home: "Resident Corner",
     myspace: "My space",
@@ -917,6 +920,7 @@ export default function ResidentPlatform({ theme = "horizon", workspace, onRefre
     calendar: "ปฏิทินสอบและกิจกรรม",
     schedule: SCHEDULE_TITLE,
     accounts: "บัญชีที่เชื่อมต่อ",
+    appearance: "ตั้งค่าการแสดงผล",
     dashboard: "Dashboard การประเมิน",
     request: fromMySpace ? "คำขอประเมินที่ส่ง" : "ส่งแบบประเมิน EPA/PBA",
     pending: "รายการรอ Staff ประเมิน",
@@ -1078,6 +1082,8 @@ export default function ResidentPlatform({ theme = "horizon", workspace, onRefre
         </div>}
         {tab === "home" ? (
           <ResidentCornerHome theme={theme} workspace={workspace} onNavigate={navigate} onOpenRequest={openScannedRequest} adminFollowupCount={worklist.count} personalUnreadCount={unreadCount} />
+        ) : tab === "appearance" ? (
+          <AppearanceSettings theme={theme} onThemeChange={onThemeChange} />
         ) : tab === "calendar" ? (
           <ResidentCalendar key={workspace.user.id} user={workspace.user} onNavigate={navigate} />
         ) : tab === "schedule" ? (
