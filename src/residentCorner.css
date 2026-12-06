@@ -47,6 +47,7 @@
   gap:12px 16px; padding:14px 16px; background:var(--welcome-bg); color:var(--welcome-ink);
 }
 .corner-welcome-copy { min-width:0; }
+.corner-welcome .corner-welcome-date { font-size:.8125rem; font-weight:650; line-height:1.45; }
 .corner-home-art { width:100%; max-width:190px; justify-self:end; pointer-events:none; }
 .corner-home-art svg { width:100%; height:auto; max-height:88px; display:block; }
 .corner-home .corner-welcome :is(.corner-eyebrow,p) { margin:0; color:var(--welcome-muted) !important; }

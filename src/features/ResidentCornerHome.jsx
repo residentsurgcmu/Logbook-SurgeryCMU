@@ -1,8 +1,13 @@
 import { SCHEDULE_TITLE } from "../embedLinkRules";
 import React from "react";
 import LoginArtwork from "../components/LoginArtwork";
+import { bangkokInput, calendarDayLabel } from "../calendarRules";
 import { BedIcon, BookIcon, CalendarIcon, ChevronIcon, ClipboardIcon, MicIcon, BellIcon, KeyIcon } from "../components/Icons";
 import { cornerSummary, CORNER_SERVICES } from "../residentCorner";
+
+const welcomeDate = new Intl.DateTimeFormat("th-TH", {
+  timeZone: "Asia/Bangkok", weekday: "long", day: "numeric", month: "short", year: "numeric",
+});
 
 function Shortcut({ title, description, icon: Icon, onClick }) {
   return <button type="button" className="corner-shortcut" onClick={onClick}>
@@ -17,14 +22,15 @@ export default function ResidentCornerHome({ theme, workspace, onNavigate, onOpe
   const admin = user.role === "admin";
   const summary = cornerSummary(workspace, personalUnreadCount);
   const names = new Map((workspace.allProfiles || workspace.profiles).map((person) => [person.id, person.name]));
-  const date = new Intl.DateTimeFormat("th-TH", { dateStyle: "full", timeZone: "Asia/Bangkok" }).format(new Date());
+  const now = new Date();
+  const day = bangkokInput(now).slice(0, 10);
   const inbox = <button type="button" className="corner-inbox" onClick={() => onNavigate("notifications")}>
     <BellIcon /><span>{admin ? "งานที่ Admin ต้องติดตาม" : "การแจ้งเตือนที่ยังไม่อ่าน"}</span>
     <strong>{admin ? adminFollowupCount ?? "—" : summary.unread}</strong><ChevronIcon size={18} />
   </button>;
   return <div className="corner-home" data-home-theme={theme}>
     <section className="corner-welcome" aria-label="พื้นที่ทำงานของคุณ">
-      <div className="corner-welcome-copy"><p className="corner-eyebrow">SURGERY WORKSPACE · {date}</p>
+      <div className="corner-welcome-copy"><p className="corner-welcome-date"><time dateTime={day} aria-label={calendarDayLabel(day)}>{welcomeDate.format(now)}</time></p>
         <h2>{staff ? "งานสอนและการประเมิน" : admin ? "ดูแลพื้นที่ทำงานของภาควิชา" : "เริ่มวันทำงานของคุณ"}</h2>
         <p>{staff ? "ติดตามคำขอประเมิน ให้ feedback และเตรียมเคสสำหรับการสอน" : admin ? "จัดการสมาชิก กิจกรรม และติดตามภาพรวมการฝึกอบรม" : "รวบรวมเคส เตรียมประชุม และติดตามการฝึกอบรมในพื้นที่เดียว"}</p>
       </div>

@@ -30,7 +30,8 @@ test("every tab the app can show belongs to a group", async () => {
 test("the shell is a sidebar with the Relay logo and a top bar with the user", async () => {
   const shell = await read("src/features/ResidentPlatform.jsx");
   assert.match(shell, /className=\{`app-sidebar\$\{menuOpen \? " open" : ""\}`\}/);
-  assert.match(shell, /src="\/rc-relay-v1\.svg"/);
+  assert.match(shell, /<RelayLogo theme=\{theme\} \/>/);
+  assert.match(shell, /<RelayLogo theme=\{theme\} className="corner-mobile-logo" \/>/);
   assert.match(shell, /groupNav\(nav, workspace\.user\.role\)/);
   assert.match(shell, /className="app-topbar"/);
   assert.match(shell, /aria-expanded=\{menuOpen\}/);
