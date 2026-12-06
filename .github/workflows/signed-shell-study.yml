@@ -1,0 +1,56 @@
+name: Compare signed-in workspace palettes
+on:
+  push:
+    branches: ["qa/rc-80-visual-evidence"]
+    paths: ["qa-review/signed-shell-study/**", ".github/workflows/signed-shell-study.yml"]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 13
+    env:
+      VITE_SUPABASE_URL: https://uxfixture.supabase.co
+      VITE_ALLOWED_STAGING_PROJECT_REF: uxfixture
+      VITE_SUPABASE_PUBLISHABLE_KEY: fake-local-only
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: qa
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: app
+          ref: 6b9a390a946ee1379dbd8ba6442311829837b7a2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install browser driver and app dependencies
+        run: |
+          npm install --global pnpm@10
+          pnpm --dir app install --frozen-lockfile
+          npm install --prefix "$RUNNER_TEMP/driver" playwright@1.56.1
+      - name: Set the presentation policy for this isolated render
+        shell: python
+        run: |
+          from pathlib import Path
+          f = Path('app/src/features/ResidentPlatform.jsx')
+          contents = f.read_text()
+          signature = 'export default function ResidentPlatform({ theme = "horizon", workspace, onRefresh, onLogout, renderModulePreview }) {'
+          assert contents.count(signature) == 1
+          replacement = signature.replace('theme =', 'theme: entryTheme =') + '\n  const theme = window.__rcShellStudyFixed ? "horizon" : entryTheme;'
+          f.write_text(contents.replace(signature, replacement))
+      - name: Capture matched shell designs with a fictional resident account
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/driver/node_modules"
+          export EVIDENCE_DIR="$GITHUB_WORKSPACE/output"
+          pnpm --dir app exec vite --host 127.0.0.1 --port 5180 --strictPort > "$RUNNER_TEMP/vite.log" 2>&1 &
+          for i in $(seq 1 60); do if curl --silent --fail http://127.0.0.1:5180/ >/dev/null; then break; fi; sleep 1; done
+          node qa/qa-review/signed-shell-study/capture.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: signed-shell-comparison
+          path: output/
+          retention-days: 7
