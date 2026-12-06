@@ -62,7 +62,7 @@ page('05 / ลิงก์จากอีเมล','เมื่อลิงก
      pair(['mobile-aperture-invalid']*2,(0,0,393,810),mobile=True)+
      note('การเปิดลิงก์บนเบราว์เซอร์หรือเครื่องใหม่ที่ไม่มีประวัติจะเริ่มด้วยหนึ่งในห้าธีม'))
 page('06 / ตั้งรหัสผ่าน','แบบตั้งรหัสผ่านหลังยืนยันลิงก์','ภาพหลังแตะยืนยันลิงก์ บนมือถือที่เลือก Fold ไว้ แสดงโลโก้ ป้ายรหัสผ่าน และปุ่มบันทึกจากแบบฟอร์มจริง',
-     pair(['mobile-fold-password']*2,(0,0,393,815),mobile=True))
+     pair(['mobile-fold-password']*2,(0,0,393,765),mobile=True)+note('ตรวจไฟล์ RC Relay ของ favicon และไอคอนติดตั้งแล้ว ขนาด PNG ที่อ้างอิงตรงกับ 152, 167, 180, 192 และ 512 px'))
 about={'horizon':'เส้นขอบฟ้าและภูเขา','index':'บัตรรายการสีงาช้าง','aperture':'วงเลนส์บนพื้นเข้ม','suture':'เส้นไหมบนพื้นขาว','fold':'รอยพับกระดาษม่วง'}
 for i,t in enumerate(themes,7):
     left=plate(crop('after','mobile-'+t+'-login',(0,0,393,372)),'เข้าสู่ระบบ')
@@ -98,8 +98,10 @@ for role in ['resident','staff','admin']:
     rows=[];items=[x for x in data['after']['metrics'] if x['role']==role and x['label']=='desktop' and 'key' in x]
     for item in items:
         title=item['title']
-        rows.append((title,fmt_pair(gap('desktop',role,title)),fmt_pair(gap('mobile',role,title)),'เฉพาะหน้า' if item['variant']=='custom' else 'หัวหน้าร่วม'))
-    page('ระยะรายเมนู / '+role.title(),'ตรวจระยะของ '+role.title()+' ทุกเมนู','คอลัมน์แสดง ก่อน → หลัง ใน CSS px หน้า My Space และ New admissions วัดจากหัวข้อภายในหน้านั้นถึงส่วนถัดไป',table(['เมนู','1440 × 900','393 × 852','จุดวัด'],rows))
+        mobile_row=row('after','mobile',role,title)
+        marker='หัวข้อ / แท็บมือถือ' if mobile_row['variant']=='toolbar' else ('เฉพาะหน้า' if item['variant']=='custom' else 'หัวหน้าร่วม')
+        rows.append((title,fmt_pair(gap('desktop',role,title)),fmt_pair(gap('mobile',role,title)),marker))
+    page('ระยะรายเมนู / '+role.title(),'ตรวจระยะของ '+role.title()+' ทุกเมนู','คอลัมน์แสดง ก่อน → หลัง ใน CSS px วัดถึงส่วนที่มองเห็นถัดไป หน้า My Space และ New admissions ใช้หัวข้อของหน้านั้น ส่วนหน้าจัดการระบบบนมือถือวัดจากแถบบนถึงแท็บจัดการ',table(['เมนู','1440 × 900','393 × 852','จุดวัด'],rows))
 summary=[]
 for label,size in [('desktop','1440 × 900'),('mobile','393 × 852'),('laptop','1366 × 768'),('narrow','320 × 568')]:
     for st in stages:
@@ -118,6 +120,7 @@ for i in range(17): assert len(reader.pages[i].images)>0,('no images',i+1)
 for stage in stages:
     assert len(data[stage]['proof'])==10
     assert len(data[stage]['metrics'])>=80
+    assert not [x for x in data[stage]['metrics'] if 'gap' in x and (x['gap'] is None or x['gap']<0)]
 images=sum(1 for _ in out.glob('*/*.png'))+sum(1 for _ in out.glob('*/pages/*.png'))
 manifest={'before':os.environ['BEFORE_REF'],'after':os.environ['AFTER_REF'],'pdf_pages':len(pages),'images':images,'data':data,'six_before':os.environ['LEGACY_REF'],'six_journeys':checks}
 (review/'metrics.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2))
