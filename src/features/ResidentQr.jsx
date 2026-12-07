@@ -10,15 +10,16 @@ export function parseResidentQrToken(value) {
   return match?.[1]?.toLowerCase() || "";
 }
 
-export function ResidentQrCard({ user }) {
+export function ResidentQrCard({ user, compact = false }) {
   const value = user.qrToken ? `${window.location.origin}/evaluate/${user.qrToken}` : "";
-  return <section className="resident-panel resident-qr-card">
-    <div className="qr-code-panel">
+  const code = <div className="qr-code-panel">
       {value
         ? <QRCodeSVG value={value} size={230} level="H" marginSize={4} aria-label={`QR code ของ ${user.name}`} />
         : <div className="qr-unavailable">กำลังเตรียม QR code<br />กรุณารีเฟรชหลัง Admin อัปเดตฐานข้อมูล</div>}
       <strong>{user.name}</strong><span>Resident{user.pgy ? ` · PGY ${user.pgy}` : ""}</span>
-    </div>
+    </div>;
+  if (compact) return code;
+  return <section className="resident-panel resident-qr-card">{code}
     <div className="qr-card-copy">
       <span className="eyebrow"><QrIcon size={18} /> QR สำหรับการประเมิน</span>
       <h2>ให้ Staff สแกนเพื่อเปิดรายการประเมินของคุณ</h2>

@@ -37,6 +37,8 @@ import { buildAssessmentInbox } from "../assessmentInbox";
 import AdminFollowupPanel from "./AdminFollowupPanel";
 import useAdminFollowup from "./useAdminFollowup";
 import { HomeScreenBadgeSettings, useHomeScreenBadge } from "./HomeScreenBadge";
+import ShortcutSettings from "./ShortcutSettings";
+import { saveMobileShortcuts } from "../residentApi";
 import AppearanceSettings from "./AppearanceSettings";
 import ResidentCases from "./ResidentCases";
 import ResidentConference from "./ResidentConference";
@@ -769,6 +771,7 @@ const navIcons = {
   calendar: CalendarIcon,
   accounts: KeyIcon,
   appearance: SettingsIcon,
+  shortcuts: SettingsIcon,
   request: PlusIcon,
   pending: ClipboardIcon,
   scan: ScanIcon,
@@ -906,14 +909,19 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
         ? workspace.requests.filter((item) => item.status === "pending").length
         : 0,
   };
-  const quickNav = bottomNav(workspace.user.role, nav);
+
   if (workspace.user.role === "admin")
     nav.push(["round-admin", "MM & Grand Round"], ["exams", examsTitle], ["export", "Export ข้อมูล"], ["admin", "จัดการระบบ"]);
   else
     nav.push(["exams", examsTitle]);
   nav.push(["videos", "คลังวิดีโอ"], ["schedule", SCHEDULE_TITLE], ["accounts", "บัญชีที่เชื่อมต่อ"]);
   if (onThemeChange) nav.push(["appearance", "ตั้งค่าการแสดงผล"]);
+  const canCustomize = workspace.user.role === "resident" || workspace.user.role === "staff";
+  if (canCustomize) nav.push(["shortcuts", "จัดเมนูลัด"]);
+  const [savedShortcuts, setSavedShortcuts] = useState(workspace.user.shortcuts);
+  const quickNav = bottomNav(workspace.user.role, nav, savedShortcuts);
   const titles = {
+    shortcuts: "จัดเมนูลัด",
     home: "Resident Corner",
     myspace: "My space",
     videos: "คลังวิดีโอ",
@@ -1082,6 +1090,12 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
         </div>}
         {tab === "home" ? (
           <ResidentCornerHome theme={theme} workspace={workspace} onNavigate={navigate} onOpenRequest={openScannedRequest} adminFollowupCount={worklist.count} personalUnreadCount={unreadCount} />
+        ) : tab === "shortcuts" && canCustomize ? (
+          <ShortcutSettings role={workspace.user.role} nav={nav} current={quickNav}
+            onSave={async ids => {
+              await saveMobileShortcuts(workspace.user.role, ids);
+              setSavedShortcuts(ids);
+            }} />
         ) : tab === "appearance" ? (
           <AppearanceSettings theme={theme} onThemeChange={onThemeChange} />
         ) : tab === "calendar" ? (
@@ -1215,14 +1229,14 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
       </div>
       <nav className="bottom-nav" inert={drawerOpen} aria-label="เมนูด่วน">
         {quickNav.map(([id, label]) => {
-          const Icon = id === "attendance" ? CameraIcon : navIcons[id] || FileIcon;
+          const Icon = id === "attendance" && workspace.user.role === "resident" ? CameraIcon : navIcons[id] || FileIcon;
           return (
             <button
               key={id}
               type="button"
-              className={id === "scan" || id === "attendance" ? "bottom-nav-primary" : ""}
+              className={id === "scan" || (id === "attendance" && workspace.user.role === "resident") ? "bottom-nav-primary" : ""}
               aria-current={tab === id ? "page" : undefined}
-              onClick={() => goTo(id, id === "attendance")}
+              onClick={() => goTo(id, id === "attendance" && workspace.user.role === "resident")}
             >
               <span className="bottom-nav-icon"><Icon size={22} /><NavBadge count={badges[id]} /></span>
               <span className={id === "cases" && workspace.user.role === "resident" ? "bottom-nav-long-label" : undefined}>{label}</span>
