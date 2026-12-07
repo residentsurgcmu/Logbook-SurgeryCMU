@@ -43,6 +43,11 @@ export async function signOut() {
   const { error } = await supabase.auth.signOut({ scope: "local" });
   fail(error);
 }
+export async function saveMobileShortcuts(role, ids) {
+  const { error } = await supabase.auth.updateUser({ data: { [`rc_shortcuts_${role}`]: ids } });
+  fail(error);
+}
+
 export async function updatePassword(password) {
   const { error } = await supabase.auth.updateUser({ password });
   fail(error);
@@ -223,7 +228,7 @@ export async function loadResidentWorkspace() {
   // The server checks the authenticated session method; this bookkeeping must never block access.
   void supabase.rpc("resident_record_password_activation").then(() => {}, () => {});
   return {
-    user: { ...mapProfile(profile), role: role.role },
+    user: { ...mapProfile(profile), role: role.role, shortcuts: authData.user.user_metadata?.[`rc_shortcuts_${role.role}`] },
     templates: (templates || []).map((template) => {
       const allCriteria = [...(template.resident_template_criteria || [])].sort(
         (a, b) => a.sort_order - b.sort_order,
