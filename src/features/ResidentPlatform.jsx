@@ -1,3 +1,4 @@
+import { CaseModal } from "./CaseParts";
 import { SCHEDULE_TITLE } from "../embedLinkRules";
 import ResidentCalendar from "./ResidentCalendar";
 import RelayLogo from "../components/RelayLogo";
@@ -824,6 +825,7 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
   }, [currentConference]);
 
   const [page, setTab] = useState(initialTab);
+  const [showQr, setShowQr] = useState(false);
   const fromMySpace = page === "myspace-requests";
   const submittedRequestsLink = useRef(null);
   const tab = fromMySpace ? "request" : page;
@@ -968,6 +970,11 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
     }
   }
   function goTo(id, startAttendanceScan = false) {
+    if (id === "qr" && page === "request" && workspace.user.role === "resident") {
+      setMenuOpen(false);
+      setShowQr(true);
+      return;
+    }
     if (id !== "myspace-requests") scrollPageToTop();
     setLinkedAccount(null);
     setInboxDestination(null);
@@ -990,13 +997,7 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
   }
   const navigate = (id) => {
     if (!nav.some(([allowed]) => allowed === id)) return;
-    scrollPageToTop();
-    setLinkedAccount(null);
-    setInboxDestination(null);
-    if (id === "conference" && tab !== "conference") setPresentCase(null);
-    setTab(id);
-    setSelectedRequest(null);
-    setMenuOpen(false);
+    goTo(id);
   };
   function openFollowupAccount(id) {
     const account = worklist.accounts?.find(row => row.user_id === id);
@@ -1165,7 +1166,7 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
             onReloadRoster={refreshFollowup} initialAccount={linkedAccount} />
         ) : tab === "request" ? (
           <>
-            {!fromMySpace && <ResidentRequestForm workspace={workspace} onSaved={onRefresh} />}
+            {!fromMySpace && <ResidentRequestForm onOpenQr={() => setShowQr(true)} workspace={workspace} onSaved={onRefresh} />}
             <ResidentRequestHistory workspace={workspace} onRefresh={onRefresh}
               onBackToMySpace={fromMySpace ? returnToMySpace : undefined} />
           </>
@@ -1227,19 +1228,25 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
         ห้ามบันทึกข้อมูลระบุตัวผู้ป่วย
       </footer>
       </div>
+      {showQr && <CaseModal title="QR ของฉัน" onClose={() => setShowQr(false)}>
+        <ResidentQrCard user={workspace.user} compact />
+      </CaseModal>}
       <nav className="bottom-nav" inert={drawerOpen} aria-label="เมนูด่วน">
         {quickNav.map(([id, label]) => {
+          const fullLabel = nav.find(([key]) => key === id)[1];
           const Icon = id === "attendance" && workspace.user.role === "resident" ? CameraIcon : navIcons[id] || FileIcon;
           return (
             <button
               key={id}
               type="button"
               className={id === "scan" || (id === "attendance" && workspace.user.role === "resident") ? "bottom-nav-primary" : ""}
+              title={fullLabel}
+              aria-label={[label, fullLabel !== label && fullLabel, badges[id] > 0 && String(badges[id])].filter(Boolean).join(" · ")}
               aria-current={tab === id ? "page" : undefined}
               onClick={() => goTo(id, id === "attendance" && workspace.user.role === "resident")}
             >
               <span className="bottom-nav-icon"><Icon size={22} /><NavBadge count={badges[id]} /></span>
-              <span className={id === "cases" && workspace.user.role === "resident" ? "bottom-nav-long-label" : undefined}>{label}</span>
+              <span>{label}</span>
             </button>
           );
         })}

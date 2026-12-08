@@ -18,12 +18,12 @@ export function groupNav(nav, role = "resident") {
 // Phone bottom bar: the few things each role does on the ward, with short labels.
 // The fifth slot is always "เพิ่มเติม", which opens the full menu drawer.
 export const BOTTOM_NAV = {
-  resident: [["request", "ส่งประเมิน"], ["schedule", "คิว OR"], ["attendance", "สแกนเช็กชื่อ"], ["cases", "กรอกเคสรับใหม่"]],
+  resident: [["request", "ส่งประเมิน"], ["schedule", "คิว OR"], ["attendance", "เช็กชื่อ"], ["cases", "เคสรับใหม่"]],
   staff: [["pending", "รอประเมิน"], ["dashboard", "ภาพรวม"], ["scan", "สแกน"], ["schedule", "คิว OR"]],
   admin: [["dashboard", "ภาพรวม"], ["history", "ผลประเมิน"], ["cases", "เคส"], ["admin", "จัดการ"]],
 };
 
-const shortLabels = { schedule: "คิว OR", history: "ประวัติ", dashboard: "ภาพรวม", request: "ส่งประเมิน", conference: "ประชุมศุกร์", calendar: "ปฏิทิน", notifications: "แจ้งเตือน", accounts: "บัญชี", appearance: "ธีม", exams: "ผลสอบ" };
+const shortLabels = { qr: "QR ของฉัน", videos: "วิดีโอ", cases: "เคสรับใหม่", myspace: "My Space", attendance: "เช็กชื่อ", schedule: "คิว OR", history: "ประวัติ", dashboard: "ภาพรวม", request: "ส่งประเมิน", conference: "ประชุมศุกร์", calendar: "ปฏิทิน", notifications: "แจ้งเตือน", accounts: "บัญชี", appearance: "ธีม", exams: "ผลสอบ" };
 
 export function shortcutOptions(role, nav) {
   const fixed = BOTTOM_NAV[role]?.[2]?.[0];
