@@ -37,6 +37,10 @@ import {
 import ResidentExams from "./ResidentExams";
 import NotificationPreferences from "./NotificationPreferences";
 import AssessmentInbox from "./AssessmentInbox";
+import SupportMailbox from "./SupportMailbox";
+import { mailboxRequest, mailboxPages } from "../mailbox";
+import MonthlyPushSettings from "./MonthlyPushSettings";
+import PushDestination from "./PushDestination";
 import { buildAssessmentInbox } from "../assessmentInbox";
 import AdminFollowupPanel from "./AdminFollowupPanel";
 import useAdminFollowup from "./useAdminFollowup";
@@ -63,6 +67,7 @@ import {
   FileIcon,
   HomeIcon,
   KeyIcon,
+  MailIcon,
   MeetingIcon,
   MenuIcon,
   MicIcon,
@@ -787,6 +792,7 @@ const navIcons = {
   attendance: CheckIcon,
   "round-admin": MeetingIcon,
   notifications: BellIcon,
+  mailbox: MailIcon,
   exams: FileIcon,
   export: DownloadIcon,
   admin: SettingsIcon,
@@ -814,8 +820,20 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
   // the first check-in so switching tabs or reloading never re-submits an
   // expired, rotating QR token.
   const [roundToken, setRoundToken] = useState(() => parseRoundToken(window.location.pathname));
+  const mailboxEnabled = import.meta.env.VITE_RC_SUPPORT_MAILBOX === "true";
+  const [mailboxThread,setMailboxThread] = useState(() => mailboxEnabled ? new URLSearchParams(location.search).get("mailboxThread") : null);
+  const [mailboxSource,setMailboxSource] = useState("");
+  const [mailSupport,setMailSupport] = useState(null);
+  useEffect(() => {
+    if (!mailboxEnabled || workspace.user.role !== "admin") return;
+    let live = true;
+    mailboxRequest("access").then(v => { if(live)setMailSupport(v.support); }).catch(() => { if(live)setMailSupport(false); });
+    return () => { live=false; };
+  },[mailboxEnabled,workspace.user.id,workspace.user.role]);
   const [monthlyNotice, setMonthlyNotice] = useState(() => new URLSearchParams(location.search).get("monthlyNotice"));
-  const initialTab = new URLSearchParams(location.search).has("fridayControl") ? "conference" : monthlyNotice ? "monthly-notice" :
+  const [pushJob,setPushJob] = useState(() => new URLSearchParams(location.search).get("pushEvent"));
+  const [calendarTarget,setCalendarTarget] = useState(null);
+  const initialTab = new URLSearchParams(location.search).has("fridayControl") ? "conference" : pushJob ? "push-event" : mailboxThread ? "mailbox" : monthlyNotice ? "monthly-notice" :
     workspace.user.role !== "admin" && roundToken ? "attendance" : workspace.user.role === "staff" && routeToken ? "scan" : "home";
   const [currentConference, setCurrentConference] = useState(null);
   const [conferenceRefresh, setConferenceRefresh] = useState(0);
@@ -944,6 +962,7 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
     nav.push(["attendance", "เช็คชื่อประชุม"]);
   nav.push(["cases", "New admissions"], ["conference", "ประชุมวันศุกร์"]);
   nav.push(["calendar", "ปฏิทินกิจกรรม"], ["notifications", "การแจ้งเตือน"]);
+  if (mailboxEnabled && (workspace.user.role !== "admin" || mailSupport)) nav.push(["mailbox",mailSupport ? "กล่องร่วมทีมดูแล" : "แจ้งปัญหา / ติดต่อ Admin"]);
   // Counts that need action are badges, not part of the label.
   if (workspace.user.role !== "resident") nav.push(["monthly", "ประเมินรายเดือน"]);
   if (workspace.user.role === "admin") nav.push(["elective", "ประเมิน Elective ภายนอก"]);
@@ -982,6 +1001,7 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
     qr: "QR ของฉัน",
     history: historyTitle,
     notifications: "การแจ้งเตือน",
+    mailbox: mailSupport ? "กล่องร่วมทีมดูแล" : "แจ้งปัญหา / ติดต่อ Admin",
     export: "Export ข้อมูลการประเมิน",
     admin: "จัดการระบบ Resident",
     attendance: "เช็คชื่อ MM & Grand Round",
@@ -1003,7 +1023,16 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
       setReadError("บันทึกสถานะอ่านแล้วไม่สำเร็จ กรุณาลองอีกครั้ง");
     }
   }, [workspace.user.id]);
+  function selectMailboxThread(id) {
+    const url = new URL(window.location.href);
+    if (id) url.searchParams.set("mailboxThread",id); else url.searchParams.delete("mailboxThread");
+    window.history.replaceState(window.history.state,"",url);
+    setMailboxThread(id); setMailboxSource("");
+  }
   function openInboxItem(item) {
+    if (mailboxEnabled && item.mailboxThreadId) {
+      goTo("mailbox"); selectMailboxThread(item.mailboxThreadId); return;
+    }
     if (item.monthlyNoticeId) {
       const url = new URL(window.location.href);
       url.searchParams.set("monthlyNotice", item.monthlyNoticeId);
@@ -1023,7 +1052,29 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
   function goTo(id, startAttendanceScan = false) {
     leaveAssessment(() => openPage(id, startAttendanceScan));
   }
+  function resolvePush(target) {
+    if (target.kind==="friday_qr") {
+      openPage("attendance",false);
+    } else if (["grand_7","grand_3"].includes(target.kind)) {
+      openPage("calendar",false); setCalendarTarget(target);
+    } else if (["epa_request","epa_reminder"].includes(target.kind)) {
+      const request=workspace.requests.find(r=>r.id===target.request && r.staff_id===workspace.user.id && r.status==="pending");
+      if (!request || !workspace.templates.some(t=>t.id===request.template_id)) return false;
+      openPage("pending",false); setSelectedRequest(request); setInboxDestination({requestId:request.id});
+    } else if (target.kind==="epa_result") {
+      if (!workspace.assessments.some(a=>a.id===target.assessment && a.resident_id===workspace.user.id)) return false;
+      openPage("history",false); setHistoryFocus("completed"); setInboxDestination({assessmentId:target.assessment});
+    } else return false;
+    return true;
+  }
   function openPage(id, startAttendanceScan) {
+    if (pushJob) {
+      const url=new URL(location.href); url.searchParams.delete("pushEvent");
+      window.history.replaceState(window.history.state,"",url); setPushJob(null);
+    }
+    setCalendarTarget(null);
+    if (mailboxThread) selectMailboxThread(null);
+    setMailboxSource("");
     if (monthlyNotice) {
       const url = new URL(window.location.href);
       url.searchParams.delete("monthlyNotice");
@@ -1151,6 +1202,12 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
         </div>}
         {tab === "home" ? (
           <ResidentCornerHome theme={theme} workspace={workspace} onNavigate={navigate} onOpenPendingRequests={() => goTo("pending-requests")} onOpenRequest={openScannedRequest} adminFollowupCount={worklist.count} personalUnreadCount={unreadCount} />
+        ) : tab === "push-event" ? (
+          <PushDestination job={pushJob} userId={workspace.user.id} onResolve={resolvePush}/>
+        ) : tab === "mailbox" && mailboxEnabled ? (
+          workspace.user.role==="admin" && mailSupport===null ? <p role="status">กำลังเปิดกล่องร่วม…</p> :
+          <SupportMailbox user={workspace.user} access={Boolean(mailSupport)} threadId={mailboxThread} source={mailboxSource}
+            startNew={Boolean(mailboxSource)} onSelect={selectMailboxThread} onRead={readNotification}/>
         ) : tab === "shortcuts" && canCustomize ? (
           <ShortcutSettings role={workspace.user.role} nav={nav} current={quickNav}
             onSave={async ids => {
@@ -1160,7 +1217,7 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
         ) : tab === "appearance" ? (
           <AppearanceSettings theme={theme} onThemeChange={onThemeChange} />
         ) : tab === "calendar" ? (
-          <ResidentCalendar key={workspace.user.id} user={workspace.user} onNavigate={navigate} />
+          <ResidentCalendar key={workspace.user.id} user={workspace.user} onNavigate={navigate} initialEvent={calendarTarget} />
         ) : tab === "schedule" ? (
           <ResidentSchedule user={workspace.user} onNavigate={navigate} />
         ) : ["videos", "accounts"].includes(tab) ? (
@@ -1277,8 +1334,10 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
               <details className="resident-panel inbox-preferences">
                 <summary>ตั้งค่าช่องทางแจ้งเตือน</summary>
                 <NotificationPreferences user={workspace.user} />
+                <MonthlyPushSettings key={workspace.user.id} user={workspace.user}/>
               </details>
             </>}
+            {isAdmin && <MonthlyPushSettings key={workspace.user.id} user={workspace.user}/>}
             <HomeScreenBadgeSettings badge={deviceBadge} />
           </div>
         ) : (
@@ -1292,6 +1351,9 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
         )}
       </main>
       <footer>
+        {mailboxEnabled && workspace.user.role!=="admin" && Object.hasOwn(mailboxPages,tab) && <button className="text-button" onClick={() => leaveAssessment(() => {
+          const source=tab; openPage("mailbox",false); setMailboxSource(source);
+        })}>แจ้งปัญหาหน้านี้</button>}
         ข้อมูลการประเมินใช้เพื่อการศึกษาและการพัฒนาวิชาชีพ
         ห้ามบันทึกข้อมูลระบุตัวผู้ป่วย
       </footer>

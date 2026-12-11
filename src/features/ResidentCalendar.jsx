@@ -4,7 +4,7 @@ import {listAdminAccounts,managedExamsApi} from '../residentApi';
 import {bangkokInput,bangkokIso,calendarRange,calendarTime,calendarError,calendarMonthDays,calendarEventsForDay,shiftCalendarMonth,calendarDayLabel,calendarMonthLabel,CALENDAR_KINDS,CALENDAR_STATUSES} from '../calendarRules';
 
 function EventCard({event,onEdit,onExams}) {
- return <article className={`calendar-event calendar-${event.status}`}>
+ return <article tabIndex={-1} data-calendar-event={event.id} className={`calendar-event calendar-${event.status}`}>
   <div className="calendar-event-top"><span>{CALENDAR_KINDS[event.kind]}</span><span>{CALENDAR_STATUSES[event.status]}</span></div>
   <h3>{event.title}</h3><p><time dateTime={event.starts_at}>{calendarTime(event.starts_at)}</time><br/>ถึง {calendarTime(event.ends_at)}</p>
   {event.location&&<p>สถานที่: {event.location}</p>}{event.description&&<p className="calendar-description">{event.description}</p>}
@@ -29,18 +29,20 @@ function focusCalendarControl(element, block = 'nearest') {
  element.scrollIntoView({block, behavior:'instant'});
 }
 
-export default function ResidentCalendar({user,onNavigate}) {
- const admin=user.role==='admin';const [month,setMonth]=useState(()=>bangkokInput(new Date()).slice(0,7));
+export default function ResidentCalendar({user,onNavigate,initialEvent}) {
+ const admin=user.role==='admin';const [month,setMonth]=useState(()=>(initialEvent?.day || bangkokInput(new Date())).slice(0,7));
  const [state,setState]=useState({rows:[],loading:true,error:''}),[reload,setReload]=useState(0),[editing,setEditing]=useState(null);
- const [notice,setNotice]=useState(''),[view,setView]=useState('month'),[selectedDay,setSelectedDay]=useState(()=>bangkokInput(new Date()).slice(0,10));
+ const [notice,setNotice]=useState(''),[view,setView]=useState('month'),[selectedDay,setSelectedDay]=useState(()=>initialEvent?.day || bangkokInput(new Date()).slice(0,10));
  const pageRef=useRef(null), detailsHeading=useRef(null), addButton=useRef(null);
- const [destination,setDestination]=useState(null);
+ const [destination,setDestination]=useState(()=>initialEvent?{kind:"open-event",id:initialEvent.event}:null);
  useLayoutEffect(()=>{
   if(!destination || state.loading || editing) return;
   const page=pageRef.current;
   const dayButton=page.querySelector(`[data-calendar-day="${selectedDay}"]`);
   const targets={details:detailsHeading.current, day:dayButton, add:addButton.current};
-  const target=destination.kind==='event'
+  const target=destination.kind==='open-event'
+   ? page.querySelector(`[data-calendar-event="${CSS.escape(destination.id)}"]`)
+   : destination.kind==='event'
    ? page.querySelector(`[data-edit-event="${CSS.escape(destination.id)}"]`)
    : targets[destination.kind];
   focusCalendarControl(target || dayButton || addButton.current, destination.kind==='details'?'start':'nearest');

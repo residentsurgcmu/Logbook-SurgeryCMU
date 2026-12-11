@@ -1,4 +1,4 @@
-export const CALENDAR_KINDS = { exam: 'การสอบ', activity: 'กิจกรรม' };
+export const CALENDAR_KINDS = { exam: 'การสอบ', activity: 'กิจกรรม', grand_round: 'Grand Round' };
 export const CALENDAR_STATUSES = { draft: 'ฉบับร่าง', published: 'ประกาศแล้ว', cancelled: 'ยกเลิก' };
 export const bangkokInput = (iso) => new Date(new Date(iso).getTime() + 7 * 3600000).toISOString().slice(0, 16);
 export const bangkokIso = (input) => {

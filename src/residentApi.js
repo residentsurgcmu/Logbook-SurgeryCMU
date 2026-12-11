@@ -1,5 +1,6 @@
 import { decodeRoundCmeQr, roundCmeAttendeeUrl, roundCmeSpeakerDestination } from "./roundCme.js";
 import { supabase } from "./supabase";
+import { clearPushBeforeLogout, reconcilePushSession } from "./monthlyWebPush";
 import { residentTemplates } from "./generated/residentTemplates";
 import { fetchAllRows } from "./supabasePaging";
 import { planCriteriaSync } from "./criteriaSync";
@@ -39,6 +40,7 @@ export async function signIn({ email, password }) {
 }
 
 export async function signOut() {
+  await clearPushBeforeLogout().catch(() => {});
   managedExamsApi.setActor(null);
   const { error } = await supabase.auth.signOut({ scope: "local" });
   fail(error);
@@ -55,6 +57,7 @@ export async function updatePassword(password) {
 export function onAuthChange(listener) {
   return supabase.auth.onAuthStateChange((event, session) => {
     managedExamsApi.setActor(session?.user?.id || null);
+    if (["SIGNED_IN","INITIAL_SESSION","SIGNED_OUT"].includes(event)) void reconcilePushSession(session).catch(() => {});
     listener(event, session);
   });
 }
@@ -426,7 +429,7 @@ export async function markNotificationRead(notificationIds, recipientId) {
 
 export async function listMyNotificationHistory(recipientId) {
   const { data, error } = await fetchAllRows(() => supabase.from("resident_notifications")
-    .select("id,recipient_id,request_id,notification_type,title,message,created_at,read_at")
+    .select("*")
     .eq("recipient_id", recipientId).order("created_at", { ascending: false }).order("id", { ascending: false }));
   fail(error);
   return data;
