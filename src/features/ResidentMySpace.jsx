@@ -87,9 +87,10 @@ export default function ResidentMySpace(props) {
   return <ResidentMySpaceAccount key={props.workspace.user.id} {...props} />;
 }
 
-function ResidentMySpaceAccount({ workspace, onOpenHistory, onOpenRequest, onOpenSubmittedRequests, submittedRequestsLink, onNavigate }) {
+function ResidentMySpaceAccount({ monthlyNotice, onReadNotice, onLeaveNotice, noticeReadError, workspace, onOpenHistory, onOpenRequest, onOpenSubmittedRequests, submittedRequestsLink, onNavigate }) {
+  const [noticeTarget, setNoticeTarget] = useState(monthlyNotice);
   const yearStart = academicYearStart(new Date());
-  const [tab, setTab] = useState("overview"), [filter, setFilter] = useState("all"), [allPba, setAllPba] = useState(false);
+  const [tab, setTab] = useState(monthlyNotice ? "monthly" : "overview"), [filter, setFilter] = useState("all"), [allPba, setAllPba] = useState(false);
   const attendance = useRoundHistory(workspace.user.id);
   const accountId = workspace.user.id;
   const [preferences, setPreferences] = useState(() => loadMySpacePreferences(accountId));
@@ -114,7 +115,14 @@ function ResidentMySpaceAccount({ workspace, onOpenHistory, onOpenRequest, onOpe
   const { counters } = data;
   const matches = (item) => filter === "all" || (filter === "waiting" ? item.state === "waiting" : filter === "finished" ? ["reached", "finished"].includes(item.state) : ["empty", "open", "stuck"].includes(item.state));
   const epa = data.board.epa.filter(matches), pba = data.board.pba.forms.filter(matches);
-  const changeTab = (next) => { setTab(next); setFilter("all"); setAllPba(false); };
+  const changeTab = (next) => {
+    if (noticeTarget && next !== "monthly") {
+      setNoticeTarget(null);
+      const url = new URL(window.location.href); url.searchParams.delete("monthlyNotice");
+      window.history.replaceState(window.history.state, "", url);
+    }
+    setTab(next); setFilter("all"); setAllPba(false);
+  };
   const openWaiting = () => { setTab("assessment"); setFilter("waiting"); setAllPba(true); };
   const attendanceSummary = <><p className="ms-muted">{data.year.label}</p><RoundHistorySummary history={attendance} yearStart={yearStart} /></>;
   const waiting = <section className="ms-card" aria-labelledby={`${id}-waiting`}><div className="ms-card-heading"><h2 id={`${id}-waiting`}>รอการประเมิน</h2></div>
@@ -178,7 +186,11 @@ function ResidentMySpaceAccount({ workspace, onOpenHistory, onOpenRequest, onOpe
         {counters.waitingUnknown > 0 && <p className="ms-note" role="status">มีคำขอรอประเมินที่ระบุประเภท EPA/PBA ไม่ได้ {counters.waitingUnknown} คำขอ กรุณาตรวจรายการในประวัติหรือติดต่อ Admin</p>}
         {!data.epaAvailable && <p className="ms-note" role="status">ยังโหลดความคืบหน้า EPA ไม่ได้ ลองรีเฟรชหน้านี้ ส่วนอื่นยังใช้ได้ตามปกติ</p>}
       </>}
-      {tab === "monthly" && <MonthlyEvaluation key={accountId} role="resident" />}
+      {tab === "monthly" && <>
+        {noticeTarget && <button type="button" className="ms-link" onClick={onLeaveNotice}>กลับไป My Space</button>}
+        <MonthlyEvaluation key={noticeTarget || accountId} role="resident" noticeId={noticeTarget} onReadNotice={onReadNotice} />
+        {noticeTarget && noticeReadError && <p role="alert">{noticeReadError} <button type="button" className="ms-link" onClick={() => onReadNotice([monthlyNotice])}>ลองอีกครั้ง</button></p>}
+      </>}
       {tab === "overview" && plain && <div className="ms-board-overview"><article className="ms-board-plain"><h2>Board Checklist</h2><Metrics counters={counters} /></article>{cards.radar}</div>}
       {tab === "overview" && !plain && <div className={`ms-layout-grid ms-layout-${layout}`}>
         {MY_SPACE_CARD_ORDER[layout].filter((card) => cards[card]).map((card) =>

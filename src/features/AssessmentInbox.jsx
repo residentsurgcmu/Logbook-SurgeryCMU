@@ -69,10 +69,15 @@ export default function AssessmentInbox({ workspace, items, receipts, onRead, on
             </details>
           </div>
           <div className="inbox-actions">
+            {item.monthlyNoticeId && <a className="secondary-button" href={`?monthlyNotice=${encodeURIComponent(item.monthlyNoticeId)}`}
+              onClick={event => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault(); onOpen(item);
+              }}>เปิดผลรายเดือน</a>}
             {(item.request || item.assessmentId) && <button type="button" className="secondary-button" onClick={() => openItem(item)}>
               {item.request ? "เปิดแบบประเมิน" : "ดูผลประเมิน"}
             </button>}
-            {item.isUnread && <button type="button" className="text-button" disabled={Boolean(busy)} onClick={() => acknowledge(item)}
+            {item.isUnread && !item.monthlyNoticeId && <button type="button" className="text-button" disabled={Boolean(busy)} onClick={() => acknowledge(item)}
               aria-label={`ทำเครื่องหมายว่าอ่านแล้ว · ${item.title}`}>{busy === item.key ? "กำลังบันทึก…" : "อ่านแล้ว"}</button>}
           </div>
         </li>)}</ul>}

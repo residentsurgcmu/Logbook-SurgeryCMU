@@ -15,6 +15,6 @@ export default function MonthlyPdfButton({sheet, context}) {
     } finally { setBusy(false); }
   }
   return <div><button type="button" className="secondary-button" disabled={busy} onClick={save}>
-    {busy ? "กำลังสร้าง PDF…" : "ดาวน์โหลดใบที่ลงนาม (PDF 2 หน้า)"}</button>
+    {busy ? "กำลังสร้าง PDF…" : context.kind === "accept" ? "ดาวน์โหลดใบรับรองค่าเฉลี่ย (PDF)" : "ดาวน์โหลดใบที่ลงนาม (PDF 2 หน้า)"}</button>
     {error && <p role="alert">{error}</p>}</div>;
 }

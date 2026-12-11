@@ -14,7 +14,7 @@ export function buildAssessmentInbox(workspace, notifications = workspace.notifi
   const groups = new Map();
   notifications.forEach((event, index) => {
     if (event.recipient_id !== user.id) return;
-    const key = event.request_id || event.id || "event-" + index;
+    const key = event.notification_type === "monthly_published" ? "monthly:" + event.id : event.request_id || event.id || "event-" + index;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(event);
   });
@@ -43,6 +43,7 @@ export function buildAssessmentInbox(workspace, notifications = workspace.notifi
     else if (latest.request_id) status = "ไม่มีรายการให้เปิดในขณะนี้";
     items.push({
       key, events, latest, title: form ? [form, counterpart].filter(Boolean).join(" · ") : latest.title,
+      monthlyNoticeId: latest.notification_type === "monthly_published" && user.role === "resident" ? latest.id : null,
       status, unreadIds: unread.map(event => event.id).filter(Boolean), isUnread: unread.length > 0 && !archivedPrompt,
       request: canAssess && workOnly ? request : null,
       assessmentId: request?.status === "completed" && result ? result.id : null,

@@ -93,11 +93,11 @@ try {
   await page.waitForFunction(() => window.badgeCalls.at(-1) === 3 && window.permissionRequests === 1);
 
   await btn(panel, /ส่งคำเชิญไม่สำเร็จ/).click();
-  await btn(detail, "จัดการบัญชี Name Twin").click();
+  await btn(detail, "ตรวจอีเมลและส่งซ้ำ Name Twin").click();
   const list = page.getByRole("region", { name: "ผลการค้นหาบัญชี" });
   await list.locator(".account-cards article").first().waitFor();
   assert.equal(await list.locator(".account-cards article").count(), 1, "deep link selects the exact account");
-  await btn(list.locator(".account-cards"), "ส่งอีเมลซ้ำให้ Name Twin").click();
+  assert.equal(await list.getByRole("button", {name: "ปิดใช้งาน Name Twin"}).count(), 0);
   assert.equal(sends, 0);
   await btn(list, "ยืนยันส่งอีเมลซ้ำ").click();
   await bell(2).waitFor();

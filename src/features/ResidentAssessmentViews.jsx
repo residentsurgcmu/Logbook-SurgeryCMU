@@ -563,6 +563,7 @@ export function StaffEvaluationForm({
   profiles,
   onSaved,
   onCancel,
+  exitState,
 }) {
   const [outcome, setOutcome] = useState("");
   const [comment, setComment] = useState("");
@@ -572,6 +573,17 @@ export function StaffEvaluationForm({
   const [error, setError] = useState("");
   const [showMissing, setShowMissing] = useState(false);
   const [missingTick, setMissingTick] = useState(0);
+  const dirty = Boolean(outcome || comment || Object.keys(scores).length || Object.values(comments).some(Boolean));
+  useLayoutEffect(() => {
+    if (exitState) exitState.current = busy ? "saving" : dirty ? "edited" : "";
+    return () => { if (exitState) exitState.current = ""; };
+  }, [exitState, dirty, busy]);
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = event => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
   const template = templates.find((item) => item.id === request.template_id);
   const resident = profiles.find((item) => item.id === request.resident_id);
   // The error line sits below the fold once the sign button is sticky, so bring the first empty row into view.
@@ -600,6 +612,7 @@ export function StaffEvaluationForm({
         })),
         expectedDetails: [request.assessment_date, request.procedure_or_activity, request.clinical_context],
       });
+      if (exitState) exitState.current = "";
       await onSaved();
     } catch (nextError) {
       setError(/REQUEST_EDIT_CONFLICT/.test(nextError?.message)
@@ -695,7 +708,8 @@ export function StaffEvaluationForm({
   );
 }
 
-export function ResidentRequestHistory({ workspace, onRefresh, onBackToMySpace }) {
+export function ResidentRequestHistory({ workspace, onRefresh, onBackToMySpace, initialPending = false }) {
+  const [pendingOnly, setPendingOnly] = useState(initialPending);
   const section = useRef(null);
   const editor = useRef(null);
   const fromMySpace = Boolean(onBackToMySpace);
@@ -711,6 +725,9 @@ export function ResidentRequestHistory({ workspace, onRefresh, onBackToMySpace }
   const [draft, setDraft] = useState(null);
   const [saving, setSaving] = useState(false);
   const owner = workspace.user.id;
+  const owned = workspace.requests.filter(row => row.resident_id === owner);
+  const pending = owned.filter(row => row.status === "pending");
+  const rows = pendingOnly ? pending : owned;
   function beginEdit(request) {
     setError("");
     setOriginal(request);
@@ -764,6 +781,10 @@ export function ResidentRequestHistory({ workspace, onRefresh, onBackToMySpace }
       <div className="submitted-requests-heading"><h2>สถานะแบบประเมินที่ส่ง</h2>
         {onBackToMySpace && <button type="button" className="link-button" onClick={onBackToMySpace}>← กลับ My Space</button>}
       </div>
+      {fromMySpace && <div className="inbox-switch" role="group" aria-label="เลือกสถานะคำขอ">
+        <button type="button" aria-pressed={pendingOnly} onClick={() => setPendingOnly(true)}>รอประเมิน ({pending.length})</button>
+        <button type="button" aria-pressed={!pendingOnly} onClick={() => setPendingOnly(false)}>ทุกสถานะ ({owned.length})</button>
+      </div>}
       {error && <p className="form-error" role="alert">{error}</p>}
       {draft && original.resident_id === owner && <form className="resident-form-grid" ref={editor} onSubmit={saveEdit}>
         <h3 className="wide">แก้ไขคำขอ {original.resident_template_definitions?.template_code}</h3>
@@ -777,7 +798,7 @@ export function ResidentRequestHistory({ workspace, onRefresh, onBackToMySpace }
         <div className="button-row wide"><button type="button" className="secondary-button" disabled={saving} onClick={() => { setOriginal(null); setDraft(null); setError(""); }}>ปิดฟอร์ม</button>
           <button type="submit" className="primary-button" disabled={saving}>{saving ? "กำลังบันทึก…" : "บันทึกการแก้ไข"}</button></div>
       </form>}
-      {workspace.requests.length === 0 ? <p>ยังไม่มีคำขอที่ส่ง</p> : <div className="resident-table-wrap">
+      {rows.length === 0 ? <p>{pendingOnly ? "ไม่มีคำขอที่รอประเมิน" : "ยังไม่มีคำขอที่ส่ง"}</p> : <div className="resident-table-wrap">
         <table className="submitted-requests-table" role="table">
           <thead>
             <tr>
@@ -791,7 +812,7 @@ export function ResidentRequestHistory({ workspace, onRefresh, onBackToMySpace }
             </tr>
           </thead>
           <tbody>
-            {workspace.requests.map((request) => (
+            {rows.map((request) => (
               <tr key={request.id}>
                 <td className="sent-at"><span className="sent-field" aria-hidden="true">ส่งเมื่อ</span>{timeLabel(request.submitted_at)}</td>
                 <td className="sent-activity">

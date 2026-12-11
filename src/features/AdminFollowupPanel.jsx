@@ -22,10 +22,16 @@ function AccountRows({ rows, waiting, onOpenAccount }) {
     {rows.map(row => <li key={row.id} className="followup-account">
       <div>
         <strong>{row.name}</strong>
-        <small>{waiting ? `ส่งเมื่อ ${dateTime(row.sentAt)} · ${waitTime(row.days)}` : row.label}</small>
+        {waiting ? <small>ส่งเมื่อ {dateTime(row.sentAt)} · {waitTime(row.days)}</small> : <>
+          <small>สิทธิ์บัญชี · มีสิทธิ์ใช้งาน</small>
+          <small>อีเมลล่าสุด · ส่งไม่สำเร็จ</small>
+        </>}
       </div>
-      <button type="button" className="secondary-button" aria-label={`จัดการบัญชี ${row.name}`}
-        onClick={() => onOpenAccount(row.id)}>จัดการบัญชี</button>
+      <button type="button" className={waiting ? "secondary-button" : "primary-button"}
+        aria-label={`${waiting ? "จัดการบัญชี" : "ตรวจอีเมลและส่งซ้ำ"} ${row.name}`}
+        onClick={() => onOpenAccount(row.id, waiting ? "manage" : "resend")}>
+        {waiting ? "จัดการบัญชี" : "ตรวจอีเมลและส่งซ้ำ"}
+      </button>
     </li>)}
   </ul>;
 }

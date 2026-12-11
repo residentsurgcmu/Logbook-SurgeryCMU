@@ -74,6 +74,8 @@ export default function AdminAccounts({ userId, onRefresh, refreshKey, initialAc
   const [invites, setInvites] = useState({});
   const [inviteError, setInviteError] = useState("");
   const [resendTarget, setResendTarget] = useState(null);
+  const [resendOnly, setResendOnly] = useState(initialAccount?.followupIntent === "resend");
+  const showFirstConfirmation = useRef(initialAccount?.followupIntent === "resend");
   const [resending, setResending] = useState(false);
   const [cancelInviteTarget, setCancelInviteTarget] = useState(null);
   const [cancellingInvite, setCancellingInvite] = useState(false);
@@ -151,6 +153,13 @@ export default function AdminAccounts({ userId, onRefresh, refreshKey, initialAc
     });
   }, [accounts, role, status, search, onboarding, invites, sort, linkedId]);
 
+  useEffect(() => {
+    if (!showFirstConfirmation.current || loading || listError || inviteError) return;
+    const account = accounts.find(row => row.user_id === linkedId);
+    if (!account || !invites[account.user_id]) return;
+    showFirstConfirmation.current = false;
+    if (account.active && !account.is_self && account.user_id !== userId && inviteState(invites[account.user_id]).resend) setResendTarget(account);
+  }, [accounts, invites, loading, listError, inviteError, linkedId, userId]);
   function toggleSort(key) {
     setSort((current) => ({
       key,
@@ -295,7 +304,12 @@ export default function AdminAccounts({ userId, onRefresh, refreshKey, initialAc
     const state = inviteState(row);
     return <div className="account-invite-state"><span>{state.label}</span>{(row?.activated_at || row?.sent_at) && <small>{row.activated_at ? "เข้าใช้ครั้งแรกที่บันทึก" : "ส่งคำเชิญล่าสุด"} · {dateTime(row.activated_at || row.sent_at)}</small>}</div>;
   };
-  const accountActions = (account) => <div className="account-actions"><button type="button" className="text-button" disabled={loading || Boolean(listError)} onClick={() => beginEdit(account)} aria-label={`แก้ไข ${account.full_name}`}>แก้ไข</button>{isSelf(account) ? <button type="button" className="secondary-button" disabled>บัญชีของคุณ</button> : <button type="button" className="secondary-button" disabled={loading || Boolean(listError)} onClick={() => beginStatus(account)} aria-label={`${account.active ? "ปิด" : "เปิด"}ใช้งาน ${account.full_name}`}>{account.active ? "ปิดใช้งาน" : "เปิดกลับ"}</button>}
+  const accountActions = (account) => resendOnly && linkedId === account.user_id ? <div className="account-actions">
+    {account.active && !isSelf(account) && inviteState(invites[account.user_id]).resend &&
+      <button type="button" className="primary-button" disabled={loading || resending || Boolean(listError) || !!resendTarget}
+        onClick={() => { setResendFeedback(null); setResendTarget(account); }}>ตรวจอีเมลและส่งซ้ำ</button>}
+    <button type="button" className="text-button" disabled={resending} onClick={() => { setResendTarget(null); setResendOnly(false); }}>จัดการบัญชีนี้</button>
+  </div> : <div className="account-actions"><button type="button" className="text-button" disabled={loading || Boolean(listError)} onClick={() => beginEdit(account)} aria-label={`แก้ไข ${account.full_name}`}>แก้ไข</button>{isSelf(account) ? <button type="button" className="secondary-button" disabled>บัญชีของคุณ</button> : <button type="button" className="secondary-button" disabled={loading || Boolean(listError)} onClick={() => beginStatus(account)} aria-label={`${account.active ? "ปิด" : "เปิด"}ใช้งาน ${account.full_name}`}>{account.active ? "ปิดใช้งาน" : "เปิดกลับ"}</button>}
     {account.active && !isSelf(account) && inviteState(invites[account.user_id]).resend && <button type="button" className="text-button" disabled={loading || resending || cancellingInvite || Boolean(listError)} onClick={() => { setResendTarget(account); setCancelInviteTarget(null); setResendFeedback(null); focusSection(); }} aria-label={`ส่งอีเมลซ้ำให้ ${account.full_name}`}>ส่งอีเมลซ้ำ</button>}
     {api.cancelPendingResidentInvite && canCancelPendingInvite(account, invites[account.user_id]) &&
       <button type="button" className="text-button" disabled={loading || resending || cancellingInvite || Boolean(listError)}
