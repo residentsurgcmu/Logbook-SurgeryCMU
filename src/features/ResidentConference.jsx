@@ -6,6 +6,7 @@ import { exportWeekDeck } from "../casePptxExport";
 import { agendaCandidates, buildAgenda, canManageConference, conferenceRangeProblem, includedRows, moveId, moveToIndex } from "../conferenceAgenda";
 import ConferenceProjector from "./ConferenceProjector";
 import ConferenceToolbar from "./ConferenceToolbar";
+import FridayDiscussionSession from "./FridayDiscussionSession";
 import { ConferenceDesk, ProjectedCaseDetail, ProjectedCasePhotos } from "./ConferenceDesk";
 import "./conferenceDesk.css";
 import CasePhoto from "./CasePhoto";
@@ -29,11 +30,17 @@ function ConferenceCaseIndicators({ row, onOpenDeck }) {
 // left out, plus older cases they added, in the order they chose. The organiser's changes are saved per meeting
 // date, so everyone sees the same list. Table = the list; Deck = present one case at a time.
 export default function ResidentConference({ user, initialCase = null }) {
+  const [returnRoom] = useState(() => {
+    const params=new URLSearchParams(location.search);
+    return params.has("fridayControl") && /^\d{4}-\d{2}-\d{2}$/.test(params.get("fridayDate"))
+      ? {id:params.get("fridayControl"),day:params.get("fridayDate")} : null;
+  });
+  const [discussion,setDiscussion]=useState(returnRoom ? {kind:"resume",id:returnRoom.id} : null);
   const [task, setTask] = useState(initialCase ? "prepare" : "present");
   const [weekStart, setWeekStart] = useState(
     // An admission on or after Friday is presented at the following Friday conference; with
     // no case selected, open the week that contains (or just ended before) today.
-    () => (initialCase ? conferenceWeekForCase(initialCase.admit_date) : conferenceWeek(bangkokIsoDate())).start,
+    () => (initialCase ? conferenceWeekForCase(initialCase.admit_date) : conferenceWeek(returnRoom?.day || bangkokIsoDate())).start,
   );
   const [session, setSession] = useState(null);          // saved agenda for this meeting date, or null (= automatic)
   const [cases, setCases] = useState(null);              // cases for the range + the added older ones
@@ -149,7 +156,7 @@ export default function ResidentConference({ user, initialCase = null }) {
   useEffect(() => {
     if (split && deckPane.current) deckPane.current.scrollTop = 0;
   }, [split, current?.id]);
-  const preview = compactDesk && task === "present" && !presenting && current?.media_count > 0;
+  const preview = compactDesk && task === "present" && !presenting && !discussion && current?.media_count > 0;
   const needsMedia = needsDeckMedia || preview;
   const currentMedia = mediaResult?.caseId === current?.id ? mediaResult : null;
   const media = currentMedia?.rows || [];
@@ -251,7 +258,7 @@ export default function ResidentConference({ user, initialCase = null }) {
   return (
     <section ref={panel} className={`resident-panel case-present conference-control${split ? " case-present--split" : ""}`}>
       <ConferenceToolbar label={label} detail={cases ? `${shown.length} เคส${filtersActive ? ` จาก ${included.length} เคส` : ""}` : "กำลังโหลดรายการ"}
-        disabled={!shown.length} onPresent={() => setView("projector")} />
+        disabled={!shown.length} onPresent={() => setDiscussion({kind:"table"})} />
       <div className="conf-task-switch" role="group" aria-label="งานประชุม">
         <button type="button" aria-pressed={task === "present"} onClick={() => switchTask("present")}>คุมการนำเสนอ</button>
         <button type="button" aria-pressed={task === "prepare"} onClick={() => switchTask("prepare")}>เตรียมรายการ</button>
@@ -264,6 +271,8 @@ export default function ResidentConference({ user, initialCase = null }) {
         <button type="button" className="link-button" onClick={() => changeWeek(conferenceWeek(bangkokIsoDate()).start)}>สัปดาห์นี้</button>
         </div><div className="case-week-actions">
         {canManage && <button type="button" className="secondary-button" disabled={!cases} onClick={() => setEditing(true)}>จัดรายการประชุม</button>}
+        <button type="button" className="secondary-button" onClick={()=>setDiscussion({kind:"settings"})}>รอบประชุมและ Moderator</button>
+        <button type="button" className="secondary-button" disabled={!shown.length} onClick={()=>setView("projector")}>นำเสนอตารางพร้อมแผน</button>
         <button type="button" className="secondary-button conf-export" disabled={exporting || !included.length} onClick={() => exportWeek(included)}><DownloadIcon size={16} /> ส่งออก PowerPoint ทั้งวาระ ({included.length} เคส)</button>
         {filtersActive && <button type="button" className="secondary-button" disabled={exporting || !shown.length}
           onClick={() => exportWeek(shown, true)}>ส่งออกเฉพาะที่แสดง ({shown.length} เคส)</button>}
@@ -299,6 +308,8 @@ export default function ResidentConference({ user, initialCase = null }) {
         </>
       )}
 
+      {discussion && <FridayDiscussionSession key={meetingDate} day={meetingDate} start={discussion} rows={shown} people={people} user={user}
+        onExit={caseId=>{const pos=shown.findIndex(row=>row.id===caseId);if(pos>=0)setIndex(pos);setDiscussion(null);}}/>}
       {presenting && <ConferenceProjector rows={shown} index={index} setIndex={setIndex}
         size={projectorSize} setSize={setProjectorSize} onExit={() => setView("table")}
         onDeck={projectCase} onBack={() => setView("projector")} showingDeck={view === "projectorDeck"}
@@ -313,9 +324,9 @@ export default function ResidentConference({ user, initialCase = null }) {
           </details>
         </>}
       </ConferenceProjector>}
-      {!prepare && cases && shown.length > 0 && <ConferenceDesk rows={shown} index={Math.min(index, shown.length - 1)} onSelect={setIndex} onOpenDeck={projectCase} preview={preview} mediaState={currentMedia} onRefresh={reloadMedia} />}
+      {!prepare && cases && shown.length > 0 && <ConferenceDesk rows={shown} index={Math.min(index, shown.length - 1)} onSelect={setIndex} onOpenDeck={pos=>setDiscussion({kind:"case",caseId:shown[pos].id})} preview={preview} mediaState={currentMedia} onRefresh={reloadMedia} />}
       {prepare && <div className={split ? "conf-workspace conf-workspace-split" : "conf-workspace"}>
-        {cases && (view === "table" || split) && shown.length > 0 && (
+        {cases && (view === "table" || split || presenting) && shown.length > 0 && (
           <section className="conf-agenda-pane" aria-label="ตารางประชุม">
             <CaseTypeLegend />
             <div className="resident-table-wrap conf-desktop-table" tabIndex={split ? 0 : undefined} aria-label={split ? "เลื่อนตารางเคส" : undefined}>

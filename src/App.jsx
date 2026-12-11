@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { confirmPasswordLink, getResidentSession, onAuthChange, loadResidentWorkspace, requestPasswordReset, signIn, signOut, updatePassword } from "./residentApi";
 import ResidentPlatform from "./features/ResidentPlatform";
+import FridayDiscussionSession from "./features/FridayDiscussionSession";
 import { clearHomeScreenBadge } from "./features/HomeScreenBadge";
 import LoginAppearance from "./components/LoginAppearance";
 import { createAppearancePreference, THEME_PREFERENCE_KEY } from "./loginThemes.mjs";
@@ -187,6 +188,14 @@ export default function App() {
   }
   if (workspace === undefined) return <div className="resident-loading" data-workspace-theme={theme} role="status">กำลังเชื่อมต่อ Resident Surgery Assessment…</div>;
   if (!workspace || workspace.unauthorized) return <Login theme={theme} initialMessage={authMessage} error={workspace?.unauthorized ? "บัญชีนี้ยังไม่ได้รับสิทธิ์ในระบบ Resident Surgery Assessment" : error} recoverable={recoverable} onRetrySession={refresh} onLogin={async (credentials) => { setAuthMessage(""); loginRole.current = credentials.role; roleMismatch.current = ""; try { await signIn(credentials); } catch (signInError) { loginRole.current = null; throw signInError; } await refresh(); }} onRequestReset={requestPasswordReset} />;
+  const fridayRoom = new URLSearchParams(location.search);
+  if (fridayRoom.has("fridayRoom")) {
+    const id=fridayRoom.get("fridayRoom"), day=fridayRoom.get("fridayDate");
+    if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id) || !/^\d{4}-\d{2}-\d{2}$/.test(day)) {
+      return <main className="friday-wait" role="alert">ไม่พบรอบประชุมที่เลือก</main>;
+    }
+    return <FridayDiscussionSession key={workspace.user.id+id} day={day} start={{kind:"audience",id}} user={workspace.user}/>;
+  }
   return <>
     {staleRefresh && <div className="resident-stale-banner" role="status">โหลดข้อมูลล่าสุดไม่สำเร็จ ข้อมูลบนจออาจยังไม่อัปเดต <button type="button" className="link-button" onClick={refresh}>ลองโหลดใหม่</button></div>}
     <ResidentPlatform theme={theme} onThemeChange={id => setTheme(appearance.select(id))} key={workspace.user.id + ":" + workspace.user.role} workspace={workspace} onRefresh={refresh} onLogout={async () => { await signOut(); setStaleRefresh(false); setWorkspace(null); }} />
