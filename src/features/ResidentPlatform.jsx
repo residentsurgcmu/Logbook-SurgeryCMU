@@ -5,7 +5,7 @@ import { CaseModal } from "./CaseParts";
 import { SCHEDULE_TITLE } from "../embedLinkRules";
 import ResidentCalendar from "./ResidentCalendar";
 import RelayLogo from "../components/RelayLogo";
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   deleteResidentAssessment,
   inviteStaff,
@@ -814,7 +814,8 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
   // the first check-in so switching tabs or reloading never re-submits an
   // expired, rotating QR token.
   const [roundToken, setRoundToken] = useState(() => parseRoundToken(window.location.pathname));
-  const initialTab =
+  const [monthlyNotice, setMonthlyNotice] = useState(() => new URLSearchParams(location.search).get("monthlyNotice"));
+  const initialTab = monthlyNotice ? "monthly-notice" :
     workspace.user.role !== "admin" && roundToken ? "attendance" : workspace.user.role === "staff" && routeToken ? "scan" : "home";
   const [currentConference, setCurrentConference] = useState(null);
   const [conferenceRefresh, setConferenceRefresh] = useState(0);
@@ -844,9 +845,9 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
 
   const [page, setTab] = useState(initialTab);
   const [showQr, setShowQr] = useState(false);
-  const fromMySpace = page === "myspace-requests";
+  const fromMySpace = page === "myspace-requests" || page === "pending-requests";
   const submittedRequestsLink = useRef(null);
-  const tab = fromMySpace ? "request" : page;
+  const tab = fromMySpace ? "request" : page === "monthly-notice" ? "myspace" : page;
   const [quickAttendanceScan, setQuickAttendanceScan] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const bottomBar = useRef(null);
@@ -885,6 +886,14 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
     setMenuOpen(true);
   }
   const [selectedRequest, setSelectedRequest] = useState(null);
+  const exitState = useRef("");
+  const continueButton = useRef(null);
+  const [pendingExit, setPendingExit] = useState(null);
+  function leaveAssessment(next) {
+    if (exitState.current === "saving") return;
+    if (exitState.current === "edited") setPendingExit(() => next);
+    else next();
+  }
   const [historyFocus, setHistoryFocus] = useState("completed");
   const [presentCase, setPresentCase] = useState(null);
   const [linkedAccount, setLinkedAccount] = useState(null);
@@ -981,7 +990,7 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
     cases: "New admissions",
     conference: "ประชุมวันศุกร์",
   };
-  async function readNotification(ids) {
+  const readNotification = useCallback(async (ids) => {
     setReadError("");
     try {
       const saved = await markNotificationRead(ids, workspace.user.id);
@@ -993,9 +1002,16 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
     } catch {
       setReadError("บันทึกสถานะอ่านแล้วไม่สำเร็จ กรุณาลองอีกครั้ง");
     }
-  }
+  }, [workspace.user.id]);
   function openInboxItem(item) {
-    if (item.request) {
+    if (item.monthlyNoticeId) {
+      const url = new URL(window.location.href);
+      url.searchParams.set("monthlyNotice", item.monthlyNoticeId);
+      window.history.replaceState(window.history.state, "", url);
+      setMonthlyNotice(item.monthlyNoticeId);
+      setTab("monthly-notice");
+      scrollPageToTop();
+    } else if (item.request) {
       openScannedRequest(item.request);
       setInboxDestination({ requestId: item.request.id });
     } else if (item.assessmentId) {
@@ -1005,6 +1021,15 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
     }
   }
   function goTo(id, startAttendanceScan = false) {
+    leaveAssessment(() => openPage(id, startAttendanceScan));
+  }
+  function openPage(id, startAttendanceScan) {
+    if (monthlyNotice) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("monthlyNotice");
+      window.history.replaceState(window.history.state, "", url);
+      setMonthlyNotice(null);
+    }
     if (id === "qr" && page === "request" && workspace.user.role === "resident") {
       setMenuOpen(false);
       setShowQr(true);
@@ -1034,11 +1059,11 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
     if (!nav.some(([allowed]) => allowed === id)) return;
     goTo(id);
   };
-  function openFollowupAccount(id) {
+  function openFollowupAccount(id, followupIntent) {
     const account = worklist.accounts?.find(row => row.user_id === id);
     if (isAdmin && account) {
       goTo("admin");
-      setLinkedAccount(account);
+      setLinkedAccount({ ...account, followupIntent });
     }
   }
   const personalInbox = <AssessmentInbox workspace={workspace} items={inboxItems} receipts={readReceipts}
@@ -1109,7 +1134,7 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
             <span className="role-chip" aria-label={roleLabel[workspace.user.role]} title={roleLabel[workspace.user.role]}>
               {mobileMenu ? roleLabel[workspace.user.role].slice(0, 1) : roleLabel[workspace.user.role]}
             </span>
-            <button className="text-button corner-logout" type="button" onClick={onLogout} aria-label="ออกจากระบบ" title="ออกจากระบบ">
+            <button className="text-button corner-logout" type="button" onClick={() => leaveAssessment(onLogout)} aria-label="ออกจากระบบ" title="ออกจากระบบ">
               {mobileMenu ? <LogoutIcon size={20} /> : "ออกจากระบบ"}
             </button>
           </div>
@@ -1125,7 +1150,7 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
           </div>
         </div>}
         {tab === "home" ? (
-          <ResidentCornerHome theme={theme} workspace={workspace} onNavigate={navigate} onOpenRequest={openScannedRequest} adminFollowupCount={worklist.count} personalUnreadCount={unreadCount} />
+          <ResidentCornerHome theme={theme} workspace={workspace} onNavigate={navigate} onOpenPendingRequests={() => goTo("pending-requests")} onOpenRequest={openScannedRequest} adminFollowupCount={worklist.count} personalUnreadCount={unreadCount} />
         ) : tab === "shortcuts" && canCustomize ? (
           <ShortcutSettings role={workspace.user.role} nav={nav} current={quickNav}
             onSave={async ids => {
@@ -1154,8 +1179,11 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
           <ElectiveOffice key={workspace.user.id} api={electiveApi} />
         ) : tab === "monthly" && workspace.user.role !== "resident" ? (
           <MonthlyEvaluation key={workspace.user.id} role={workspace.user.role} evaluator={workspace.user.name}/>
+        ) : page === "monthly-notice" && workspace.user.role !== "resident" ? (
+          <section className="resident-panel"><h2>ผลรายเดือน</h2><p>ไม่พบรายการที่เปิดได้</p></section>
         ) : tab === "myspace" && workspace.user.role === "resident" ? (
-          <ResidentMySpace
+          <ResidentMySpace key={monthlyNotice || "myspace"} monthlyNotice={monthlyNotice} onReadNotice={readNotification}
+            onLeaveNotice={() => goTo("myspace")} noticeReadError={readError}
             onNavigate={navigate}
             workspace={workspace}
             onOpenHistory={() => goTo("history")}
@@ -1207,7 +1235,7 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
           <>
             {!fromMySpace && <ResidentRequestForm onOpenQr={() => setShowQr(true)} workspace={workspace} onSaved={onRefresh} />}
             <ResidentRequestHistory workspace={workspace} onRefresh={onRefresh}
-              onBackToMySpace={fromMySpace ? returnToMySpace : undefined} />
+              key={page} initialPending={page === "pending-requests"} onBackToMySpace={fromMySpace ? returnToMySpace : undefined} />
           </>
         ) : tab === "pending" ? (
           selectedRequest ? (
@@ -1220,7 +1248,8 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
                 else setSelectedRequest(null);
                 await onRefresh();
               }}
-              onCancel={() => inboxDestination?.requestId === selectedRequest.id ? navigate("notifications") : setSelectedRequest(null)}
+              exitState={exitState}
+              onCancel={() => leaveAssessment(() => inboxDestination?.requestId === selectedRequest.id ? openPage("notifications", false) : setSelectedRequest(null))}
             />
           ) : (
             <>
@@ -1267,6 +1296,16 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
         ห้ามบันทึกข้อมูลระบุตัวผู้ป่วย
       </footer>
       </div>
+      {pendingExit && <CaseModal title="ออกจากใบประเมินที่ยังไม่ได้ลงนาม?" role="alertdialog"
+        initialFocusRef={continueButton} onClose={() => setPendingExit(null)}>
+        <p>คะแนนและความเห็นที่กรอกจะหายถ้าออกจากใบนี้</p>
+        <div className="button-row">
+          <button type="button" className="primary-button" ref={continueButton} onClick={() => setPendingExit(null)}>ประเมินต่อ</button>
+          <button type="button" className="secondary-button" onClick={() => {
+            exitState.current = ""; setPendingExit(null); pendingExit();
+          }}>ออกและทิ้งที่กรอก</button>
+        </div>
+      </CaseModal>}
       {showQr && <CaseModal title="QR ของฉัน" onClose={() => setShowQr(false)}>
         <ResidentQrCard user={workspace.user} compact />
       </CaseModal>}

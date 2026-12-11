@@ -9,12 +9,13 @@ export const thaiDateTime = (value) =>
   value ? new Intl.DateTimeFormat("th-TH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" }).format(new Date(value)) : "—";
 export const personName = (people, id) => people.find((person) => person.user_id === id)?.full_name || "ไม่ทราบชื่อ";
 
-export function CaseModal({ title, onClose, closeDisabled = false, className = "", children }) {
+export function CaseModal({ title, onClose, closeDisabled = false, className = "", initialFocusRef, role, children }) {
   const ref = useRef(null);
   useLayoutEffect(() => {
     const dialog = ref.current;
     const trigger = document.activeElement;
     dialog.showModal();
+    initialFocusRef?.current?.focus({ preventScroll: true });
     return () => {
       if (dialog.open) dialog.close();
       queueMicrotask(() => {
@@ -24,7 +25,7 @@ export function CaseModal({ title, onClose, closeDisabled = false, className = "
     };
   }, []);
   return (
-    <dialog ref={ref} className={`case-modal ${className}`.trim()} aria-label={title}
+    <dialog ref={ref} role={role} className={`case-modal ${className}`.trim()} aria-label={title}
       onCancel={event => { if (event.target !== event.currentTarget) return; event.preventDefault(); if (!closeDisabled) onClose(); }}
       onKeyDown={event => {
         const dialog = event.currentTarget;

@@ -1,0 +1,12 @@
+.monthly-signature-modal { width: min(32rem, calc(100% - 1.25rem)); }
+.monthly-signature-modal .case-modal-body { display: grid; gap: .75rem; min-width: 0; }
+.monthly-signature-modal p { margin: 0; overflow-wrap: anywhere; }
+.signature-context { line-height: 1.55; }
+.signature-tabs { display: flex; flex-wrap: wrap; gap: .4rem; }
+.signature-tabs button { min-height: 44px; flex: 1 1 8rem; }
+.signature-tabs button[aria-pressed="true"] { font-weight: 700; border-color: currentColor; }
+.monthly-ink-pad, .monthly-ink-preview { display: block; width: 100%; aspect-ratio: 10/3; color: #162e27; background: #fff; border: 1px solid #809a8c; border-radius: .5rem; }
+.monthly-ink-pad { touch-action: none; cursor: crosshair; user-select: none; }
+.signature-remember { display: flex; align-items: center; gap: .5rem; }
+.signature-remember input { width: 1.2rem; height: 1.2rem; flex-shrink: 0; }
+.signed-monthly-document { padding-block: .5rem; }

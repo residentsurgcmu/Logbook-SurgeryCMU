@@ -52,7 +52,7 @@ export async function createMonthlySheetPdf(sheet, context) {
     rule(62);
     rule(798);
     write(lines("สำเนาผู้ประเมินและฝ่ายการศึกษา · "+context.resident+" · "+context.monthLabel,8,width-40,1)[0],left,806,8,secondary);
-    write(n+" / 2",right-24,806,8,secondary);
+    write(context.kind === "accept" ? String(n) : n+" / 2",right-24,806,8,secondary);
     y = 72;
   }
   function band(title, detail = "", fill = pale) {
@@ -72,6 +72,46 @@ export async function createMonthlySheetPdf(sheet, context) {
     write(value,right-55,y+4,9.5,green);
     y += 9 + 13*parts.length;
     rule(y);
+  }
+  function signature(top) {
+    const stamp = signedLabel(context.signedAt);
+    rule(top);
+    write(context.kind === "accept" ? "ลงนามรับรองคะแนนเฉลี่ย" : "ลงนามโดยผู้ประเมิน",left,top+6,8.5,secondary);
+    lines(context.evaluator,10.2,175,2).forEach((s,i) => write(s,left,top+20+i*14,10.2,green));
+    write(stamp,right-font.widthOfTextAtSize(stamp,9),top+20,9,secondary);
+    if (!context.ink) return;
+    for (const stroke of context.ink) {
+      for (let i=1; i<stroke.length; i++) {
+        const position = ([x,y]) => ({x:left+186+x*.14, y:A4[1]-top-2-y*.14});
+        page.drawLine({start:position(stroke[i-1]),end:position(stroke[i]),thickness:1.15,color:ink});
+      }
+    }
+  }
+  if (context.kind === "accept") {
+    pdf.setTitle("Resident Corner · ใบรับรองคะแนนเฉลี่ยของหน่วย");
+    startPage(1);
+    write("ใบรับรองคะแนนเฉลี่ยของหน่วย",left,y,20,green); y+=40;
+    y+=Math.max(field("แพทย์ประจำบ้าน",context.resident,left,y,width/2-12),
+      field("หน่วย / เดือน",context.institution+" · "+context.monthLabel,left+width/2,y,width/2-10))+12;
+    band("มติของหน่วย","ฉบับที่ "+context.revision);
+    let pageNumber=1;
+    function paragraph(value) {
+      for (const line of lines(value,10,width-12)) {
+        if (y>740) startPage(++pageNumber);
+        write(line,left+4,y+4,10); y+=15;
+      }
+      y+=8;
+    }
+    paragraph(sheet.outcome); paragraph(sheet.reason);
+    if (sheet.feedback) paragraph(sheet.feedback);
+    sections.forEach((section,g) => {
+      const scores=sheet.item_means.slice(section.start,section.end).map(n=>Number(n).toFixed(2));
+      paragraph((g+1)+". "+section.title+" · "+scores.join(" / "));
+    });
+    paragraph("Logbook และ operative note · "+sheet.logs.join(" / "));
+    if (y>730) startPage(++pageNumber);
+    signature(y+12);
+    return new Blob([await pdf.save()], {type:"application/pdf"});
   }
   const period = context.start && context.end ? dayLabel(context.start) + " – " + dayLabel(context.end) : context.monthLabel;
   startPage(1);
@@ -165,15 +205,12 @@ export async function createMonthlySheetPdf(sheet, context) {
     : context.outcome ? "มีมติแล้ว · รอประกาศใน My Space" : "ใบที่ลงนามนี้ยังไม่ใช่การประกาศผลให้แพทย์ประจำบ้าน";
   write(phase,left+8,y+37,8.6,secondary);
   y += 65;
-  rule(y); write("ลงนามโดยผู้ประเมิน",left,y+6,8.5,secondary);
-  lines(context.evaluator,10.2,width-190,2).forEach((s,i) => write(s,left,y+20+i*14,10.2,green));
-  const stamp = signedLabel(context.signedAt);
-  write(stamp,right-font.widthOfTextAtSize(stamp,9),y+20,9,secondary);
+  signature(y);
   return new Blob([await pdf.save()], {type:"application/pdf"});
 }
 
 export async function downloadMonthlySheetPdf(sheet, context) {
   const blob = await createMonthlySheetPdf(sheet, context);
   const month = String(context.month || "").slice(0,7);
-  downloadBlob(blob, "RC-Monthly-" + month + ".pdf");
+  downloadBlob(blob, (context.kind === "accept" ? "RC-Monthly-Endorsement-" : "RC-Monthly-") + month + ".pdf");
 }

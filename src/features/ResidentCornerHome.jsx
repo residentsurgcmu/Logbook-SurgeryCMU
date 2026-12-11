@@ -16,7 +16,7 @@ function Shortcut({ title, description, icon: Icon, onClick }) {
   </button>;
 }
 
-export default function ResidentCornerHome({ theme, workspace, onNavigate, onOpenRequest, adminFollowupCount, personalUnreadCount }) {
+export default function ResidentCornerHome({ theme, workspace, onNavigate, onOpenPendingRequests, onOpenRequest, adminFollowupCount, personalUnreadCount }) {
   const { user } = workspace;
   const staff = user.role === "staff";
   const admin = user.role === "admin";
@@ -57,7 +57,7 @@ export default function ResidentCornerHome({ theme, workspace, onNavigate, onOpe
         <section className="resident-panel">
           <div className="corner-panel-heading"><h2>การฝึกอบรม EPA / PBA</h2><BookIcon /></div>
           <div className="corner-metrics">
-            <button type="button" onClick={() => onNavigate(staff ? "pending" : admin ? "dashboard" : "request")}><strong>{summary.pending.length}</strong><span>{admin ? "คำขอรอประเมินในระบบ" : staff ? "คำขอที่รอฉันประเมิน" : "คำขอของฉันที่รอประเมิน"}</span></button>
+            <button type="button" onClick={() => staff || admin ? onNavigate(staff ? "pending" : "dashboard") : onOpenPendingRequests()}><strong>{summary.pending.length}</strong><span>{admin ? "คำขอรอประเมินในระบบ" : staff ? "คำขอที่รอฉันประเมิน" : "คำขอของฉันที่รอประเมิน"}</span></button>
             <button type="button" onClick={() => onNavigate("history")}><strong>{summary.completed}</strong><span>{staff ? "ฉันประเมินแล้ว" : admin ? "ผลประเมินในระบบ" : "ผลประเมินของฉัน"}</span></button>
           </div>
           <button type="button" className="text-button" onClick={() => onNavigate("dashboard")}>เปิดภาพรวม EPA / PBA →</button>
