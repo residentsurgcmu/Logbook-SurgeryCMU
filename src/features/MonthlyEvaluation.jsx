@@ -1,7 +1,9 @@
+import {monthlyDraft} from "../monthlySheet";
+import MonthlyPdfButton from "./MonthlyPdfButton";
 import React, {useEffect,useState} from 'react';
 import {supabase} from '../supabase';
 import { items } from '../monthlyAssessment';
-import { emptyMonthlySheet, MonthlySheetFields, MonthlyDocumentFields, MonthlyDecisionFields } from './MonthlySheetFields';
+import { MonthlySignedSummary, MonthlySheetFields, MonthlyDocumentFields, MonthlyDecisionFields } from './MonthlySheetFields';
 
 import ResidentMonthlyResults from "./ResidentMonthlyResults";
 
@@ -21,13 +23,15 @@ function Create({people,run}) {
  <Choice label="ผู้รับแจ้งฝ่ายการศึกษา" options={[...options('admin'),...options('staff')]} value={data.education} onChange={v=>field('education',v)}/>
  <button>เปิดรอบ</button></form></details>;
 }
-function Sheet({r,run}) {
- const [sheet,setSheet]=useState(()=>r.mine ?? emptyMonthlySheet());
+function Sheet({r, run, evaluator}) {
+ const [sheet,setSheet]=useState(()=>monthlyDraft(r.mine));
+ const [reviewing,setReviewing]=useState(false);
  return <details><summary>{r.mine?'ดูและแก้ไขใบที่ลงนาม':'ให้คะแนนและลงนาม'}</summary>
-   <form onSubmit={e=>{e.preventDefault();run(r.id,'sign',sheet)}}>
-     <MonthlySheetFields sheet={sheet} onChange={setSheet}/>
-     <button>ลงนามยืนยันใบของฉัน</button>
-   </form></details>;
+   {reviewing ? <><h4>ตรวจทานก่อนลงนาม</h4><MonthlySignedSummary sheet={sheet}/>
+     <button type="button" onClick={async()=>{if(await run(r.id,'sign',sheet)) setReviewing(false);}}>ลงนามยืนยันใบของฉัน</button>
+     <button type="button" onClick={()=>setReviewing(false)}>กลับไปแก้ไข</button></> :
+     <MonthlySheetFields sheet={sheet} onChange={setSheet} evaluator={evaluator} onComplete={()=>setReviewing(true)}/>}
+ </details>;
 }
 function Review({r,run}) {
  const [d,set]=useState({logs:r.facts?.logs??['','']});
@@ -36,7 +40,7 @@ function Review({r,run}) {
    <MonthlyDecisionFields value={d} update={set}/>
    <button>ยืนยันมติเพื่อลงนาม</button></form>;
 }
-export default function MonthlyEvaluation({role}) {
+export default function MonthlyEvaluation({role, evaluator}) {
  const personal=role==='resident';
  const [data,setData]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[version,refresh]=useState(0);
  useEffect(() => {
@@ -71,7 +75,8 @@ export default function MonthlyEvaluation({role}) {
      } else {
        refresh(v => v + 1);
      }
-   } catch (e) { setError(e.message); }
+     return true;
+   } catch (e) { setError(e.message); return false; }
    finally { setBusy(false); }
  }
  if (personal) return <ResidentMonthlyResults rounds={data} error={error} busy={busy}
@@ -82,7 +87,9 @@ export default function MonthlyEvaluation({role}) {
  {!data&&!error&&<p>กำลังโหลด</p>}{rounds?.length===0&&<p>ยังไม่มีรอบสำหรับคุณ</p>}
  {rounds?.map(r=><article key={r.id}><h3>{r.month.slice(0,7)} · {r.unit} {r.name}</h3>
  <p>{stages[r.stage]} · ลงนาม {r.signed+r.accepted}/{r.required}</p>
- {r.stage==='collect'&&role==='staff'&&<Sheet r={r} run={run}/>}
+ {r.stage==='collect'&&role==='staff'&&<Sheet key={r.rev} r={r} run={run} evaluator={evaluator}/>}
+ {r.mine && <MonthlyPdfButton sheet={r.mine} context={{resident:r.name, institution:r.unit, month:r.month, evaluator,
+     signedAt:r.mine.signed_at, stage:r.stage, outcome:r.review?.outcome}}/>}
  {r.stage==='collect'&&r.coordinator&&r.signed>0&&<button onClick={()=>run(r.id,'close')}>ปิดรับใบและดูผลเฉลี่ย</button>}
  {r.means&&<details><summary>คะแนนเฉลี่ยรายข้อ</summary>{items.map((label,i)=><p key={label}>{label} · {Number(r.means[i]).toFixed(2)}/5</p>)}{r.facts.one&&<p>มีข้อที่ได้รับ 1 คะแนน ให้หน่วยหารือก่อนลงมติ</p>}</details>}
  {role==='staff'&&['review','sign'].includes(r.stage)&&<details><summary>หารือภายในหน่วย</summary>{r.messages?.map(m=><p key={m.id}><b>{m.name}</b> {m.message}</p>)}<form onSubmit={e=>{e.preventDefault();run(r.id,'discuss',{message:e.currentTarget.elements.message.value})}}><label>ความเห็นสำหรับหน่วย<textarea name="message" required maxLength={4000}/></label><button>ส่งความเห็น</button></form></details>}

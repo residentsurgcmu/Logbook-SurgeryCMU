@@ -1153,7 +1153,7 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
         ) : tab === "elective" && workspace.user.role === "admin" ? (
           <ElectiveOffice key={workspace.user.id} api={electiveApi} />
         ) : tab === "monthly" && workspace.user.role !== "resident" ? (
-          <MonthlyEvaluation key={workspace.user.id} role={workspace.user.role}/>
+          <MonthlyEvaluation key={workspace.user.id} role={workspace.user.role} evaluator={workspace.user.name}/>
         ) : tab === "myspace" && workspace.user.role === "resident" ? (
           <ResidentMySpace
             onNavigate={navigate}

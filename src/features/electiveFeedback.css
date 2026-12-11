@@ -45,3 +45,12 @@ body:has(#root > .ef-guest) { min-width: 0; }
   .ef-fields { grid-template-columns: minmax(0,1fr); }
   .ef-brand { margin-block: 0 1rem; }
 }
+.ef-guest.ef-form-page { max-width: 72rem; padding-inline: clamp(.65rem, 2vw, 2rem); }
+.ef-form-page .ef-panel { background: transparent; padding: 0; border: 0; }
+.ef-form-page .ef-context { background: transparent; border-inline-start: 2px solid #a9c2ae; padding: .2rem .8rem; }
+.ef-form-page .ef-identity { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1.4rem; }
+.ef-form-page .ef-context span { font-size: .85rem; line-height: 1.5; }
+@media (max-width: 40rem) {
+  .ef-form-page .ef-identity { display: grid; }
+  .ef-form-page .ef-context { border: 0; padding: 0; }
+}

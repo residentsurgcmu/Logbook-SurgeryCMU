@@ -27,6 +27,7 @@ await rename(path.join(outDir,"tests/elective-rehearsal.html"),path.join(outDir,
 await mkdir(path.join(outDir,"fonts"),{recursive:true});
 await copyFile(path.join(root,"public/fonts/NotoSansThai.ttf"),path.join(outDir,"fonts/NotoSansThai.ttf"));
 await copyFile(path.join(root,"public/rc-relay-v1.svg"),path.join(outDir,"rc-relay-v1.svg"));
+await copyFile(path.join(root,"public/rc-relay-v1-152.png"),path.join(outDir,"rc-relay-v1-152.png"));
 await mkdir(path.join(outDir,"db"),{recursive:true});
 await copyFile(path.join(pkg,"../LICENSE"),path.join(outDir,"db/LICENSE"));
 for (const name of await readdir(pkg)) {

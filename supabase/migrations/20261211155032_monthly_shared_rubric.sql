@@ -1,12 +1,27 @@
 begin;
 
+-- Structured evidence is private to the signed sheet. A date must exist on the calendar.
+create function private.rc_monthly_event(entry jsonb) returns jsonb
+language plpgsql immutable set search_path='' as $$
+declare d text := entry->>'date'; narrative text := btrim(entry->>'text');
+begin
+  if jsonb_typeof(entry) is distinct from 'object' or jsonb_typeof(entry->'text') is distinct from 'string'
+    or coalesce(d,'') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' or coalesce(length(narrative),0) not between 1 and 1200
+    then raise exception 'INVALID'; end if;
+  perform make_date(left(d,4)::int,substr(d,6,2)::int,right(d,2)::int);
+  return jsonb_build_object('date',d,'text',narrative);
+exception when datetime_field_overflow then raise exception 'INVALID';
+end $$;
+revoke all on function private.rc_monthly_event(jsonb) from public,anon,authenticated,service_role;
+
 -- Both enrolled faculty and invited external faculty sign the same sheet.
 -- Only scored incidents and the red-flag record belong in the private evidence.
 create function private.rc_monthly_signed_sheet(p_data jsonb) returns jsonb
 language plpgsql immutable set search_path='' as $$
 declare
   scores integer[]; logs text[]; absence integer; flagged boolean; note text;
-  evidence jsonb := '{}'; item integer;
+  evidence jsonb := '{}'; item integer; k text;
+  source jsonb := p_data->'evidence'; flags jsonb := '{}';
 begin
   if jsonb_typeof(p_data->'scores') is distinct from 'array' or jsonb_typeof(p_data->'logs') is distinct from 'array'
      or jsonb_typeof(p_data->'evidence') is distinct from 'object'
@@ -21,18 +36,38 @@ begin
   absence := (p_data->>'absent_days')::integer;
   if absence>31 then raise exception 'INVALID'; end if;
   flagged := (p_data->>'red_flag')::boolean;
-  for item in 1..20 loop
-    if scores[item]=1 then
-      note := btrim(p_data->'evidence'->>item::text);
-      if jsonb_typeof(p_data->'evidence'->item::text) is distinct from 'string' or nullif(note,'') is null
-        then raise exception 'Record event for item %',item; end if;
-      evidence := evidence || jsonb_build_object(item::text,note);
+  if source ? 'version' then
+    if source->'version' is distinct from '2'::jsonb or jsonb_typeof(source->'flags') is distinct from 'object'
+      then raise exception 'INVALID'; end if;
+    for k in select jsonb_object_keys(source->'flags') loop
+      if k not in ('6.1','6.2','6.3','6.4','6.5','6.6') then raise exception 'INVALID'; end if;
+      flags := flags || jsonb_build_object(k,private.rc_monthly_event(source->'flags'->k));
+    end loop;
+    if flagged <> (flags <> '{}'::jsonb) then raise exception 'INVALID'; end if;
+    evidence := jsonb_build_object('version',2,'flags',flags);
+    foreach k in array array['strength','growth'] loop
+      if source ? k and (jsonb_typeof(source->k) is distinct from 'string' or length(source->>k)>1600)
+        then raise exception 'INVALID'; end if;
+      evidence := evidence || jsonb_build_object(k,btrim(coalesce(source->>k,'')));
+    end loop;
+    for item in 1..20 loop
+      if scores[item]=1 then evidence := evidence || jsonb_build_object(item::text,private.rc_monthly_event(source->item::text)); end if;
+    end loop;
+  else
+    -- Cached internal clients may still sign the previous free-text format.
+    for item in 1..20 loop
+      if scores[item]=1 then
+        note := btrim(p_data->'evidence'->>item::text);
+        if jsonb_typeof(p_data->'evidence'->item::text) is distinct from 'string' or nullif(note,'') is null
+          then raise exception 'Record event for item %',item; end if;
+        evidence := evidence || jsonb_build_object(item::text,note);
+      end if;
+    end loop;
+    if flagged then
+      note := btrim(p_data->'evidence'->>'red_flag');
+      if jsonb_typeof(p_data->'evidence'->'red_flag') is distinct from 'string' or nullif(note,'') is null then raise exception 'Record red flag event'; end if;
+      evidence := evidence || jsonb_build_object('red_flag',note);
     end if;
-  end loop;
-  if flagged then
-    note := btrim(p_data->'evidence'->>'red_flag');
-    if jsonb_typeof(p_data->'evidence'->'red_flag') is distinct from 'string' or nullif(note,'') is null then raise exception 'Record red flag event'; end if;
-    evidence := evidence || jsonb_build_object('red_flag',note);
   end if;
   return jsonb_build_object('scores',scores,'logs',logs,'absent_days',absence,'red_flag',flagged,'evidence',evidence);
 end $$;

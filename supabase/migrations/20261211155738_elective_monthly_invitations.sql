@@ -116,7 +116,10 @@ begin
   select * into r from private.rc_elective_invites where id=p_id and link_hash=p_link for update;
   if not found or r.expires_at<=clock_timestamp() then return '{"error":"LINK"}'; end if;
   if p_action='submit' and r.stage in ('submitted','accepted','published')
-    and r.session_hash=p_session and r.session_until>clock_timestamp() then return '{"submitted":true}'; end if;
+    and r.session_hash=p_session and r.session_until>clock_timestamp() then
+    select * into strict previous from private.rc_elective_responses where invite_id=r.id and revision=r.revision;
+    return jsonb_build_object('submitted',true,'signed_at',previous.submitted_at);
+  end if;
   if r.stage not in ('invited','returned') then return '{"error":"LINK"}'; end if;
   case p_action
   when 'code' then
@@ -140,16 +143,16 @@ begin
       'evaluator',r.evaluator,'month',r.assessment_month,'note',r.return_note,'sheet',previous.sheet);
   when 'submit' then
     if r.session_hash is null or r.session_hash is distinct from p_session or r.session_until<=clock_timestamp() then return '{"error":"SESSION"}'; end if;
-    if (p_data->'confirmed') is distinct from 'true'::jsonb then return '{"error":"INVALID"}'; end if;
+    if (p_data->'confirmed') is distinct from 'true'::jsonb or p_data#>'{sheet,evidence,version}' is distinct from '2'::jsonb then return '{"error":"INVALID"}'; end if;
     begin
       signed_sheet := private.rc_monthly_signed_sheet(p_data->'sheet');
     exception when raise_exception then return '{"error":"INVALID"}';
     end;
     insert into private.rc_elective_responses(invite_id,revision,sheet)
-      values(p_id,r.revision+1,signed_sheet);
+      values(p_id,r.revision+1,signed_sheet) returning * into previous;
     update private.rc_elective_invites set stage='submitted',version=version+1,revision=revision+1,code_hash=null where id=p_id;
     insert into private.rc_elective_events(invite_id,event,revision) values(p_id,'submit',r.revision+1);
-    return '{"submitted":true}';
+    return jsonb_build_object('submitted',true,'signed_at',previous.submitted_at);
   else return '{"error":"INVALID"}';
   end case;
 end $$;
@@ -196,7 +199,7 @@ begin
     'invites',coalesce((select jsonb_agg(jsonb_build_object('id',r.id,'resident',r.resident_name,'institution',r.institution,
       'start',r.starts_on,'end',r.ends_on,'month',r.assessment_month,'evaluator',r.evaluator,'email',r.email,'stage',r.stage,'delivery',r.delivery,
       'expired',r.expires_at<=now(),'version',r.version,'revision',r.revision,'note',r.return_note,
-      'sheet',s.sheet,'required_outcome',private.rc_elective_required_outcome(s.sheet),
+      'sheet',s.sheet,'signed_at',s.submitted_at,'required_outcome',private.rc_elective_required_outcome(s.sheet),
       'outcome',v.outcome,'reason',v.reason,'feedback',v.feedback) order by r.created_at desc,r.id)
     from (select * from private.rc_elective_invites
       where (stage in ('published','revoked'))=(p_bucket='closed')
@@ -210,7 +213,7 @@ returns jsonb language plpgsql stable security definer set search_path='' as $$
 begin
   if not private.resident_role_is('admin') then raise exception 'ADMIN_ONLY'; end if;
   return coalesce((select jsonb_agg(jsonb_build_object('action',e.event,'at',e.occurred_at,'actor',p.full_name,
-    'revision',e.revision,'note',e.note,'sheet',s.sheet,'outcome',v.outcome,'reason',v.reason,'feedback',v.feedback) order by e.id desc)
+    'revision',e.revision,'note',e.note,'signed_at',s.submitted_at,'sheet',s.sheet,'outcome',v.outcome,'reason',v.reason,'feedback',v.feedback) order by e.id desc)
     from private.rc_elective_events e left join public.resident_profiles p on p.user_id=e.actor
     left join private.rc_elective_responses s on e.event='submit' and s.invite_id=e.invite_id and s.revision=e.revision
     left join private.rc_elective_reviews v on e.event='accept' and v.invite_id=e.invite_id and v.revision=e.revision

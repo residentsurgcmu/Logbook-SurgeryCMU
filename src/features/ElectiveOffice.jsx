@@ -1,3 +1,4 @@
+import MonthlyPdfButton from "./MonthlyPdfButton";
 import React, { useEffect, useRef, useState } from "react";
 import { electiveDates, electiveMonth, electiveMessage, electiveStages } from "../electiveFeedback";
 import { MonthlyDecisionFields, MonthlySignedSummary } from "./MonthlySheetFields";
@@ -28,7 +29,8 @@ function InvitationEditor({ residents, submit, busy }) {
   </form></details>;
 }
 
-function History({ id, api }) {
+function History({ row, api }) {
+  const id = row.id;
   const [events, setEvents] = useState(null), [error, setError] = useState("");
   async function refresh() {
     setError("");
@@ -38,7 +40,7 @@ function History({ id, api }) {
     {error && <p role="alert">{error} <button type="button" onClick={refresh}>โหลดอีกครั้ง</button></p>}
     {events?.map((e,i) => <div className="ef-event" key={i}><strong>{eventLabels[e.action]}</strong> · {e.actor || "ผู้ประเมินภายนอก"}
       <small>{new Date(e.at).toLocaleString("th-TH")}</small>{e.note && <p>{e.note}</p>}
-      {e.sheet && <MonthlySignedSummary sheet={e.sheet}/>}{e.outcome && <p><b>{e.outcome}</b> · {e.reason}{e.feedback && <><br/>{e.feedback}</>}</p>}</div>)}</details>;
+      {e.sheet && <><MonthlySignedSummary sheet={e.sheet}/><MonthlyPdfButton sheet={e.sheet} context={{...row, external: true, signedAt: e.signed_at, outcome: null, stage: "submitted"}}/></>}{e.outcome && <p><b>{e.outcome}</b> · {e.reason}{e.feedback && <><br/>{e.feedback}</>}</p>}</div>)}</details>;
 }
 
 function Invitation({ row, api, busy, act }) {
@@ -55,7 +57,7 @@ function Invitation({ row, api, busy, act }) {
     <p>{row.evaluator} · {row.email}</p>
     {pending && <p className="ef-muted">{row.expired ? "ลิงก์หมดอายุ" : row.delivery === "sent" ? "ส่งอีเมลคำเชิญแล้ว" :
       row.delivery === "unconfirmed" ? "ยังยืนยันการส่งอีเมลไม่ได้ ตรวจที่อยู่อีเมลหรือออกลิงก์ใหม่" : "กำลังรอยืนยันการส่งอีเมล"}</p>}
-    {row.sheet && <details><summary>ดูใบประเมินประจำเดือนที่ลงนาม</summary><MonthlySignedSummary sheet={row.sheet}/></details>}
+    {row.sheet && <details><summary>ดูใบประเมินประจำเดือนที่ลงนาม</summary><MonthlySignedSummary sheet={row.sheet}/><MonthlyPdfButton sheet={row.sheet} context={{...row, external: true, signedAt: row.signed_at}}/></details>}
     {row.outcome && <div className="ef-note"><b>ผลประจำเดือน · {row.outcome}</b><p>{row.reason}</p>{row.feedback && <p>{row.feedback}</p>}</div>}
     {stage === "submitted" && row.required_outcome === "committee" && <p className="ef-note">พบ Red flag · รอคณะกรรมการพิจารณาก่อนประกาศผล</p>}
     {row.note && stage === "returned" && <p className="ef-note">{row.note}</p>}
@@ -73,7 +75,7 @@ function Invitation({ row, api, busy, act }) {
       <div className="ef-actions"><button className="primary-button" disabled={busy || (choice === "return" && !note.trim()) || (choice === "accept" && !decision.reason.trim())}>ยืนยัน{eventLabels[choice]}</button>
         <button type="button" className="secondary-button" disabled={busy} onClick={() => setChoice("")}>ยกเลิก</button></div>
     </form>}
-    <History key={row.version} id={row.id} api={api}/>
+    <History key={row.version} row={row} api={api}/>
   </article>;
 }
 

@@ -31,7 +31,7 @@ async function verify(link) {
   return env.edge({...link,action:"verify",code:latestCode()});
 }
 const signedSheet = (options = {}) => ({
-  scores: Array(20).fill(4), logs: ["ครบ","ไม่ครบ"], evidence: {}, red_flag: false, absent_days: 0, ...options,
+  scores: Array(20).fill(4), logs: ["ครบ","ไม่ครบ"], evidence: {version:2,flags:{}}, red_flag: false, absent_days: 0, ...options,
 });
 const decision = (outcome = "ผ่าน", reason = "ถึงเกณฑ์ของเดือน") => ({ outcome, reason, feedback: "ฝึกสรุปประเด็น" });
 const submit = (link,session,sheet=signedSheet()) => env.edge({...link,action:"submit",session,sheet,confirmed:true});
@@ -45,7 +45,9 @@ test("the verified guest signs a monthly sheet; only its resident sees the revie
   assert.equal(form.sheet,null);
   await assert.rejects(env.edge({...link,action:"verify",code:latestCode()}),/CODE/);
   await assert.rejects(env.edge({...link,action:"submit",session,feedback:"text only",confirmed:true}),/INVALID/);
-  await Promise.all([submit(link,session),submit(link,session)]);
+  const receipts = await Promise.all([submit(link,session),submit(link,session)]);
+  assert.ok(receipts[0].signed_at);
+  assert.equal(receipts[0].signed_at, receipts[1].signed_at);
   assert.equal((await record(link.id)).revision,1);
   assert.equal((await resident.results()).length,0);
   await assert.rejects(admin.review(link.id,2,"publish"),/STAGE/);
@@ -159,9 +161,9 @@ test("the shared monthly rubric agrees on boundaries, single 1, attendance, docu
     [withSection(8,[3,3,4,4]),"ผ่าน"], [withSection(8,[3,3,3,4]),"ไม่ผ่าน"],
     [withSection(12,[3,3,3,3,3,3]),"ผ่าน"], [withSection(12,[2,3,3,3,3,3]),"ไม่ผ่าน"],
     [withSection(18,[3,3]),"ผ่าน"], [withSection(18,[2,3]),"ไม่ผ่าน"],
-    [signedSheet({scores:withFirst([4,4,4,4,4,4,3,1]),evidence:{8:"เหตุการณ์สมมติที่เก็บภายใน"}}),"ไม่ผ่าน"],
+    [signedSheet({scores:withFirst([4,4,4,4,4,4,3,1]),evidence:{version:2,flags:{},8:{date:"2026-11-01",text:"เหตุการณ์สมมติที่เก็บภายใน"}}}),"ไม่ผ่าน"],
     [signedSheet({absent_days:1}),"ไม่ผ่าน"], [signedSheet({logs:["ครบ","ไม่ทำ"]}),"ไม่ผ่าน"],
-    [signedSheet({red_flag:true,evidence:{red_flag:"เหตุการณ์สมมติที่ต้องพิจารณา"}}),"committee"],
+    [signedSheet({red_flag:true,evidence:{version:2,flags:{"6.1":{date:"2026-11-02",text:"เหตุการณ์สมมติที่ต้องพิจารณา"}}}}),"committee"],
   ];
   for (const [idx,[sheet,outcome]] of cases.entries()) {
     const link=await invite("ทดสอบเกณฑ์ "+idx);
@@ -210,4 +212,26 @@ test("a rotation crossing a month boundary permits both months as distinct assig
     const {form}=await verify(latestLink()); assert.equal(form.month,month+"-01");
   }
   await assert.rejects(admin.issue("invite",crypto.randomUUID(),{...placement,month:"2027-01"}));
+});
+test("dated categories, comments and the signing time persist privately on the signed revision", async () => {
+  const link = await invite("แบบพับหมวด");
+  const {session} = await verify(link);
+  const note = {date:"2026-11-12",text:"เหตุการณ์สมมติสำหรับการทดสอบ"};
+  const evidence = {version:2,flags:{"6.1":note,"6.6":note},8:note,strength:"จุดเด่นสมมติ",growth:"ข้อเสนอแนะสมมติ"};
+  const base = signedSheet({red_flag:true,scores:[4,4,4,4,4,4,4,1,...Array(12).fill(4)]});
+  for (const invalid of [
+    {red_flag:"รูปแบบเดิม"}, {...evidence,flags:null}, {...evidence,flags:{}},
+    {...evidence,flags:{"6.7":note}}, {...evidence,flags:{"6.2":{text:"ขาดวันที่"}}},
+    {...evidence,flags:{"6.4":{date:"2026-02-30",text:"วันที่ไม่ถูกต้อง"}}},
+    {...evidence,8:{date:"2026-11-12",text:" "}},
+  ]) await assert.rejects(submit(link,session,{...base,evidence:invalid}),/INVALID/);
+  const receipt = await submit(link,session,{...base,evidence});
+  const item = await record(link.id);
+  assert.deepEqual(item.sheet.evidence,evidence);
+  assert.equal(item.signed_at,receipt.signed_at);
+  const history = await admin.history(link.id);
+  assert.equal(history.find(e=>e.action==="submit").signed_at,item.signed_at);
+  assert.equal(item.required_outcome,"committee");
+  await assert.rejects(admin.review(item.id,item.version,"accept",decision()),/COMMITTEE/);
+  assert.ok(!(await resident.results()).some(r=>r.round_id===link.id));
 });
