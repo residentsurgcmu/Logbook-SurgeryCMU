@@ -83,7 +83,7 @@ test("navGroups: myspace sits right after home in the first group; calendar incl
   assert.deepEqual(NAV_GROUPS[0], ["พื้นที่ทำงาน", ["home", "myspace", "cases", "conference", "calendar", "schedule"]]);
   assert.deepEqual(NAV_GROUPS.slice(1), [
     ["การเรียนรู้และกิจกรรม", ["videos", "attendance", "round-admin"]],
-    ["การประเมิน", ["request", "pending", "scan", "dashboard", "qr", "history", "exams"]],
+    ["การประเมิน", ["request", "pending", "scan", "dashboard", "qr", "history", "exams", "monthly"]],
     ["อื่นๆ", ["accounts", "notifications", "export", "admin", "appearance", "shortcuts"]],
   ]);
   assert.deepEqual(BOTTOM_NAV, {

@@ -256,3 +256,8 @@
 .shortcut-settings label { display: grid; gap: .3rem; }
 .shortcut-actions, .request-qr-heading { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; }
 .request-qr-heading { justify-content: space-between; width: 100%; }
+.rc-monthly form, .rc-monthly form label, .rc-monthly article, .rc-monthly figure {display:grid;gap:.55rem;min-width:0}
+.rc-monthly form {margin-block:1rem;max-width:40rem}
+.rc-monthly article {border-top:1px solid currentColor;padding-block:1rem;overflow-wrap:break-word}
+.rc-monthly progress {display:block;width:100%;accent-color:var(--accent,#28644f)}
+.rc-monthly input[type=checkbox] {width:auto}
