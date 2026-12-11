@@ -1,6 +1,8 @@
 import React, {useEffect,useState} from 'react';
 import {supabase} from '../supabase';
-import {items,documentLabels,documentScale,monthlyGraph} from '../monthlyAssessment';
+import {items,documentLabels,documentScale} from '../monthlyAssessment';
+
+import ResidentMonthlyResults from "./ResidentMonthlyResults";
 
 const stages={collect:'เปิดรับใบคะแนน',review:'ทบทวนผลของหน่วย',sign:'รอลงนาม',notified:'แจ้งฝ่ายการศึกษาแล้ว',published:'ประกาศแล้ว'};
 const outcomes=['ผ่าน','ผ่าน แต่ต้องติดตาม','ไม่ผ่าน'];
@@ -39,19 +41,49 @@ function Review({r,run}) {
  <Docs values={d.logs} update={v=>field('logs',v)}/><Choice label="มติของหน่วย" options={outcomes.map(x=>[x,x])} value={d.outcome} onChange={v=>field('outcome',v)}/>
  <label>เหตุผลที่จะแสดงให้ Resident<textarea required onChange={e=>field('reason',e.target.value)}/></label><label>คำแนะนำ<textarea onChange={e=>field('feedback',e.target.value)}/></label><button>ยืนยันมติเพื่อลงนาม</button></form>;
 }
-function Graph({r}) {
- return <><h3>{r.outcome}</h3><p>{r.reason}</p><p>{r.feedback}</p><figure><figcaption>ผลรายเดือน · สเกล 0 ถึง 100</figcaption>{monthlyGraph(r).map(x=><div key={x.label}><span>{x.label} · {x.status} {x.value==null?'ยังไม่มีข้อมูล':Math.round(x.value)}</span>{x.value!=null&&<progress aria-label={x.label} max="100" value={x.value}/>}</div>)}</figure><small>สถานะเอกสารแสดงชั่วคราวเป็น ไม่ทำ 0 · ไม่ครบ 50 · ครบ 100</small></>;
-}
 export default function MonthlyEvaluation({role}) {
  const personal=role==='resident';
  const [data,setData]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[version,refresh]=useState(0);
- useEffect(()=>{let live=true;supabase.rpc(personal?'rc_monthly_results':'rc_monthly_workspace').then(({data,error})=>{if(live){setData(data);setError(error?.message??'')}});return()=>{live=false}},[personal,version]);
- async function run(id,action,payload={}){setBusy(true);setError('');try{const {error}=await supabase.rpc('rc_monthly_record',{p_round:id,p_action:action,p_data:{...payload,revision:data?.rounds?.find(r=>r.id===id)?.rev}});if(error)throw error;refresh(v=>v+1)}catch(e){setError(e.message)}finally{setBusy(false)}}
- const rounds=personal?data:data?.rounds;
- return <section className="ms-card rc-monthly"><h2>{personal?'ผลประเมินรายเดือนของฉัน':'ประเมินรายเดือน'}</h2>{error&&<p role="alert">{error}</p>}
+ useEffect(() => {
+   let live = true;
+   async function load() {
+     try {
+       const response = await supabase.rpc(personal ? 'rc_monthly_results' : 'rc_monthly_workspace');
+       if (response.error) throw response.error;
+       if (live) {
+         setData(personal ? response.data.map(row => ({ ...row, acknowledged: Boolean(row.acknowledged_at) })) : response.data);
+         setError('');
+       }
+     } catch (e) {
+       if (live) { setData(null); setError(e.message); }
+     }
+   }
+   load();
+   return () => { live = false; };
+ }, [personal, version]);
+ async function run(id, action, payload = {}) {
+   setBusy(true);
+   setError('');
+   try {
+     const { error } = await supabase.rpc('rc_monthly_record', {
+       p_round: id, p_action: action, p_data: { ...payload, revision: data?.rounds?.find(r => r.id === id)?.rev },
+     });
+     if (error) throw error;
+     if (personal && action === 'ack') {
+       setData(rows => rows.map(row => row.round_id === id ? { ...row, acknowledged: true } : row));
+     } else {
+       refresh(v => v + 1);
+     }
+   } catch (e) { setError(e.message); }
+   finally { setBusy(false); }
+ }
+ if (personal) return <ResidentMonthlyResults rounds={data} error={error} busy={busy}
+   onRetry={()=>refresh(v=>v+1)} onAcknowledge={id=>run(id,'ack')} />;
+ const rounds=data?.rounds;
+ return <section className="ms-card rc-monthly"><h2>ประเมินรายเดือน</h2>{error&&<p role="alert">{error}</p>}
  <fieldset disabled={busy} style={{border:0,padding:0,minWidth:0}}>{role==='admin'&&data&&<Create people={data.people} run={run}/>}
- {!data&&!error&&<p>กำลังโหลด</p>}{rounds?.length===0&&<p>{personal?'ยังไม่มีผลที่ประกาศ':'ยังไม่มีรอบสำหรับคุณ'}</p>}
- {rounds?.map(r=><article key={r.round_id??r.id}><h3>{r.month.slice(0,7)} · {r.unit} {r.name}</h3>{personal?<><Graph r={r}/>{r.acknowledged_at?<p>รับทราบแล้ว</p>:<button onClick={()=>run(r.round_id,'ack')}>รับทราบผล</button>}</>:<>
+ {!data&&!error&&<p>กำลังโหลด</p>}{rounds?.length===0&&<p>ยังไม่มีรอบสำหรับคุณ</p>}
+ {rounds?.map(r=><article key={r.id}><h3>{r.month.slice(0,7)} · {r.unit} {r.name}</h3>
  <p>{stages[r.stage]} · ลงนาม {r.signed+r.accepted}/{r.required}</p>
  {r.stage==='collect'&&role==='staff'&&<Sheet r={r} run={run}/>}
  {r.stage==='collect'&&r.coordinator&&r.signed>0&&<button onClick={()=>run(r.id,'close')}>ปิดรับใบและดูผลเฉลี่ย</button>}
@@ -63,5 +95,5 @@ export default function MonthlyEvaluation({role}) {
  {r.stage==='sign'&&!r.mine&&!r.my_accept&&role==='staff'&&<button onClick={()=>run(r.id,'accept')}>ลงนามรับรองคะแนนเฉลี่ย</button>}
  {r.stage==='sign'&&r.coordinator&&r.signed+r.accepted===r.required&&<button onClick={()=>run(r.id,'notify')}>ส่งเข้ากล่องฝ่ายการศึกษา</button>}
  {r.stage==='notified'&&r.coordinator&&<button onClick={()=>run(r.id,'publish')}>ประกาศผลใน My Space</button>}
- {r.coordinator&&['review','sign','notified'].includes(r.stage)&&<button onClick={()=>run(r.id,'reopen')}>เปิดรับใบอีกครั้งเป็นฉบับใหม่</button>}</>}</article>)}</fieldset></section>;
+ {r.coordinator&&['review','sign','notified'].includes(r.stage)&&<button onClick={()=>run(r.id,'reopen')}>เปิดรับใบอีกครั้งเป็นฉบับใหม่</button>}</article>)}</fieldset></section>;
 }
