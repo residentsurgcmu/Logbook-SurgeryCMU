@@ -11,6 +11,7 @@ import "../src/mobile-assessment.css";
 import "../src/residentCorner.css";
 import "../src/mySpace.css";
 import "../src/seatMap.css";
+import "../src/workspaceThemes.css";
 const residentId = fixtures.cases.find((c) => c.n === 29).response.rows[0].resident_id;
 const templates = residentTemplates.map((t) => ({ id: `fixture-${t.code}`, template_code: t.code, title: t.title, template_type: t.type,
   score_options: t.scoreOptions, max_attempts: t.type === "EPA" ? 3 : null, max_attempts_per_year: t.type === "EPA" ? 1 : null }));

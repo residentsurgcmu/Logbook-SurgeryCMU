@@ -12,7 +12,7 @@ import MySpaceLayoutSettings from "./MySpaceLayoutSettings";
 import ResidentStudioCard from "./ResidentStudioCard";
 import { MY_SPACE_CARD_LABELS, MY_SPACE_CARD_ORDER, loadMySpacePreferences, saveMySpacePreferences, withMySpaceCardSize } from "../mySpaceLayouts";
 
-const TABS = [["overview", "ภาพรวม"], ["assessment", "EPA / PBA"], ["exams", "ผลสอบ"], ["attendance", "การประชุม"]];
+const TABS = [["overview", "ภาพรวม"], ["monthly", "ผลรายเดือน"], ["assessment", "EPA / PBA"], ["exams", "ผลสอบ"], ["attendance", "การประชุม"]];
 const statusText = { reached: "ถึงเกณฑ์แล้ว", finished: "ประเมินเสร็จแล้ว", waiting: "รอประเมิน", stuck: "ใช้ครบจำนวนครั้ง", open: "ยังไม่ถึงเกณฑ์", empty: "ยังไม่ส่ง", unknown: "ยังโหลดไม่ได้" };
 
 function TopicLabel({ item }) {
@@ -62,7 +62,10 @@ function Metrics({ counters, rings = false }) {
         </svg>}
         <h3>{name}</h3>
         <p>{count == null ? <strong>รอข้อมูล</strong> : <strong>{count}/{total}</strong>} · {description}</p>
-        {name === "Board Review" && <ol>{BOARD_STEPS.map((step) => <li key={step}>{step}</li>)}</ol>}
+        {name === "Board Review" && (rings ?
+          <details className="ms-board-steps"><summary>รายการสอบ ({BOARD_STEPS.length})</summary>
+            <ol>{BOARD_STEPS.map((step) => <li key={step}>{step}</li>)}</ol>
+          </details> : <ol>{BOARD_STEPS.map((step) => <li key={step}>{step}</li>)}</ol>)}
       </section>)}
   </div>;
 }
@@ -95,6 +98,7 @@ function ResidentMySpaceAccount({ workspace, onOpenHistory, onOpenRequest, onOpe
   const id = useId();
   const { layout } = preferences;
   const plain = layout === "board";
+  const sections = plain ? TABS.slice(0, 2) : TABS;
   function applyPreferences(next) {
     setPreferences(next);
     setStorageFailed(!saveMySpacePreferences(accountId, next));
@@ -153,17 +157,30 @@ function ResidentMySpaceAccount({ workspace, onOpenHistory, onOpenRequest, onOpe
       applyPreferences(draft);
       setDraft(null);
     }} />}
-    <MonthlyEvaluation key={accountId} role="resident"/>
-    {plain ? <><article className="ms-board-plain"><h2>Board Checklist</h2><Metrics counters={counters} /></article>{cards.radar}</> : <>
-    <div className="ms-tabs" role="tablist" aria-label="หมวดใน My space">{TABS.map(([key, label], index) => <button type="button" role="tab" key={key} id={`${id}-tab-${key}`} aria-selected={tab === key} aria-controls={`${id}-panel`} onClick={() => changeTab(key)} onKeyDown={(event) => {
-      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-      event.preventDefault(); const next = event.key === "Home" ? 0 : event.key === "End" ? TABS.length - 1 : (index + (event.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length;
-      changeTab(TABS[next][0]); event.currentTarget.parentElement.children[next].focus();
-    }}>{label}</button>)}</div>
-    {counters.waitingUnknown > 0 && <p className="ms-note" role="status">มีคำขอรอประเมินที่ระบุประเภท EPA/PBA ไม่ได้ {counters.waitingUnknown} คำขอ กรุณาตรวจรายการในประวัติหรือติดต่อ Admin</p>}
-    {!data.epaAvailable && <p className="ms-note" role="status">ยังโหลดความคืบหน้า EPA ไม่ได้ ลองรีเฟรชหน้านี้ ส่วนอื่นยังใช้ได้ตามปกติ</p>}
+    <div className="ms-tabs" role="tablist" aria-label="หมวดใน My space">
+      {sections.map(([key, label], index) => <button type="button" role="tab" key={key} id={`${id}-tab-${key}`}
+        tabIndex={tab === key ? 0 : -1} aria-selected={tab === key} aria-controls={`${id}-panel`} onClick={() => changeTab(key)} onKeyDown={(event) => {
+          if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+          event.preventDefault();
+          const count = sections.length;
+          const next = event.key === "Home" ? 0 : event.key === "End" ? count - 1 : (index + (event.key === "ArrowRight" ? 1 : -1) + count) % count;
+          changeTab(sections[next][0]);
+          event.currentTarget.parentElement.children[next].focus();
+        }}>{label}</button>)}
+    </div>
+    <label className="ms-section-picker">หมวดใน My Space
+      <select aria-controls={`${id}-panel`} value={tab} onChange={(event) => changeTab(event.target.value)}>
+        {sections.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+      </select>
+    </label>
     <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-tab-${tab}`}>
-      {tab === "overview" && <div className={`ms-layout-grid ms-layout-${layout}`}>
+      {!plain && (tab === "assessment" || tab === "overview") && <>
+        {counters.waitingUnknown > 0 && <p className="ms-note" role="status">มีคำขอรอประเมินที่ระบุประเภท EPA/PBA ไม่ได้ {counters.waitingUnknown} คำขอ กรุณาตรวจรายการในประวัติหรือติดต่อ Admin</p>}
+        {!data.epaAvailable && <p className="ms-note" role="status">ยังโหลดความคืบหน้า EPA ไม่ได้ ลองรีเฟรชหน้านี้ ส่วนอื่นยังใช้ได้ตามปกติ</p>}
+      </>}
+      {tab === "monthly" && <MonthlyEvaluation key={accountId} role="resident" />}
+      {tab === "overview" && plain && <div className="ms-board-overview"><article className="ms-board-plain"><h2>Board Checklist</h2><Metrics counters={counters} /></article>{cards.radar}</div>}
+      {tab === "overview" && !plain && <div className={`ms-layout-grid ms-layout-${layout}`}>
         {MY_SPACE_CARD_ORDER[layout].filter((card) => cards[card]).map((card) =>
           <LayoutCard key={`${layout}/${card}`} card={card} size={preferences.cards[layout]?.[card]} onToggle={() => toggleCard(card)}>{cards[card]}</LayoutCard>)}
       </div>}
@@ -183,6 +200,5 @@ function ResidentMySpaceAccount({ workspace, onOpenHistory, onOpenRequest, onOpe
         <RoundHistory history={attendance} yearStart={yearStart} />
       </section>}
     </div>
-    </>}
   </div>;
 }

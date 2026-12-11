@@ -10,27 +10,114 @@ let assertions = 0;
 const ok = (condition, label) => { assert.ok(condition, label); assertions++; };
 try {
   const context = await browser.newContext(); const page = await context.newPage(), errors = []; let ownReadCalls = 0, attendanceError = false;
+  const residentId = at(29).rows[0].resident_id;
+  const preferenceKey = `resident-corner:my-space-layout:v1:${residentId}`;
+  let publications = [], monthlyReads = 0, failAcknowledgment = false;
+  const acknowledgments = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await context.route("**/*", async (route) => {
     const url = new URL(route.request().url());
     if (url.hostname === "127.0.0.1") return route.continue();
+    if (url.pathname.endsWith("/rc_monthly_results")) {
+      monthlyReads++;
+      return route.fulfill({ json: publications });
+    }
+    if (url.pathname.endsWith("/rc_monthly_record")) {
+      const { p_round, p_action } = route.request().postDataJSON();
+      assert.equal(p_action, "ack");
+      if (failAcknowledgment) return route.fulfill({ status: 503, json: { message: "Synthetic offline write" } });
+      acknowledgments.push(p_round);
+      publications.find((row) => row.round_id === p_round).acknowledged_at = "2026-12-01T00:00:00Z";
+      return route.fulfill({ json: p_round });
+    }
     if (url.pathname.endsWith("/list_resident_calendar_events")) return route.fulfill({ json: [] });
     if (url.pathname.endsWith("/my_resident_round_history")) return route.fulfill({ status: attendanceError ? 500 : 200, contentType: "application/json", body: JSON.stringify(attendanceError ? { message: "Synthetic attendance failure" } : [{ session_id: "fixture-meeting", checked_in_at: "2026-10-16T04:03:00Z", conference_name: "Upper GI Journal Club" }]) });
     if (url.pathname.endsWith("/rc04_open_read_set")) { ownReadCalls++; ok(route.request().postDataJSON().p_scope === "own", "My Space requests own scope only"); return route.fulfill({ contentType: "application/json", body: JSON.stringify(at(28)) }); }
     if (url.pathname.endsWith("/rc04_read_page")) { const data = at(29); data.manifest_id = route.request().postDataJSON().p_manifest_id; data.rows = data.rows.filter((r) => r.resident_id === data.rows[0].resident_id); data.row_count = data.rows.length; return route.fulfill({ contentType: "application/json", body: JSON.stringify(data) }); }
     return route.abort();
   });
-  async function open(width) {
-    await page.setViewportSize({ width, height: 1000 }); await page.goto("http://127.0.0.1:5178/tests/my-space-browser.html");
+  async function open(width, layout = "daily") {
+    await page.setViewportSize({ width, height: 1000 }); await page.goto("http://127.0.0.1:5178/tests/my-space-browser.html?demo");
+    await page.evaluate(([key, layout]) => localStorage.setItem(key, JSON.stringify({ layout })), [preferenceKey, layout]);
     if (width <= 900) await page.getByRole("button", { name: "เปิดเมนู", exact: true }).click();
-    await page.getByRole("button", { name: "My space", exact: true }).click(); await page.getByRole("tab", { name: "ภาพรวม", exact: true }).waitFor(); await page.waitForTimeout(250);
+    await page.getByRole("button", { name: "My space", exact: true }).click(); await page.locator(".ms-page h1").waitFor(); await page.waitForTimeout(250);
+  }
+  async function section(name) {
+    const picker = page.locator(".ms-section-picker select");
+    if (await picker.isVisible()) await picker.selectOption({ label: name });
+    else await page.getByRole("tab", { name, exact: true }).click();
   }
   async function fits(label) { ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no document overflow: " + label); ok(await page.locator(".ms-page").evaluate((e) => e.scrollWidth <= e.clientWidth + 1), "no My Space overflow: " + label); }
   for (const width of [320, 390, 430, 768, 1024, 1440, 1920]) {
     await open(width); ok(await page.getByRole("heading", { name: "My space", exact: true }).count() === 1, "one heading"); await fits(width + " overview");
-    for (const tab of ["EPA / PBA", "ผลสอบ", "การประชุม"]) { await page.getByRole("tab", { name: tab, exact: true }).click(); await fits(width + " " + tab); }
-    await page.evaluate(() => window.setMySpaceScenario("long")); await page.getByRole("tab", { name: "EPA / PBA", exact: true }).click(); await fits(width + " long labels");
+    for (const tab of ["EPA / PBA", "ผลสอบ", "การประชุม"]) { await section(tab); await fits(width + " " + tab); }
+    await page.evaluate(() => window.setMySpaceScenario("long")); await section("EPA / PBA"); await fits(width + " long labels");
     console.log("PASS responsive", width);
+  }
+  ok(monthlyReads === 0, "published assessments are fetched only when the resident opens monthly results");
+  publications = Array.from({ length: 12 }, (_, i) => ({
+    round_id: `round-${i}`, month: i < 2 ? "2026-11-01" : `2026-${String(12 - i).padStart(2, "0")}-01`,
+    unit: i === 1 ? "Vascular" : "UGI", outcome: i === 1 ? "ผ่าน" : "ไม่ผ่าน", reason: `เหตุผลรอบ ${i}`,
+    feedback: "ทบทวนกับทีม", logs: i === 1 ? [null, "ไม่ทำ"] : ["ไม่ครบ", "ครบ"], item_means: Array(20).fill(4),
+    acknowledged_at: null,
+  }));
+  for (const [layout, first] of [["achiever", ".ms-achiever-profile"], ["daily", ".ms-layout-card-waiting"],
+    ["rings", ".ms-layout-card-progress"], ["board", ".ms-board-plain"]]) {
+    await open(390, layout);
+    ok(await page.locator(first).evaluate((el) => el.getBoundingClientRect().top < innerHeight), layout + " lead card in the first viewport");
+    ok(await page.locator(".ms-monthly").count() === 0, "no stacked results on " + layout);
+    await section("ผลรายเดือน");
+    await page.locator(".ms-monthly-result").waitFor();
+    ok(await page.locator(".ms-monthly-result").count() === 1 && await page.locator(".ms-monthly progress").count() === 9,
+      "one complete graph for twelve published rounds in " + layout);
+  }
+  const monthAndUnit = page.getByRole("combobox", { name: "เดือนและหน่วย" });
+  await monthAndUnit.selectOption("round-1");
+  ok(await page.getByText("เหตุผลรอบ 1", { exact: true }).isVisible(), "two units in the same month remain selectable");
+  ok(await page.locator(".ms-monthly-scores progress[value='0']").count() === 1 &&
+    await page.getByText("ยังไม่มีข้อมูล", { exact: true }).isVisible(), "missing document data and zero remain distinct");
+  ok(acknowledgments.length === 0, "viewing a result does not acknowledge it");
+  failAcknowledgment = true;
+  await page.getByRole("button", { name: "รับทราบผล", exact: true }).click();
+  await page.locator(".ms-monthly [role='alert']").waitFor();
+  ok(acknowledgments.length === 0 && await monthAndUnit.inputValue() === "round-1", "a failed write keeps the selected result unacknowledged");
+  failAcknowledgment = false;
+  await page.getByRole("button", { name: "รับทราบผล", exact: true }).click();
+  const confirmed = page.getByRole("button", { name: "รับทราบแล้ว", exact: true });
+  await confirmed.waitFor();
+  ok(acknowledgments.length === 1 && acknowledgments[0] === "round-1" && await monthAndUnit.inputValue() === "round-1",
+    "acknowledgment affects only the chosen round and keeps the selection");
+  ok(await confirmed.isDisabled(), "acknowledgment cannot be submitted a second time");
+  await monthAndUnit.selectOption("round-0");
+  ok(await page.getByRole("button", { name: "รับทราบผล", exact: true }).isEnabled(), "a different publication is still unacknowledged");
+  await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+  const selectedPeriod = page.locator(".ms-period-caption");
+  await selectedPeriod.waitFor();
+  ok(await selectedPeriod.innerText() === "พฤศจิกายน 2569 · UGI" &&
+    await selectedPeriod.evaluate(e => e.scrollWidth <= e.clientWidth + 1), "the native month picker shows the entire period at 200% text");
+  await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
+  await section("ภาพรวม");
+  publications = [];
+  await section("ผลรายเดือน");
+  await page.getByText("ยังไม่มีผลที่ประกาศ", { exact: true }).waitFor();
+  ok(await page.locator(".ms-monthly progress").count() === 0, "empty publication history has no empty graph");
+  await open(1440, "achiever");
+  const firstTab = page.getByRole("tab", { name: "ภาพรวม", exact: true });
+  await firstTab.focus();
+  await page.keyboard.press("ArrowRight");
+  ok(await page.getByRole("tab", { name: "ผลรายเดือน", exact: true }).evaluate(el => el === document.activeElement && el.getAttribute("aria-selected") === "true"),
+    "keyboard activation moves both focus and selection");
+  await open(320, "achiever");
+  await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+  await page.locator(".ms-section-picker select").waitFor();
+  await page.evaluate(() => window.setMySpaceScenario("long"));
+  ok(await page.locator(".header-user-name").evaluate(el => el.clientHeight <= 2 * parseFloat(getComputedStyle(el).lineHeight) + 1),
+    "a long name occupies at most two lines in the fixed phone header");
+  ok(await page.locator(".ms-page-heading").innerText().then(text => text.includes("ทดสอบการตัดบรรทัด")),
+    "the full resident name stays available in the page heading");
+  for (const name of ["ภาพรวม", "ผลรายเดือน", "EPA / PBA", "ผลสอบ", "การประชุม"]) {
+    await section(name);
+    await fits("320px and 200% text, " + name);
   }
   await open(390);
   const submittedLink = page.getByRole("button", { name: "ดูคำขอที่ส่งและแก้ไข →", exact: true });
@@ -53,7 +140,7 @@ try {
   await page.getByRole("heading", { name: "ผลการประเมินของฉัน", exact: true }).waitFor();
   await open(1440); ok((await page.locator(".ms-page").boundingBox()).width > 900, "desktop uses available content width rather than 720px");
   ok(await page.locator(".ms-progress-meta").count() === 2, "two groups keep distinct EPA/PBA metrics");
-  await page.getByRole("tab", { name: "EPA / PBA", exact: true }).click();
+  await section("EPA / PBA");
   ok(await page.getByText("Amputation", { exact: true }).isVisible(), "PBA-01 source name visible"); ok(await page.getByText("AVF", { exact: true }).isVisible(), "PBA-03 source name visible");
   await page.getByRole("button", { name: "ดูครบ 21 แบบตามสถานะที่เลือก →", exact: true }).click();
   ok(await page.getByText("Modified radical mastectomy (MRM)", { exact: true }).isVisible(), "PBA-14 source name visible");
@@ -74,15 +161,15 @@ try {
   }
   await page.getByRole("button", { name: "รอประเมิน", exact: true }).click(); ok(await page.locator(".ms-form-row").count() === 3, "waiting filter has EPA4, EPA7-L3 and AVF");
   await page.locator(".ms-form-row summary").first().click(); ok(await page.locator(".ms-form-row[open]").count() === 1, "detail expands");
-  await page.getByRole("tab", { name: "ผลสอบ", exact: true }).click(); ok(ownReadCalls === 0, "no exam request until explicit reveal");
+  await section("ผลสอบ"); ok(ownReadCalls === 0, "no exam request until explicit reveal");
   await page.getByRole("button", { name: "เปิดคะแนนสอบ", exact: true }).click(); await page.locator(".ms-exam-cell").first().waitFor();
   ok(await page.locator(".ms-exam-cell").count() === 2, "personal result cards render own two cells"); ok((await page.locator(".ms-exam-cell").first().innerText()).includes("0 /"), "zero preserved");
   ok((await page.locator(".ms-exam-overall").innerText()).includes("ยังไม่ครบ"), "incomplete preserved"); ok((await page.locator(".ms-exam-overall").innerText()).includes(at(29).rows[0].part_name), "failed part name preserved");
   await page.setViewportSize({ width: 390, height: 844 }); await fits("personal scores 390");
   await page.getByRole("combobox", { name: "ปีการศึกษา", exact: true }).selectOption({ index: 1 }); ok(await page.locator(".ms-exam-cell").count() === 0, "year change hides scores");
-  await page.getByRole("tab", { name: "ภาพรวม", exact: true }).click(); await page.getByRole("tab", { name: "ผลสอบ", exact: true }).click(); ok(await page.locator(".ms-exam-cell").count() === 0, "tab re-entry starts hidden");
-  await page.evaluate(() => window.setMySpaceScenario("empty")); await page.getByRole("tab", { name: "ภาพรวม", exact: true }).click(); ok(await page.getByText("ตอนนี้ไม่มีแบบที่รอ Staff ประเมิน", { exact: true }).isVisible(), "empty state readable");
-  await page.getByRole("tab", { name: "การประชุม", exact: true }).click();
+  await section("ภาพรวม"); await section("ผลสอบ"); ok(await page.locator(".ms-exam-cell").count() === 0, "tab re-entry starts hidden");
+  await page.evaluate(() => window.setMySpaceScenario("empty")); await section("ภาพรวม"); ok(await page.getByText("ตอนนี้ไม่มีแบบที่รอ Staff ประเมิน", { exact: true }).isVisible(), "empty state readable");
+  await section("การประชุม");
   await page.getByRole("group", { name: "ประเภทการประชุม", exact: true }).waitFor();
   await page.locator(".ms-page select").filter({ has: page.getByRole("option", { name: "ทุกปีการศึกษา", exact: true }) }).selectOption("all");
   await page.getByRole("button", { name: "กลาง (0)", exact: true }).click();
@@ -92,7 +179,7 @@ try {
   attendanceError = true; await open(390); await page.getByRole("alert").waitFor(); ok(await page.getByRole("heading", { name: "ความก้าวหน้าของฉัน", exact: true }).isVisible(), "attendance failure keeps progress visible");
   attendanceError = false; await open(1440); await page.screenshot({ path: "../myspace-live-desktop.png", fullPage: true });
   await open(390); await page.screenshot({ path: "../myspace-live-phone.png", fullPage: true });
-  await page.getByRole("tab", { name: "EPA / PBA", exact: true }).click(); await page.screenshot({ path: "../myspace-live-pba.png", fullPage: true });
+  await section("EPA / PBA"); await page.screenshot({ path: "../myspace-live-pba.png", fullPage: true });
   ok(errors.length === 0, "no browser page errors: " + errors.join("; "));
   console.log("MY SPACE BROWSER PASS", assertions, "assertions; synthetic HTTP only");
 } finally { await browser.close(); }
