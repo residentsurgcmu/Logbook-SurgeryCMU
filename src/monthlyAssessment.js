@@ -4,6 +4,12 @@ export const items = [
   'ทักษะในการทำหัตถการ','ความเข้าใจขั้นตอนการผ่าตัด','การตัดสินใจรักษาและรายงานอาจารย์','การรายงานและรวบรวมข้อมูล','การบันทึกเวชระเบียน','การดูแลก่อนและหลังผ่าตัด',
   'ความรู้ทางทฤษฎี','การประยุกต์ความรู้'
 ];
+export const sections = [
+  { title: 'ความรับผิดชอบและเจตคติ', start: 0, end: 8 },
+  { title: 'การสื่อสารและมนุษยสัมพันธ์', start: 8, end: 12 },
+  { title: 'การดูแลผู้ป่วยและทักษะทางคลินิก', start: 12, end: 18 },
+  { title: 'ความรู้ทางวิชาการ', start: 18, end: 20 },
+];
 export const documentLabels = ['Logbook','Logbook และ operative note'];
 export const documentScale = new Map([['ไม่ทำ',0],['ไม่ครบ',50],['ครบ',100]]);
 const dimensions = [
@@ -12,7 +18,10 @@ const dimensions = [
 ];
 export function monthlyGraph(row) {
   const points = dimensions.map(([label,indices]) => {
-    const values = indices.map(i=>row.item_means?.[i]);
+    const values = indices.map(i => {
+      const score = row.item_means?.[i];
+      return typeof score === 'string' && score.trim() !== '' ? Number(score) : score;
+    });
     const valid = values.every(v=>Number.isFinite(v) && v>=1 && v<=5);
     return {label,value:valid ? 20*values.reduce((a,b)=>a+b,0)/values.length : null};
   });

@@ -1,16 +1,13 @@
 import React, {useEffect,useState} from 'react';
 import {supabase} from '../supabase';
-import {items,documentLabels,documentScale} from '../monthlyAssessment';
+import { items } from '../monthlyAssessment';
+import { emptyMonthlySheet, MonthlySheetFields, MonthlyDocumentFields, MonthlyDecisionFields } from './MonthlySheetFields';
 
 import ResidentMonthlyResults from "./ResidentMonthlyResults";
 
 const stages={collect:'เปิดรับใบคะแนน',review:'ทบทวนผลของหน่วย',sign:'รอลงนาม',notified:'แจ้งฝ่ายการศึกษาแล้ว',published:'ประกาศแล้ว'};
-const outcomes=['ผ่าน','ผ่าน แต่ต้องติดตาม','ไม่ผ่าน'];
 function Choice({label,options,value,onChange,required=true}) {
   return <label>{label}<select required={required} value={value??''} onChange={e=>onChange(e.target.value)}><option value="">เลือก</option>{options.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>;
-}
-function Docs({values,update}) {
-  return documentLabels.map((label,i)=><Choice key={label} label={label} options={[...documentScale.keys()].map(k=>[k,k])} value={values[i]} onChange={v=>update(values.map((x,j)=>j===i?v:x))}/>);
 }
 function Create({people,run}) {
  const [data,set]=useState({roster:[]});
@@ -25,21 +22,19 @@ function Create({people,run}) {
  <button>เปิดรอบ</button></form></details>;
 }
 function Sheet({r,run}) {
- const [s,set]=useState(r.mine??{scores:Array(20).fill(''),logs:['',''],evidence:{},red_flag:false,absent_days:0});
- const field=(k,v)=>set(p=>({...p,[k]:v}));
- return <details><summary>{r.mine?'ดูและแก้ไขใบที่ลงนาม':'ให้คะแนนและลงนาม'}</summary><form onSubmit={e=>{e.preventDefault();run(r.id,'sign',s)}}>
- {items.map((label,i)=><React.Fragment key={label}><Choice label={label} value={s.scores[i]} options={[1,2,3,4,5].map(n=>[n,n])} onChange={v=>field('scores',s.scores.map((x,j)=>i===j?Number(v):x))}/>
- {s.scores[i]===1&&<label>วันที่และเหตุการณ์ประกอบ<textarea required value={s.evidence[i+1]??''} onChange={e=>field('evidence',{...s.evidence,[i+1]:e.target.value})}/></label>}</React.Fragment>)}
- <Docs values={s.logs} update={v=>field('logs',v)}/><label>ขาดงานโดยไม่ลา (วัน)<input required type="number" min="0" max="31" value={s.absent_days} onChange={e=>field('absent_days',e.target.value)}/></label>
- <label><input type="checkbox" checked={s.red_flag} onChange={e=>field('red_flag',e.target.checked)}/>พบ Red flag</label>{s.red_flag&&<label>วันที่และเหตุการณ์ Red flag<textarea required value={s.evidence.red_flag??''} onChange={e=>field('evidence',{...s.evidence,red_flag:e.target.value})}/></label>}
- <button>ลงนามยืนยันใบของฉัน</button></form></details>;
+ const [sheet,setSheet]=useState(()=>r.mine ?? emptyMonthlySheet());
+ return <details><summary>{r.mine?'ดูและแก้ไขใบที่ลงนาม':'ให้คะแนนและลงนาม'}</summary>
+   <form onSubmit={e=>{e.preventDefault();run(r.id,'sign',sheet)}}>
+     <MonthlySheetFields sheet={sheet} onChange={setSheet}/>
+     <button>ลงนามยืนยันใบของฉัน</button>
+   </form></details>;
 }
 function Review({r,run}) {
  const [d,set]=useState({logs:r.facts?.logs??['','']});
- const field=(k,v)=>set(p=>({...p,[k]:v}));
  return <form onSubmit={e=>{e.preventDefault();run(r.id,'review',d)}}>
- <Docs values={d.logs} update={v=>field('logs',v)}/><Choice label="มติของหน่วย" options={outcomes.map(x=>[x,x])} value={d.outcome} onChange={v=>field('outcome',v)}/>
- <label>เหตุผลที่จะแสดงให้ Resident<textarea required onChange={e=>field('reason',e.target.value)}/></label><label>คำแนะนำ<textarea onChange={e=>field('feedback',e.target.value)}/></label><button>ยืนยันมติเพื่อลงนาม</button></form>;
+   <MonthlyDocumentFields values={d.logs} update={logs=>set(p=>({...p,logs}))}/>
+   <MonthlyDecisionFields value={d} update={set}/>
+   <button>ยืนยันมติเพื่อลงนาม</button></form>;
 }
 export default function MonthlyEvaluation({role}) {
  const personal=role==='resident';
@@ -48,7 +43,7 @@ export default function MonthlyEvaluation({role}) {
    let live = true;
    async function load() {
      try {
-       const response = await supabase.rpc(personal ? 'rc_monthly_results' : 'rc_monthly_workspace');
+       const response = await supabase.rpc(personal ? 'rc_resident_monthly_results' : 'rc_monthly_workspace');
        if (response.error) throw response.error;
        if (live) {
          setData(personal ? response.data.map(row => ({ ...row, acknowledged: Boolean(row.acknowledged_at) })) : response.data);
@@ -65,12 +60,14 @@ export default function MonthlyEvaluation({role}) {
    setBusy(true);
    setError('');
    try {
-     const { error } = await supabase.rpc('rc_monthly_record', {
+     const { error } = personal && action === 'ack' && payload.source === 'elective'
+       ? await supabase.rpc('rc_elective_ack', { p_id: id })
+       : await supabase.rpc('rc_monthly_record', {
        p_round: id, p_action: action, p_data: { ...payload, revision: data?.rounds?.find(r => r.id === id)?.rev },
      });
      if (error) throw error;
      if (personal && action === 'ack') {
-       setData(rows => rows.map(row => row.round_id === id ? { ...row, acknowledged: true } : row));
+       setData(rows => rows.map(row => row.round_id === id && row.source === payload.source ? { ...row, acknowledged: true } : row));
      } else {
        refresh(v => v + 1);
      }
@@ -78,7 +75,7 @@ export default function MonthlyEvaluation({role}) {
    finally { setBusy(false); }
  }
  if (personal) return <ResidentMonthlyResults rounds={data} error={error} busy={busy}
-   onRetry={()=>refresh(v=>v+1)} onAcknowledge={id=>run(id,'ack')} />;
+   onRetry={()=>refresh(v=>v+1)} onAcknowledge={(id,source)=>run(id,'ack',{source})} />;
  const rounds=data?.rounds;
  return <section className="ms-card rc-monthly"><h2>ประเมินรายเดือน</h2>{error&&<p role="alert">{error}</p>}
  <fieldset disabled={busy} style={{border:0,padding:0,minWidth:0}}>{role==='admin'&&data&&<Create people={data.people} run={run}/>}

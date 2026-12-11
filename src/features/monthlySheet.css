@@ -1,0 +1,16 @@
+.monthly-fields, .monthly-fields fieldset, .monthly-question, .monthly-field, .monthly-signed { display: grid; gap: .6rem; min-width: 0; }
+.monthly-fields { gap: 1rem; }
+.monthly-fields fieldset { margin: 0; padding: .65rem .85rem .8rem; border: 1px solid var(--line, #cad8d0); border-radius: .65rem; }
+.monthly-fields legend { max-width: 100%; padding: 0 .35rem; font-size: 1rem; font-weight: 700; line-height: 1.5; }
+.monthly-fields .monthly-score, .ef-panel .monthly-fields .monthly-score, .rc-monthly form .monthly-score {
+  display: grid; grid-template-columns: minmax(0,1fr) minmax(4.3rem, auto); gap: .65rem; align-items: center; margin: 0;
+}
+.monthly-question + .monthly-question { border-top: 1px solid var(--line, #d8e3dc); padding-top: .55rem; }
+.monthly-field, .monthly-question span { overflow-wrap: anywhere; }
+.monthly-fields input, .monthly-fields textarea, .monthly-fields select { font: inherit; font-size: 1rem; min-height: 44px; box-sizing: border-box; min-width: 0; max-width: 100%; }
+.monthly-fields .monthly-check, .ef-panel .monthly-fields .monthly-check, .rc-monthly form .monthly-check { display: flex; gap: .6rem; align-items: center; min-height: 44px; }
+.monthly-check input[type=checkbox] { min-height: 0; flex: none; inline-size: 1.15rem; block-size: 1.15rem; margin: 0; }
+.monthly-signed dl { margin: 0; }
+.monthly-signed dl > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .15rem .7rem; padding: .4rem 0; border-bottom: 1px solid var(--line, #d8e3dc); }
+.monthly-signed dd { margin: 0; font-variant-numeric: tabular-nums; }
+.monthly-evidence { grid-column: 1 / -1; white-space: pre-wrap; overflow-wrap: anywhere; }

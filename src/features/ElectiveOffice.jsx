@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
-import { electiveDates, electiveMessage, electiveStages } from "../electiveFeedback";
-import { FeedbackText } from "./ElectiveGuest";
+import { electiveDates, electiveMonth, electiveMessage, electiveStages } from "../electiveFeedback";
+import { MonthlyDecisionFields, MonthlySignedSummary } from "./MonthlySheetFields";
 import "./electiveFeedback.css";
 
-const blank = { resident: "", institution: "", start: "", end: "", evaluator: "", email: "" };
+const blank = { resident: "", institution: "", start: "", end: "", month: "", evaluator: "", email: "" };
 const eventLabels = { invite: "ออกคำเชิญ", resend: "ออกลิงก์ใหม่", submit: "ส่งใบประเมิน", return: "ขอให้แก้ไข",
   accept: "ตรวจรับ", publish: "ประกาศ", revoke: "ถอนคำเชิญ" };
 
@@ -13,13 +13,15 @@ function InvitationEditor({ residents, submit, busy }) {
   const controls = key => ({ value: draft[key], onChange: e => setDraft({ ...draft, [key]: e.target.value }), required: true });
   return <details className="ef-new"><summary>ออกคำเชิญใหม่</summary><form className="ef-fields" onSubmit={async e => {
     e.preventDefault();
-    if (await submit(id, draft)) { setDraft(blank); setId(crypto.randomUUID()); }
+    if (await submit(id, { ...draft, month: draft.month || draft.end.slice(0,7) })) { setDraft(blank); setId(crypto.randomUUID()); }
   }}>
     <label className="ef-wide">Resident<select {...controls("resident")}><option value="">เลือก Resident</option>
       {residents.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
     <label className="ef-wide">สถาบันที่รับ elective<input maxLength={160} {...controls("institution")}/></label>
     <label>เริ่มฝึก<input type="date" {...controls("start")}/></label>
     <label>สิ้นสุดการฝึก<input type="date" min={draft.start} {...controls("end")}/></label>
+    <label>เดือนที่ประเมิน<input type="month" {...controls("month")} min={draft.start.slice(0,7)} max={draft.end.slice(0,7)}
+      value={draft.month || draft.end.slice(0,7)} /></label>
     <label>ชื่ออาจารย์ผู้ประเมิน<input maxLength={160} {...controls("evaluator")}/></label>
     <label>อีเมลที่ยืนยันกับสถาบัน<input type="email" autoCapitalize="none" maxLength={254} {...controls("email")}/></label>
     <button className="primary-button ef-wide" disabled={busy}>ส่งคำเชิญทางอีเมล</button>
@@ -36,36 +38,39 @@ function History({ id, api }) {
     {error && <p role="alert">{error} <button type="button" onClick={refresh}>โหลดอีกครั้ง</button></p>}
     {events?.map((e,i) => <div className="ef-event" key={i}><strong>{eventLabels[e.action]}</strong> · {e.actor || "ผู้ประเมินภายนอก"}
       <small>{new Date(e.at).toLocaleString("th-TH")}</small>{e.note && <p>{e.note}</p>}
-      {e.feedback && <FeedbackText feedback={e.feedback} nextSteps={e.next_steps}/>}</div>)}</details>;
+      {e.sheet && <MonthlySignedSummary sheet={e.sheet}/>}{e.outcome && <p><b>{e.outcome}</b> · {e.reason}{e.feedback && <><br/>{e.feedback}</>}</p>}</div>)}</details>;
 }
 
 function Invitation({ row, api, busy, act }) {
   const [choice, setChoice] = useState(""), [note, setNote] = useState("");
+  const [decision, setDecision] = useState({ reason: "", feedback: "" });
   const { stage } = row;
   const pending = ["invited","returned"].includes(stage);
   const send = async action => {
-    if (await act(action, row, note)) { setChoice(""); setNote(""); }
+    if (await act(action, row, note, { ...decision, outcome: row.required_outcome })) { setChoice(""); setNote(""); }
   };
   return <article className="ef-item">
-    <header><div><h3>{row.resident}</h3><p>{row.institution} · {electiveDates(row.start, row.end)}</p></div>
+    <header><div><h3>{row.resident}</h3><p>{row.institution} · {electiveDates(row.start, row.end)}</p><p>ประจำเดือน{electiveMonth(row.month)}</p></div>
       <strong className="ef-status">{electiveStages[stage]}</strong></header>
     <p>{row.evaluator} · {row.email}</p>
     {pending && <p className="ef-muted">{row.expired ? "ลิงก์หมดอายุ" : row.delivery === "sent" ? "ส่งอีเมลคำเชิญแล้ว" :
       row.delivery === "unconfirmed" ? "ยังยืนยันการส่งอีเมลไม่ได้ ตรวจที่อยู่อีเมลหรือออกลิงก์ใหม่" : "กำลังรอยืนยันการส่งอีเมล"}</p>}
-    {row.feedback && <FeedbackText feedback={row.feedback} nextSteps={row.next_steps}/>}
+    {row.sheet && <details><summary>ดูใบประเมินประจำเดือนที่ลงนาม</summary><MonthlySignedSummary sheet={row.sheet}/></details>}
+    {row.outcome && <div className="ef-note"><b>ผลประจำเดือน · {row.outcome}</b><p>{row.reason}</p>{row.feedback && <p>{row.feedback}</p>}</div>}
+    {stage === "submitted" && row.required_outcome === "committee" && <p className="ef-note">พบ Red flag · รอคณะกรรมการพิจารณาก่อนประกาศผล</p>}
     {row.note && stage === "returned" && <p className="ef-note">{row.note}</p>}
     <div className="ef-actions">
       {pending && <><button type="button" className="secondary-button" disabled={busy} onClick={() => setChoice("resend")}>ออกลิงก์ใหม่</button>
         <button type="button" className="link-button" disabled={busy} onClick={() => setChoice("revoke")}>ถอนคำเชิญ</button></>}
-      {stage === "submitted" && <button type="button" className="primary-button" disabled={busy} onClick={() => send("accept")}>ตรวจรับใบประเมิน</button>}
+      {stage === "submitted" && row.required_outcome !== "committee" && <button type="button" className="primary-button" disabled={busy} onClick={() => setChoice("accept")}>ตรวจรับใบประเมิน</button>}
       {stage === "accepted" && <button type="button" className="primary-button" disabled={busy} onClick={() => setChoice("publish")}>ประกาศใน My Space</button>}
       {["submitted","accepted"].includes(stage) && <button type="button" className="secondary-button" disabled={busy} onClick={() => setChoice("return")}>ส่งคืนให้แก้ไข</button>}
     </div>
     {choice && <form className="ef-confirm ef-stack" onSubmit={e => { e.preventDefault(); send(choice); }}>
-      {choice === "return" ? <label>สิ่งที่ขอให้อาจารย์แก้ไข<textarea required maxLength={1200} value={note} onChange={e => setNote(e.target.value)}/></label>
-        : <p>{choice === "publish" ? "เผยแพร่ข้อความข้างต้นให้ " + row.resident + " อ่านใน My Space" :
+      {choice === "accept" ? <MonthlyDecisionFields value={decision} update={setDecision} fixedOutcome={row.required_outcome}/> : choice === "return" ? <label>สิ่งที่ขอให้อาจารย์แก้ไข<textarea required maxLength={1200} value={note} onChange={e => setNote(e.target.value)}/></label>
+        : <p>{choice === "publish" ? "ประกาศผลประจำเดือน คะแนน และคำแนะนำให้ " + row.resident + " อ่านใน My Space" :
           choice === "resend" ? "ส่งลิงก์ใหม่ไปที่ " + row.email + " และยกเลิกลิงก์เดิม" : "ถอนคำเชิญของ " + row.evaluator + " สำหรับรอบนี้"}</p>}
-      <div className="ef-actions"><button className="primary-button" disabled={busy || (choice === "return" && !note.trim())}>ยืนยัน{eventLabels[choice]}</button>
+      <div className="ef-actions"><button className="primary-button" disabled={busy || (choice === "return" && !note.trim()) || (choice === "accept" && !decision.reason.trim())}>ยืนยัน{eventLabels[choice]}</button>
         <button type="button" className="secondary-button" disabled={busy} onClick={() => setChoice("")}>ยกเลิก</button></div>
     </form>}
     <History key={row.version} id={row.id} api={api}/>
@@ -97,13 +102,13 @@ export function ElectiveOffice({ api }) {
     } catch (e) { setError(electiveMessage(e)); return false; }
     finally { setBusy(false); lock.current = false; }
   }
-  function act(action, row, note) {
+  function act(action, row, note, review) {
     if (["return","resend"].includes(action)) return run(() => api.issue(action,row.id,{version:row.version,note}), "ออกคำเชิญใหม่แล้ว");
-    return run(() => api.review(row.id,row.version,action), action === "publish" ? "ประกาศใน My Space แล้ว" :
+    return run(() => api.review(row.id,row.version,action,review), action === "publish" ? "ประกาศใน My Space แล้ว" :
       action === "accept" ? "ตรวจรับแล้ว รอ Admin ประกาศผล" : "ถอนคำเชิญแล้ว");
   }
   return <section className="resident-panel ef-panel ef-stack">
-    <div><h2>ใบประเมิน Elective ภายนอก</h2><p>Admin ส่งคำเชิญ ตรวจรับ และประกาศ Feedback ให้ Resident</p></div>
+    <div><h2>ใบประเมิน Elective ภายนอก</h2><p>Admin ส่งคำเชิญให้กรอกใบประเมินประจำเดือน ตรวจรับ และประกาศผลให้ Resident</p></div>
     <InvitationEditor residents={data?.residents || []} busy={busy || !data} submit={(id,draft) =>
       run(async () => { const result = await api.issue("invite",id,draft); setBucket("open"); setPage(0); return result; }, "ส่งคำเชิญทางอีเมลแล้ว")}/>
     <div className="ef-actions"><button type="button" aria-pressed={bucket === "open"} onClick={() => { setBucket("open"); setPage(0); }}>กำลังดำเนินการ</button>
@@ -117,19 +122,4 @@ export function ElectiveOffice({ api }) {
     {(page > 0 || data?.invites.length > 20) && <div className="ef-actions"><button disabled={!page} onClick={() => setPage(p => p-1)}>ก่อนหน้า</button>
       <span>หน้า {page+1}</span><button disabled={!data || data.invites.length <= 20} onClick={() => setPage(p => p+1)}>ถัดไป</button></div>}
   </section>;
-}
-
-export function ElectiveResults({ api }) {
-  const [rows, setRows] = useState(null), [error, setError] = useState(""), [attempt, retry] = useState(0);
-  useEffect(() => {
-    let active = true; setError("");
-    api.results().then(value => { if (active) setRows(value); }).catch(e => { if (active) setError(electiveMessage(e)); });
-    return () => { active = false; };
-  }, [api, attempt]);
-  if (rows?.length === 0) return null;
-  return <section className="ms-card ef-panel ef-stack"><h2>Feedback จาก elective ภายนอก</h2>
-    {error && <p role="alert">{error} <button onClick={() => retry(v => v + 1)}>ลองอีกครั้ง</button></p>}
-    {!rows && !error && <p role="status">กำลังโหลด…</p>}
-    {rows?.map(r => <article className="ef-item" key={r.id}><h3>{r.institution}</h3><p>{electiveDates(r.starts_on,r.ends_on)} · {r.evaluator}</p>
-      <FeedbackText feedback={r.feedback} nextSteps={r.next_steps}/></article>)}</section>;
 }

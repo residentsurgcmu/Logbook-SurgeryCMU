@@ -57,7 +57,7 @@ Deno.serve(async request => {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > 32000) { await reader.cancel(); return reply({ error: "INVALID" }, 413); }
+      if (size > 256 * 1024) { await reader.cancel(); return reply({ error: "TOO_LARGE" }, 413); }
       raw += decoder.decode(value, { stream: true });
     }
     const body = JSON.parse(raw + decoder.decode());

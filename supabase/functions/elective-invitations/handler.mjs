@@ -26,7 +26,7 @@ export async function handleElective(input, { rpc, actor, send, appOrigin }) {
     const subject = action === "return" ? "กรุณาทบทวนใบประเมิน Elective · Resident Corner" : "คำเชิญประเมิน Elective · Resident Corner";
     let sent = false;
     try {
-      await send(email, subject, "กรุณาเปิดลิงก์เพื่อยืนยันอีเมลและกรอกใบประเมินที่ได้รับมอบหมาย ลิงก์มีอายุ 7 วัน\n\n" + link.href);
+      await send(email, subject, "กรุณาเปิดลิงก์เพื่อยืนยันอีเมลและกรอกใบประเมินประจำเดือนของ Resident ที่มา elective ลิงก์มีอายุ 7 วัน\n\n" + link.href);
       sent = true;
     } catch { /* Delivery can be ambiguous. Admin can issue a fresh link. */ }
     await rpc("rc_elective_delivery", { p_id: id, p_hash: hash, p_sent: sent });
@@ -60,6 +60,6 @@ export async function handleElective(input, { rpc, actor, send, appOrigin }) {
   }
   if (!validSecret(input.session)) fail("SESSION");
   args.p_session = await digest(input.session);
-  args.p_data = { feedback: input.feedback, next_steps: input.next_steps, confirmed: input.confirmed };
+  args.p_data = { sheet: input.sheet, confirmed: input.confirmed };
   return await guest();
 }

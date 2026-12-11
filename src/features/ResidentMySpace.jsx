@@ -1,6 +1,4 @@
 import MonthlyEvaluation from "./MonthlyEvaluation";
-import { ElectiveResults } from "./ElectiveOffice";
-import { electiveApi } from "../electiveOfficeApi";
 import { UpcomingCalendar } from "./ResidentCalendar";
 import React, { useId, useMemo, useState } from "react";
 import { buildMySpace, PBA_TARGET, PBA_YEAR_TARGET, STUCK_TEXT } from "../mySpace";
@@ -180,7 +178,7 @@ function ResidentMySpaceAccount({ workspace, onOpenHistory, onOpenRequest, onOpe
         {counters.waitingUnknown > 0 && <p className="ms-note" role="status">มีคำขอรอประเมินที่ระบุประเภท EPA/PBA ไม่ได้ {counters.waitingUnknown} คำขอ กรุณาตรวจรายการในประวัติหรือติดต่อ Admin</p>}
         {!data.epaAvailable && <p className="ms-note" role="status">ยังโหลดความคืบหน้า EPA ไม่ได้ ลองรีเฟรชหน้านี้ ส่วนอื่นยังใช้ได้ตามปกติ</p>}
       </>}
-      {tab === "monthly" && <><MonthlyEvaluation key={accountId} role="resident" /><ElectiveResults key={"elective-" + accountId} api={electiveApi} /></>}
+      {tab === "monthly" && <MonthlyEvaluation key={accountId} role="resident" />}
       {tab === "overview" && plain && <div className="ms-board-overview"><article className="ms-board-plain"><h2>Board Checklist</h2><Metrics counters={counters} /></article>{cards.radar}</div>}
       {tab === "overview" && !plain && <div className={`ms-layout-grid ms-layout-${layout}`}>
         {MY_SPACE_CARD_ORDER[layout].filter((card) => cards[card]).map((card) =>

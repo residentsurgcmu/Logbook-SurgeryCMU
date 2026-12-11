@@ -7,6 +7,10 @@ function period(round) {
   return `${monthFormat.format(new Date(round.month))} · ${round.unit}`;
 }
 
+function resultKey(row) {
+  return row.source === "elective" ? "elective:" + row.round_id : row.round_id;
+}
+
 function ScoreList({ points }) {
   return <dl className="ms-monthly-scores">
     {points.map(({ label, value, status }) => <div key={label}>
@@ -21,7 +25,7 @@ export default function ResidentMonthlyResults({ rounds, busy, error, onRetry, o
   const id = useId();
   const [selection, setSelection] = useState("");
   // The publications API orders by newest month, then unit. Two units may publish in the same month.
-  const current = rounds?.find((row) => row.round_id === selection) ?? rounds?.[0];
+  const current = rounds?.find((row) => resultKey(row) === selection) ?? rounds?.[0];
   const points = current ? monthlyGraph(current) : [];
   const documentStart = points.length - documentLabels.length;
   const outcomeClass = current?.outcome === "ไม่ผ่าน" ? "fail" : current?.outcome === "ผ่าน" ? "pass" : "follow";
@@ -30,8 +34,8 @@ export default function ResidentMonthlyResults({ rounds, busy, error, onRetry, o
       <h2 id={`${id}-title`}>ผลประเมิน<wbr />รายเดือน</h2>
       {rounds?.length > 1 && <label>เดือนและหน่วย
         <span className="ms-period-control">
-          <select value={current.round_id} disabled={busy} onChange={(e) => setSelection(e.target.value)}>
-            {rounds.map((row) => <option key={row.round_id} value={row.round_id}>{period(row)}{!row.acknowledged && " · รอรับทราบ"}</option>)}
+          <select value={resultKey(current)} disabled={busy} onChange={(e) => setSelection(e.target.value)}>
+            {rounds.map((row) => <option key={resultKey(row)} value={resultKey(row)}>{period(row)}{!row.acknowledged && " · รอรับทราบ"}</option>)}
           </select>
           <span className="ms-period-caption" aria-hidden="true">{period(current)}</span>
         </span>
@@ -45,12 +49,12 @@ export default function ResidentMonthlyResults({ rounds, busy, error, onRetry, o
         <p className="ms-monthly-period">{period(current)}</p>
         <h3 className={`ms-outcome ms-outcome-${outcomeClass}`}>ผลประจำเดือน · {current.outcome}</h3>
         <dl className="ms-monthly-notes">
-          <dt>เหตุผลของหน่วย</dt><dd>{current.reason}</dd>
+          <dt>{current.source === "elective" ? "เหตุผลจากฝ่ายการศึกษา" : "เหตุผลของหน่วย"}</dt><dd>{current.reason}</dd>
           {current.feedback && <><dt>คำแนะนำ</dt><dd>{current.feedback}</dd></>}
         </dl>
         <div className="ms-monthly-ack" aria-live="polite">
           <button type="button" className="ms-link" aria-disabled={busy || current.acknowledged}
-            onClick={() => { if (!busy && !current.acknowledged) onAcknowledge(current.round_id); }}>
+            onClick={() => { if (!busy && !current.acknowledged) onAcknowledge(current.round_id, current.source); }}>
             {current.acknowledged ? "รับทราบแล้ว" : busy ? "กำลังบันทึก…" : "รับทราบผล"}
           </button>
         </div>

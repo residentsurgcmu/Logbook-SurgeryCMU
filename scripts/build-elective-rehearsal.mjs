@@ -2,7 +2,7 @@ import { build } from "vite";
 import { copyFile, mkdir, readFile, readdir, rename } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { accountHelpers } from "../tests/support/elective-rehearsal.mjs";
+import { accountHelpers, rehearsalMigrations } from "../tests/support/elective-rehearsal.mjs";
 
 // Separate synthetic QA entry point. Never included in the production Vite build.
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -12,7 +12,7 @@ const read = file => readFile(path.join(root,file),"utf8");
 const fixtures = {
   bootstrap: await read("tests/support/supabase-grants-bootstrap.sql"),
   helpers: accountHelpers(await read("supabase/migrations/20261018090000_accounts_piece1_edit_deactivate.sql")),
-  migration: await read("supabase/migrations/20261211151634_elective_invitations.sql"),
+  migration: (await Promise.all(rehearsalMigrations.map(read))).join("\n"),
 };
 await build({ root, publicDir:false, envDir:false, configFile:false,
   plugins:[{ name:"elective-test-fixtures",

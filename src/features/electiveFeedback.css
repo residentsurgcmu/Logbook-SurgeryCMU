@@ -1,3 +1,4 @@
+body:has(#root > .ef-guest) { min-width: 0; }
 .ef-guest {
   max-width: 43rem; margin-inline: auto; padding: max(1rem, env(safe-area-inset-top)) 1rem max(2rem, env(safe-area-inset-bottom));
   color: #18382e; line-height: 1.6; box-sizing: border-box;

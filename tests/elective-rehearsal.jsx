@@ -1,13 +1,15 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { electiveRehearsal, fixtureIds, samplePlacement } from "./support/elective-rehearsal.mjs";
 import { bootstrap, migration, helpers } from "virtual:elective-fixtures";
-import { ElectiveOffice, ElectiveResults } from "../src/features/ElectiveOffice";
+import ResidentMonthlyResults from "../src/features/ResidentMonthlyResults";
+import { ElectiveOffice } from "../src/features/ElectiveOffice";
 import { GuestForm } from "../src/features/ElectiveGuest";
 import { invitationFromHash } from "../src/electiveFeedback";
 import "../src/tokens.css";
 import "../src/styles.css";
 import "../src/resident.css";
+import "../src/mySpace.css";
 import "./elective-rehearsal.css";
 
 const root = createRoot(document.getElementById("root"));
@@ -50,11 +52,21 @@ function Rehearsal({ env }) {
   </div>;
 }
 function ResidentView({ api }) {
-  const [empty,setEmpty] = useState(false);
-  const [adapter] = useState(() => ({ results: async () => {
-    const rows = await api.results(); setEmpty(!rows.length); return rows;
-  } }));
-  return <>{empty && <p>ยังไม่มี Feedback จาก elective ที่ Admin ประกาศ</p>}<ElectiveResults api={adapter}/></>;
+  const [rows,setRows]=useState(null), [error,setError]=useState(""), [busy,setBusy]=useState(false);
+  const [version,reload]=useState(0);
+  useEffect(() => {
+    let active=true;
+    api.results().then(data => { if(active) { setRows(data.map(row => ({...row,acknowledged:Boolean(row.acknowledged_at)}))); setError(""); } })
+      .catch(() => { if(active) setError("โหลดผลไม่สำเร็จ"); });
+    return () => { active=false; };
+  },[api,version]);
+  async function acknowledge(id) {
+    setBusy(true);
+    try { await api.acknowledge(id); reload(n=>n+1); }
+    catch { setError("รับทราบผลไม่สำเร็จ"); }
+    finally { setBusy(false); }
+  }
+  return <ResidentMonthlyResults rounds={rows} busy={busy} error={error} onRetry={()=>reload(n=>n+1)} onAcknowledge={acknowledge}/>;
 }
 root.render(<p className="ef-lab" role="status">กำลังเตรียมฐานข้อมูลและกล่องอีเมลจำลองสำหรับรอบนี้…</p>);
 import(/* @vite-ignore */ new URL("/db/index.js", window.location.origin).href)
