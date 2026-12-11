@@ -1,0 +1,114 @@
+.msheet {
+  --ms-ink: #20352e; --ms-green: #194c3e; --ms-sub: #51655c; --ms-line: #d5e0d6;
+  min-width: 0; color: var(--ms-ink); container-type: inline-size;
+}
+.msheet *, .monthly-signed * { box-sizing: border-box; }
+.msheet [hidden] { display: none !important; }
+.msheet .msheet-main, .rc-monthly .msheet .msheet-main {
+  display: grid; gap: .6rem; min-width: 0; max-width: none; margin: 0;
+}
+.msheet-rail { display: none; }
+.msheet-progress, .msheet-section, .msheet-comments, .msheet-rail {
+  min-width: 0; border: 1px solid var(--ms-line); background: #fff; border-radius: 12px;
+}
+.msheet .msheet-progress { padding: .45rem .85rem; }
+.msheet-progress > div { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .25rem .6rem; }
+.msheet-progress > div > span { display: none; }
+.msheet-progress progress { width: 100%; display: block; height: 6px; margin: .2rem 0; accent-color: var(--ms-green); }
+.msheet-progress details, .msheet-comments { margin: 0; }
+.msheet .msheet-progress summary, .msheet .msheet-comments summary {
+  min-height: 44px; padding: .55rem 0; font-size: .88rem; color: var(--ms-green); cursor: pointer;
+}
+.msheet-progress ol { margin: 0 0 .45rem; padding-inline-start: 1.6rem; }
+.msheet button, .msheet summary { white-space: normal; }
+.msheet .msheet-section h3 { margin: 0; }
+.msheet .msheet-section h3 > button {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; min-height: 56px; width: 100%;
+  text-align: start; font: inherit; color: var(--ms-ink); margin: 0; padding: .55rem .7rem;
+  background: #fff; border: 0; border-radius: 12px; box-shadow: none;
+  scroll-margin-block-start: calc(var(--app-header-height, 4.5rem) + env(safe-area-inset-top) + .5rem);
+}
+.msheet .msheet-section h3 > button[aria-expanded=true] { background: #e8f0e8; border-radius: 12px 12px 0 0; }
+.msheet-section h3 strong { flex: 1 1 6rem; min-width: 0; font-size: 1rem; line-height: 1.45; overflow-wrap: break-word; }
+.msheet-section h3 small, .msheet-progress small { font-size: .78rem; color: var(--ms-sub); font-weight: 550; }
+.msheet-section h3 b, .msheet-rail nav b {
+  display: grid; place-items: center; background: #edf3ed; color: #45694f;
+  border: 1px solid var(--ms-line); min-width: 1.65rem; height: 1.65rem; border-radius: 6px; font-size: .78rem;
+}
+.msheet-section h3 [aria-expanded=true] b, .msheet-rail [aria-current] b { background: var(--ms-green); color: #fff; }
+.msheet-section h3 i { font: 600 1rem/1 sans-serif; margin-inline-start: .2rem; }
+.msheet-section h3 [aria-expanded=true] i { transform: rotate(180deg); }
+.msheet-body { padding-inline: clamp(.5rem, 2.4%, 1.25rem); }
+.msheet-row, .msheet-doc { padding: .8rem 0; display: grid; gap: .45rem; min-width: 0; }
+.msheet-row + .msheet-row, .msheet-doc + .msheet-doc { border-top: 1px solid var(--ms-line); }
+.msheet-question { display: flex; gap: .55rem; align-items: baseline; min-width: 0; line-height: 1.5; }
+.msheet-question strong { display: block; font-size: .96rem; font-weight: 620; }
+.msheet-question small, .msheet-doc small { color: var(--ms-sub); font-size: .80rem; }
+.msheet-question > small { flex-shrink: 0; }
+.msheet-question div small { display: block; }
+.msheet-choices { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px; }
+.msheet-choices.is-score { grid-template-columns: repeat(5,minmax(0,1fr)); }
+.msheet-choices label.msheet-choice { position: relative; display: block; gap: 0; min-width: 0; margin: 0; cursor: pointer; }
+.msheet-choices .msheet-choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.msheet-choice span {
+  display: flex; align-items: center; justify-content: center; min-height: 44px; gap: 2px;
+  padding: .2rem 1px; border: 1px solid #adbfaf; border-radius: 7px; color: #315547;
+  line-height: 1.25; font-size: 1rem; font-weight: 600; background: #fff; text-align: center;
+}
+.msheet-choice i { font: 650 .65em/1 sans-serif; }
+.msheet-choice input:checked + span { color: white; background: #194c3e; border-color: #194c3e; }
+.msheet-choice input:focus-visible + span, .msheet button:focus-visible, .msheet summary:focus-visible { outline: 3px solid #76558a; outline-offset: 2px; }
+.msheet-doc .msheet-choices { max-width: 21rem; }
+.msheet-doc p, .msheet .msheet-warning p { margin: 0; }
+.msheet .msheet-next { display: flex; justify-content: flex-end; border-top: 1px solid var(--ms-line); }
+.msheet .msheet-next button, .msheet-progress button {
+  min-height: 44px; background: transparent; color: #21533d; border: 0; box-shadow: none; font-size: .89rem; font-weight: 650; padding: .45rem;
+}
+.msheet .msheet-days, .msheet .msheet-check {
+  display: flex; gap: .6rem; align-items: center; margin: 0; font-size: .94rem; line-height: 1.55; font-weight: 500; min-height: 44px;
+}
+.msheet .msheet-days { flex-wrap: wrap; justify-content: space-between; padding: .7rem 0; }
+.msheet .msheet-days input { width: 5rem; }
+.msheet .msheet-check { align-items: flex-start; padding: .55rem; border: 1px solid transparent; border-bottom-color: var(--ms-line); }
+.msheet .msheet-check input { flex: none; width: 18px; height: 18px; min-height: 0; margin: .14rem 0 0; accent-color: var(--ms-green); }
+.msheet .is-none, .msheet .is-marked { border: 1px solid #c1cdbf; border-radius: 7px; }
+.msheet .is-marked { background: #fbf5e9; border-color: #cdb791; }
+.msheet .msheet-flag-label { margin-top: .8rem; font-weight: 650; }
+.msheet-flag-label small { font-weight: 500; }
+.msheet-warning, .msheet-note { color: #614521; background: #fbf7ee; border: 1px solid #dfd1b8; border-radius: 8px; padding: .65rem .8rem; margin: .45rem 0; }
+.msheet-event { display: grid; grid-template-columns: minmax(0,1fr); gap: .55rem; margin-top: .4rem; }
+.msheet .msheet-event label, .msheet .msheet-comments label { display: grid; grid-template-columns: minmax(0,1fr); gap: .2rem; margin: 0; min-width: 0; font-size: .88rem; }
+.msheet .msheet-event input, .msheet textarea, .msheet .msheet-days input {
+  min-width: 0; max-width: 100%; min-height: 44px; padding: .45rem .55rem; border: 1px solid #adbfaf;
+  background: white; border-radius: 7px; color: var(--ms-ink); font: inherit; font-size: 1rem;
+}
+.msheet textarea, .msheet-date input { width: 100%; }
+.msheet-date { display: block; position: relative; min-width: 0; width: 100%; }
+.msheet-date > span { display: flex; align-items: center; pointer-events: none; position: absolute; inset: 1px; padding: 0 .55rem; border-radius: 6px; background: #fff; }
+.msheet-date:focus-within > span { display: none; }
+.msheet-comments { padding: 0 .85rem; }
+.msheet .msheet-comments label { margin-bottom: .6rem; }
+.msheet .msheet-submit { justify-self: end; max-width: 100%; min-height: 44px; }
+.monthly-signed { display: grid; gap: .55rem; min-width: 0; }
+.monthly-signed dl { margin: 0; }
+.monthly-signed dl > div { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .15rem .7rem; padding: .4rem 0; border-bottom: 1px solid #d8e3dc; }
+.monthly-signed dd { margin: 0; }
+.monthly-evidence { white-space: pre-wrap; overflow-wrap: anywhere; }
+@container (min-width: 34rem) {
+  .msheet-row { grid-template-columns: minmax(0,1fr) minmax(225px,34%); align-items: center; gap: 1rem; }
+  .msheet-row .msheet-note { grid-column: 1 / -1; }
+  .msheet-event { grid-template-columns: minmax(8rem,.42fr) minmax(0,1fr); }
+}
+@container (min-width: 51rem) {
+  .msheet-main { margin-inline-start: 0; }
+  .msheet-rail { display: block; width: 22%; float: left; position: sticky; top: 1rem; padding: .85rem .6rem; }
+  .msheet-rail + .msheet-main, .rc-monthly .msheet-rail + .msheet-main { margin-inline-start: calc(22% + 1rem); }
+  .msheet-rail h3, .msheet-rail > div { padding: .35rem; margin: 0 0 .5rem; font-size: 1rem; }
+  .msheet-rail h3 small { font-size: .75rem; color: var(--ms-sub); }
+  .msheet-rail > div { margin: .5rem 0 0; border-top: 1px solid var(--ms-line); display: grid; }
+  .msheet-rail nav { display: grid; gap: .2rem; }
+  .msheet-rail nav button { min-height: 44px; display: flex; align-items: center; gap: .4rem; text-align: start; padding: .35rem; background: transparent; color: #315547; border: 0; font-size: .83rem; }
+  .msheet-rail nav button[aria-current] { background: #e9f1ea; border-radius: 6px; }
+  .msheet-progress > div > span { display: inline; }
+  .msheet-progress button { display: none; }
+}

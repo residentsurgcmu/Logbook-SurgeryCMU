@@ -1,7 +1,7 @@
 const bangkokDateTime = (value) => value ? new Intl.DateTimeFormat("th-TH", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Bangkok" }).format(new Date(value)) : "—";
 const safeName = (value) => String(value || "resident-assessments").replace(/[^a-zA-Z0-9ก-๙_-]+/g, "-").replace(/-+/g, "-");
 
-function downloadBlob(blob, filename) {
+export function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;

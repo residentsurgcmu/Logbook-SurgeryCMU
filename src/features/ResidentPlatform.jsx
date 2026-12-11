@@ -1,4 +1,6 @@
 import MonthlyEvaluation from "./MonthlyEvaluation";
+import { ElectiveOffice } from "./ElectiveOffice";
+import { electiveApi } from "../electiveOfficeApi";
 import { CaseModal } from "./CaseParts";
 import { SCHEDULE_TITLE } from "../embedLinkRules";
 import ResidentCalendar from "./ResidentCalendar";
@@ -935,6 +937,7 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
   nav.push(["calendar", "ปฏิทินกิจกรรม"], ["notifications", "การแจ้งเตือน"]);
   // Counts that need action are badges, not part of the label.
   if (workspace.user.role !== "resident") nav.push(["monthly", "ประเมินรายเดือน"]);
+  if (workspace.user.role === "admin") nav.push(["elective", "ประเมิน Elective ภายนอก"]);
   const badges = {
     notifications: bellCount,
     pending:
@@ -954,6 +957,7 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
   const [savedShortcuts, setSavedShortcuts] = useState(workspace.user.shortcuts);
   const quickNav = bottomNav(workspace.user.role, nav, savedShortcuts);
   const titles = {
+    elective: "ประเมิน Elective ภายนอก",
     shortcuts: "จัดเมนูลัด",
     home: "Resident Corner",
     myspace: "My space",
@@ -1146,8 +1150,10 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
               setTab("history");
             }}
           />
+        ) : tab === "elective" && workspace.user.role === "admin" ? (
+          <ElectiveOffice key={workspace.user.id} api={electiveApi} />
         ) : tab === "monthly" && workspace.user.role !== "resident" ? (
-          <MonthlyEvaluation key={workspace.user.id} role={workspace.user.role}/>
+          <MonthlyEvaluation key={workspace.user.id} role={workspace.user.role} evaluator={workspace.user.name}/>
         ) : tab === "myspace" && workspace.user.role === "resident" ? (
           <ResidentMySpace
             onNavigate={navigate}

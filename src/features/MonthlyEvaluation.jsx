@@ -1,16 +1,15 @@
+import {monthlyDraft} from "../monthlySheet";
+import MonthlyPdfButton from "./MonthlyPdfButton";
 import React, {useEffect,useState} from 'react';
 import {supabase} from '../supabase';
-import {items,documentLabels,documentScale} from '../monthlyAssessment';
+import { items } from '../monthlyAssessment';
+import { MonthlySignedSummary, MonthlySheetFields, MonthlyDocumentFields, MonthlyDecisionFields } from './MonthlySheetFields';
 
 import ResidentMonthlyResults from "./ResidentMonthlyResults";
 
 const stages={collect:'เปิดรับใบคะแนน',review:'ทบทวนผลของหน่วย',sign:'รอลงนาม',notified:'แจ้งฝ่ายการศึกษาแล้ว',published:'ประกาศแล้ว'};
-const outcomes=['ผ่าน','ผ่าน แต่ต้องติดตาม','ไม่ผ่าน'];
 function Choice({label,options,value,onChange,required=true}) {
   return <label>{label}<select required={required} value={value??''} onChange={e=>onChange(e.target.value)}><option value="">เลือก</option>{options.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>;
-}
-function Docs({values,update}) {
-  return documentLabels.map((label,i)=><Choice key={label} label={label} options={[...documentScale.keys()].map(k=>[k,k])} value={values[i]} onChange={v=>update(values.map((x,j)=>j===i?v:x))}/>);
 }
 function Create({people,run}) {
  const [data,set]=useState({roster:[]});
@@ -24,31 +23,31 @@ function Create({people,run}) {
  <Choice label="ผู้รับแจ้งฝ่ายการศึกษา" options={[...options('admin'),...options('staff')]} value={data.education} onChange={v=>field('education',v)}/>
  <button>เปิดรอบ</button></form></details>;
 }
-function Sheet({r,run}) {
- const [s,set]=useState(r.mine??{scores:Array(20).fill(''),logs:['',''],evidence:{},red_flag:false,absent_days:0});
- const field=(k,v)=>set(p=>({...p,[k]:v}));
- return <details><summary>{r.mine?'ดูและแก้ไขใบที่ลงนาม':'ให้คะแนนและลงนาม'}</summary><form onSubmit={e=>{e.preventDefault();run(r.id,'sign',s)}}>
- {items.map((label,i)=><React.Fragment key={label}><Choice label={label} value={s.scores[i]} options={[1,2,3,4,5].map(n=>[n,n])} onChange={v=>field('scores',s.scores.map((x,j)=>i===j?Number(v):x))}/>
- {s.scores[i]===1&&<label>วันที่และเหตุการณ์ประกอบ<textarea required value={s.evidence[i+1]??''} onChange={e=>field('evidence',{...s.evidence,[i+1]:e.target.value})}/></label>}</React.Fragment>)}
- <Docs values={s.logs} update={v=>field('logs',v)}/><label>ขาดงานโดยไม่ลา (วัน)<input required type="number" min="0" max="31" value={s.absent_days} onChange={e=>field('absent_days',e.target.value)}/></label>
- <label><input type="checkbox" checked={s.red_flag} onChange={e=>field('red_flag',e.target.checked)}/>พบ Red flag</label>{s.red_flag&&<label>วันที่และเหตุการณ์ Red flag<textarea required value={s.evidence.red_flag??''} onChange={e=>field('evidence',{...s.evidence,red_flag:e.target.value})}/></label>}
- <button>ลงนามยืนยันใบของฉัน</button></form></details>;
+function Sheet({r, run, evaluator}) {
+ const [sheet,setSheet]=useState(()=>monthlyDraft(r.mine));
+ const [reviewing,setReviewing]=useState(false);
+ return <details><summary>{r.mine?'ดูและแก้ไขใบที่ลงนาม':'ให้คะแนนและลงนาม'}</summary>
+   {reviewing ? <><h4>ตรวจทานก่อนลงนาม</h4><MonthlySignedSummary sheet={sheet}/>
+     <button type="button" onClick={async()=>{if(await run(r.id,'sign',sheet)) setReviewing(false);}}>ลงนามยืนยันใบของฉัน</button>
+     <button type="button" onClick={()=>setReviewing(false)}>กลับไปแก้ไข</button></> :
+     <MonthlySheetFields sheet={sheet} onChange={setSheet} evaluator={evaluator} onComplete={()=>setReviewing(true)}/>}
+ </details>;
 }
 function Review({r,run}) {
  const [d,set]=useState({logs:r.facts?.logs??['','']});
- const field=(k,v)=>set(p=>({...p,[k]:v}));
  return <form onSubmit={e=>{e.preventDefault();run(r.id,'review',d)}}>
- <Docs values={d.logs} update={v=>field('logs',v)}/><Choice label="มติของหน่วย" options={outcomes.map(x=>[x,x])} value={d.outcome} onChange={v=>field('outcome',v)}/>
- <label>เหตุผลที่จะแสดงให้ Resident<textarea required onChange={e=>field('reason',e.target.value)}/></label><label>คำแนะนำ<textarea onChange={e=>field('feedback',e.target.value)}/></label><button>ยืนยันมติเพื่อลงนาม</button></form>;
+   <MonthlyDocumentFields values={d.logs} update={logs=>set(p=>({...p,logs}))}/>
+   <MonthlyDecisionFields value={d} update={set}/>
+   <button>ยืนยันมติเพื่อลงนาม</button></form>;
 }
-export default function MonthlyEvaluation({role}) {
+export default function MonthlyEvaluation({role, evaluator}) {
  const personal=role==='resident';
  const [data,setData]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[version,refresh]=useState(0);
  useEffect(() => {
    let live = true;
    async function load() {
      try {
-       const response = await supabase.rpc(personal ? 'rc_monthly_results' : 'rc_monthly_workspace');
+       const response = await supabase.rpc(personal ? 'rc_resident_monthly_results' : 'rc_monthly_workspace');
        if (response.error) throw response.error;
        if (live) {
          setData(personal ? response.data.map(row => ({ ...row, acknowledged: Boolean(row.acknowledged_at) })) : response.data);
@@ -65,27 +64,32 @@ export default function MonthlyEvaluation({role}) {
    setBusy(true);
    setError('');
    try {
-     const { error } = await supabase.rpc('rc_monthly_record', {
+     const { error } = personal && action === 'ack' && payload.source === 'elective'
+       ? await supabase.rpc('rc_elective_ack', { p_id: id })
+       : await supabase.rpc('rc_monthly_record', {
        p_round: id, p_action: action, p_data: { ...payload, revision: data?.rounds?.find(r => r.id === id)?.rev },
      });
      if (error) throw error;
      if (personal && action === 'ack') {
-       setData(rows => rows.map(row => row.round_id === id ? { ...row, acknowledged: true } : row));
+       setData(rows => rows.map(row => row.round_id === id && row.source === payload.source ? { ...row, acknowledged: true } : row));
      } else {
        refresh(v => v + 1);
      }
-   } catch (e) { setError(e.message); }
+     return true;
+   } catch (e) { setError(e.message); return false; }
    finally { setBusy(false); }
  }
  if (personal) return <ResidentMonthlyResults rounds={data} error={error} busy={busy}
-   onRetry={()=>refresh(v=>v+1)} onAcknowledge={id=>run(id,'ack')} />;
+   onRetry={()=>refresh(v=>v+1)} onAcknowledge={(id,source)=>run(id,'ack',{source})} />;
  const rounds=data?.rounds;
  return <section className="ms-card rc-monthly"><h2>ประเมินรายเดือน</h2>{error&&<p role="alert">{error}</p>}
  <fieldset disabled={busy} style={{border:0,padding:0,minWidth:0}}>{role==='admin'&&data&&<Create people={data.people} run={run}/>}
  {!data&&!error&&<p>กำลังโหลด</p>}{rounds?.length===0&&<p>ยังไม่มีรอบสำหรับคุณ</p>}
  {rounds?.map(r=><article key={r.id}><h3>{r.month.slice(0,7)} · {r.unit} {r.name}</h3>
  <p>{stages[r.stage]} · ลงนาม {r.signed+r.accepted}/{r.required}</p>
- {r.stage==='collect'&&role==='staff'&&<Sheet r={r} run={run}/>}
+ {r.stage==='collect'&&role==='staff'&&<Sheet key={r.rev} r={r} run={run} evaluator={evaluator}/>}
+ {r.mine && <MonthlyPdfButton sheet={r.mine} context={{resident:r.name, institution:r.unit, month:r.month, evaluator,
+     signedAt:r.mine.signed_at, stage:r.stage, outcome:r.review?.outcome}}/>}
  {r.stage==='collect'&&r.coordinator&&r.signed>0&&<button onClick={()=>run(r.id,'close')}>ปิดรับใบและดูผลเฉลี่ย</button>}
  {r.means&&<details><summary>คะแนนเฉลี่ยรายข้อ</summary>{items.map((label,i)=><p key={label}>{label} · {Number(r.means[i]).toFixed(2)}/5</p>)}{r.facts.one&&<p>มีข้อที่ได้รับ 1 คะแนน ให้หน่วยหารือก่อนลงมติ</p>}</details>}
  {role==='staff'&&['review','sign'].includes(r.stage)&&<details><summary>หารือภายในหน่วย</summary>{r.messages?.map(m=><p key={m.id}><b>{m.name}</b> {m.message}</p>)}<form onSubmit={e=>{e.preventDefault();run(r.id,'discuss',{message:e.currentTarget.elements.message.value})}}><label>ความเห็นสำหรับหน่วย<textarea name="message" required maxLength={4000}/></label><button>ส่งความเห็น</button></form></details>}

@@ -18,6 +18,7 @@ test('a signed monthly review reaches only its resident after everyone signs and
  create table public.resident_profiles(user_id uuid primary key,full_name text);
  create function private.resident_account_active() returns boolean language sql as $$select exists(select from public.resident_user_roles where user_id=auth.uid() and active)$$;`);
  await db.exec(await readFile(new URL('../supabase/migrations/20261211090000_monthly_assessment.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../supabase/migrations/20261211155032_monthly_shared_rubric.sql',import.meta.url),'utf8'));
  const ids=['admin','staff','staff','resident','resident'].map((_,i)=>'00000000-0000-4000-8000-00000000000'+i);
  const [office,a,b,res,other]=ids;
  for(const [i,role] of ['admin','staff','staff','resident','resident'].entries()){

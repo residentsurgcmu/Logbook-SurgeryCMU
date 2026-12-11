@@ -18,7 +18,7 @@ try {
   await context.route("**/*", async (route) => {
     const url = new URL(route.request().url());
     if (url.hostname === "127.0.0.1") return route.continue();
-    if (url.pathname.endsWith("/rc_monthly_results")) {
+    if (url.pathname.endsWith("/rc_resident_monthly_results")) {
       monthlyReads++;
       return route.fulfill({ json: publications });
     }
@@ -56,7 +56,7 @@ try {
   }
   ok(monthlyReads === 0, "published assessments are fetched only when the resident opens monthly results");
   publications = Array.from({ length: 12 }, (_, i) => ({
-    round_id: `round-${i}`, month: i < 2 ? "2026-11-01" : `2026-${String(12 - i).padStart(2, "0")}-01`,
+    source: "unit", round_id: `round-${i}`, month: i < 2 ? "2026-11-01" : `2026-${String(12 - i).padStart(2, "0")}-01`,
     unit: i === 1 ? "Vascular" : "UGI", outcome: i === 1 ? "ผ่าน" : "ไม่ผ่าน", reason: `เหตุผลรอบ ${i}`,
     feedback: "ทบทวนกับทีม", logs: i === 1 ? [null, "ไม่ทำ"] : ["ไม่ครบ", "ครบ"], item_means: Array(20).fill(4),
     acknowledged_at: null,
