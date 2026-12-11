@@ -1,3 +1,4 @@
+import MonthlyEvaluation from "./MonthlyEvaluation";
 import { UpcomingCalendar } from "./ResidentCalendar";
 import React, { useId, useMemo, useState } from "react";
 import { buildMySpace, PBA_TARGET, PBA_YEAR_TARGET, STUCK_TEXT } from "../mySpace";
@@ -152,6 +153,7 @@ function ResidentMySpaceAccount({ workspace, onOpenHistory, onOpenRequest, onOpe
       applyPreferences(draft);
       setDraft(null);
     }} />}
+    <MonthlyEvaluation key={accountId} role="resident"/>
     {plain ? <><article className="ms-board-plain"><h2>Board Checklist</h2><Metrics counters={counters} /></article>{cards.radar}</> : <>
     <div className="ms-tabs" role="tablist" aria-label="หมวดใน My space">{TABS.map(([key, label], index) => <button type="button" role="tab" key={key} id={`${id}-tab-${key}`} aria-selected={tab === key} aria-controls={`${id}-panel`} onClick={() => changeTab(key)} onKeyDown={(event) => {
       if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;

@@ -1,3 +1,4 @@
+import MonthlyEvaluation from "./MonthlyEvaluation";
 import { CaseModal } from "./CaseParts";
 import { SCHEDULE_TITLE } from "../embedLinkRules";
 import ResidentCalendar from "./ResidentCalendar";
@@ -933,6 +934,7 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
   nav.push(["cases", "New admissions"], ["conference", "ประชุมวันศุกร์"]);
   nav.push(["calendar", "ปฏิทินกิจกรรม"], ["notifications", "การแจ้งเตือน"]);
   // Counts that need action are badges, not part of the label.
+  if (workspace.user.role !== "resident") nav.push(["monthly", "ประเมินรายเดือน"]);
   const badges = {
     notifications: bellCount,
     pending:
@@ -1144,6 +1146,8 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
               setTab("history");
             }}
           />
+        ) : tab === "monthly" && workspace.user.role !== "resident" ? (
+          <MonthlyEvaluation key={workspace.user.id} role={workspace.user.role}/>
         ) : tab === "myspace" && workspace.user.role === "resident" ? (
           <ResidentMySpace
             onNavigate={navigate}
