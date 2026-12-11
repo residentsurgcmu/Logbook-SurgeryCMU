@@ -90,6 +90,12 @@ try {
   ok(await confirmed.isDisabled(), "acknowledgment cannot be submitted a second time");
   await monthAndUnit.selectOption("round-0");
   ok(await page.getByRole("button", { name: "รับทราบผล", exact: true }).isEnabled(), "a different publication is still unacknowledged");
+  await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+  const selectedPeriod = page.locator(".ms-period-caption");
+  await selectedPeriod.waitFor();
+  ok(await selectedPeriod.innerText() === "พฤศจิกายน 2569 · UGI" &&
+    await selectedPeriod.evaluate(e => e.scrollWidth <= e.clientWidth + 1), "the native month picker shows the entire period at 200% text");
+  await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
   await section("ภาพรวม");
   publications = [];
   await section("ผลรายเดือน");

@@ -194,6 +194,8 @@
 .ms-monthly-heading { display:flex; flex-wrap:wrap; gap:.75rem 1.5rem; justify-content:space-between; align-items:center; margin-bottom:var(--ms-gap); }
 .ms-monthly-heading label, .ms-section-picker { color:var(--resident-muted); font-size:.875rem; font-weight:600; }
 .ms-monthly-heading label { display:grid; gap:.25rem; max-width:100%; }
+.ms-period-control { display:block; position:relative; min-width:0; }
+.ms-period-caption { display:none; }
 .ms-monthly select, .ms-section-picker select { width:100%; min-height:44px; padding:.45rem .625rem; border:1px solid var(--line-strong); border-radius:8px; background:var(--surface); color:var(--resident-ink); font:inherit; font-size:1rem; }
 .ms-monthly-result { display:grid; align-items:start; gap:var(--ms-gap); }
 .ms-monthly .ms-card { margin:0; }
@@ -255,4 +257,12 @@
     -webkit-line-clamp:2;
     overflow:hidden;
   }
+}
+
+/* Keep the platform month picker and let its visible label wrap in narrow space. */
+@container myspace (max-width:26rem) {
+  .ms-period-control select { position:absolute; inset:0; height:100%; opacity:0; z-index:1; cursor:pointer; }
+  .ms-period-caption { display:flex; align-items:center; justify-content:space-between; gap:.625rem; min-height:44px; padding:.45rem .75rem; border:1px solid var(--line-strong); border-radius:8px; background:var(--surface); color:var(--resident-ink); font-size:1rem; line-height:1.5; overflow-wrap:anywhere; }
+  .ms-period-caption::after { content:""; flex:0 0 .42em; width:.42em; height:.42em; margin-inline-end:.125em; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg); }
+  .ms-period-control:focus-within .ms-period-caption { outline:2px solid var(--focus); outline-offset:2px; }
 }

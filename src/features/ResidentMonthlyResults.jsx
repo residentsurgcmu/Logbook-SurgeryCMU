@@ -27,11 +27,14 @@ export default function ResidentMonthlyResults({ rounds, busy, error, onRetry, o
   const outcomeClass = current?.outcome === "ไม่ผ่าน" ? "fail" : current?.outcome === "ผ่าน" ? "pass" : "follow";
   return <section className="ms-monthly" aria-labelledby={`${id}-title`}>
     <div className="ms-monthly-heading">
-      <h2 id={`${id}-title`}>ผลประเมินรายเดือนของฉัน</h2>
+      <h2 id={`${id}-title`}>ผลประเมิน<wbr />รายเดือน</h2>
       {rounds?.length > 1 && <label>เดือนและหน่วย
-        <select value={current.round_id} disabled={busy} onChange={(e) => setSelection(e.target.value)}>
-          {rounds.map((row) => <option key={row.round_id} value={row.round_id}>{period(row)}{!row.acknowledged && " · รอรับทราบ"}</option>)}
-        </select>
+        <span className="ms-period-control">
+          <select value={current.round_id} disabled={busy} onChange={(e) => setSelection(e.target.value)}>
+            {rounds.map((row) => <option key={row.round_id} value={row.round_id}>{period(row)}{!row.acknowledged && " · รอรับทราบ"}</option>)}
+          </select>
+          <span className="ms-period-caption" aria-hidden="true">{period(current)}</span>
+        </span>
       </label>}
     </div>
     {error && <div role="alert" className="ms-note">โหลดหรือบันทึกผลไม่สำเร็จ <button className="ms-link" type="button" onClick={onRetry}>โหลดอีกครั้ง</button></div>}
