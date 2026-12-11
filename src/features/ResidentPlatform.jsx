@@ -815,7 +815,7 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
   // expired, rotating QR token.
   const [roundToken, setRoundToken] = useState(() => parseRoundToken(window.location.pathname));
   const [monthlyNotice, setMonthlyNotice] = useState(() => new URLSearchParams(location.search).get("monthlyNotice"));
-  const initialTab = monthlyNotice ? "monthly-notice" :
+  const initialTab = new URLSearchParams(location.search).has("fridayControl") ? "conference" : monthlyNotice ? "monthly-notice" :
     workspace.user.role !== "admin" && roundToken ? "attendance" : workspace.user.role === "staff" && routeToken ? "scan" : "home";
   const [currentConference, setCurrentConference] = useState(null);
   const [conferenceRefresh, setConferenceRefresh] = useState(0);

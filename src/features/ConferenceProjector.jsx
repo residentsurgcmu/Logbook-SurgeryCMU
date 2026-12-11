@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { caseSexLabel, conferenceTreatmentField } from "../residentCases";
-import { thaiDate } from "./CaseParts";
+import { thaiDate } from "../residentAssessmentRules";
 import "./conferenceProjector.css";
 import { ChevronIcon, PhotoIcon, SettingsIcon } from "../components/Icons";
 
@@ -12,18 +12,23 @@ function tableReadingArea(pane) {
   return { top: top + pane.querySelector("thead").getBoundingClientRect().height, bottom };
 }
 
-export default function ConferenceProjector({ rows, index, setIndex, size, setSize, onExit, onDeck, onBack, onPhoto, photoViewer, showingDeck, children }) {
+export default function ConferenceProjector({ rows, index, setIndex, size, setSize, onExit, onDeck, onBack, onPhoto, photoViewer, showingDeck, discussion = false, audience = false, tableTools, overlay, children }) {
   const dialog = useRef(null);
   const toggle = useRef(null);
   const optionsToggle = useRef(null);
   const viewport = useRef(null);
+  const tableOrigin = useRef(null);
+  const tablePosition = useRef(null);
   const previousDeck = useRef(false);
   useEffect(() => {
     if (previousDeck.current !== showingDeck) {
-      const visibleControl = toggle.current?.getClientRects().length ? toggle.current : optionsToggle.current;
+      const sourceButton = !showingDeck && tableOrigin.current?.fromRow
+        ? viewport.current.querySelector('tr[aria-current] button') : null;
+      const visibleControl = sourceButton || (toggle.current?.getClientRects().length ? toggle.current : optionsToggle.current);
       visibleControl?.focus({ preventScroll: true });
     }
     previousDeck.current = showingDeck;
+    if (!showingDeck) tableOrigin.current = null;
   }, [showingDeck]);
   const [fullscreen, setFullscreen] = useState(false);
   const [fullscreenHint, setFullscreenHint] = useState(false);
@@ -60,6 +65,12 @@ export default function ConferenceProjector({ rows, index, setIndex, size, setSi
   const current = rows[selected];
   const page = (direction) => setIndex(Math.max(0, Math.min(start + direction * size, Math.floor((rows.length - 1) / size) * size)));
   const step = (direction) => setIndex(Math.max(0, Math.min(selected + direction, rows.length - 1)));
+  function openFromTable(position, fromRow) {
+    if (audience || !rows[position]) return;
+    tableOrigin.current = { id: rows[position].id, size, top: viewport.current.scrollTop, fromRow };
+    setOptionsOpen(false);
+    onDeck(position);
+  }
   const previousSelection = useRef(selected);
   const selectionFromScroll = useRef(null);
   const touchStart = useRef(null);
@@ -67,6 +78,8 @@ export default function ConferenceProjector({ rows, index, setIndex, size, setSi
   function followTableScroll(event) {
     if (!current || showingDeck) return;
     const pane = event.currentTarget;
+    tablePosition.current = { first: rows[start]?.id, size, top: pane.scrollTop };
+    if (audience) return;
     const active = pane.querySelector("tr[aria-current]");
     if (!active) return;
     const area = tableReadingArea(pane);
@@ -86,7 +99,7 @@ export default function ConferenceProjector({ rows, index, setIndex, size, setSi
 
   function rememberTouch(event) {
     touchStart.current = null;
-    if (showingDeck || !current || event.touches.length !== 1) return;
+    if (audience || showingDeck || !current || event.touches.length !== 1) return;
     const pane = event.currentTarget;
     const { clientX: x, clientY: y } = event.touches[0];
     touchStart.current = { x, y, atTop: pane.scrollTop <= 1, atBottom: pane.scrollHeight - pane.clientHeight - pane.scrollTop <= 1 };
@@ -112,6 +125,10 @@ export default function ConferenceProjector({ rows, index, setIndex, size, setSi
     const reading = current && selectionFromScroll.current === current.id;
     selectionFromScroll.current = null;
     if (showingDeck) {
+      const last = tablePosition.current;
+      if (discussion && !tableOrigin.current && last?.size === size && last.first === rows[start]?.id) {
+        tableOrigin.current = {id: current?.id, size, top: last.top, fromRow: false};
+      }
       pane.scrollTop = 0;
       return;
     }
@@ -126,7 +143,14 @@ export default function ConferenceProjector({ rows, index, setIndex, size, setSi
       } else if (rect.top < top) pane.scrollTop += rect.top - top;
       else if (rect.bottom > bottom) pane.scrollTop += rect.bottom - bottom;
     }
-    if (!reading) revealSelection();
+    const origin = tableOrigin.current;
+    if (origin?.id === current?.id && origin.size === size) {
+      pane.scrollTop = origin.top;
+      const rect = row.getBoundingClientRect();
+      const area = tableReadingArea(pane);
+      if (rect.bottom <= area.top || rect.top >= area.bottom) revealSelection();
+    } else if (!reading) revealSelection();
+    tablePosition.current = { first: rows[start]?.id, size, top: pane.scrollTop };
     let width = pane.clientWidth;
     let height = pane.clientHeight;
     const observer = new ResizeObserver(() => {
@@ -137,8 +161,9 @@ export default function ConferenceProjector({ rows, index, setIndex, size, setSi
     });
     observer.observe(pane);
     return () => observer.disconnect();
-  }, [current?.id, selected, size, showingDeck]);
+  }, [current?.id, selected, size, showingDeck, discussion, rows, start]);
   useEffect(() => {
+    if (audience || (discussion && showingDeck)) return;
     const element = viewport.current;
     let lastWheel = -Infinity;
     let distance = 0;
@@ -201,59 +226,62 @@ export default function ConferenceProjector({ rows, index, setIndex, size, setSi
     }
     element.addEventListener("wheel", wheel, { passive: false });
     return () => element.removeEventListener("wheel", wheel);
-  }, [rows, setIndex, showingDeck]);
+  }, [rows, setIndex, showingDeck, discussion, audience]);
   let tinted = false;
   const bands = rows.map((row, i) => {
     if (i && rows[i - 1].admit_date !== row.admit_date) tinted = !tinted;
     return tinted;
   });
   function handleKey(event) {
-    if (!current || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (audience || (discussion && showingDeck) || !current || event.ctrlKey || event.altKey || event.metaKey) return;
     if (event.defaultPrevented || event.target.closest("dialog") !== dialog.current || event.target.closest("textarea,input,select,[contenteditable=true]")) return;
     const keys = { ArrowUp: () => step(-1), ArrowDown: () => step(1), ArrowLeft: () => showingDeck ? step(-1) : page(-1), ArrowRight: () => showingDeck ? step(1) : page(1) };
     if (keys[event.key]) { event.preventDefault(); keys[event.key](); }
   }
-  return <dialog className="rc-projector conf-projector" ref={dialog} aria-label="Friday Conference" onCancel={event => {
+  return <dialog className="rc-projector conf-projector" data-discussion={discussion || undefined} ref={dialog} aria-label="Friday Conference" onCancel={event => {
     if (event.target !== dialog.current) return;
     event.preventDefault();
+    if (audience && !optionsOpen) return;
     if (optionsOpen) { setOptionsOpen(false); optionsToggle.current?.focus({ preventScroll: true }); }
     else if (showingDeck) onBack(); else onExit();
   }} onKeyDown={handleKey}>
     <header><div className="conf-stage-heading"><small>Resident Corner</small><h2>Friday Conference</h2></div>
       <div className="conf-stage-date" aria-live="polite"><small>วันที่รับ</small><strong>{current ? thaiDate(current.admit_date) : "—"}</strong></div>
-      <button type="button" className="conf-stage-exit" aria-label="ออกจากโหมดนำเสนอ" title="ออกจากโหมดนำเสนอ" onClick={onExit}>×</button>
+      {!audience && <button type="button" className="conf-stage-exit" aria-label="ออกจากโหมดนำเสนอ" title="ออกจากโหมดนำเสนอ" onClick={onExit}>×</button>}
     </header>
     <div className={showingDeck ? "projected-case" : "conf-projector-table"} ref={viewport} role="region" aria-label={showingDeck ? "รายละเอียดเคสที่นำเสนอ" : "ตารางเคสที่นำเสนอ"} tabIndex={0}
       onScroll={followTableScroll} onTouchStart={rememberTouch} onTouchEnd={finishTouch} onTouchCancel={() => { touchStart.current = null; }}>
       {showingDeck && current ? children : current ? <table className={size === 3 ? "large" : ""} data-full-page={start + size <= rows.length || undefined}>
-        <thead><tr>{["ลำดับ","อายุ / เพศ","Diag","Operation"].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
+        <thead><tr>{(discussion ? ["ลำดับ","อายุ / เพศ","Diag"] : ["ลำดับ","อายุ / เพศ","Diag","Operation"]).map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
         <tbody>{rows.slice(start, start + size).map((row, offset) => {
           const position = start + offset;
           const field = conferenceTreatmentField(row);
-          return <tr key={row.id} className={bands[position] ? "band" : ""} aria-current={selected === position ? "true" : undefined} onClick={() => onDeck(position)}>
+          return <tr key={row.id} className={bands[position] ? "band" : ""} aria-current={selected === position ? "true" : undefined} onClick={audience ? undefined : () => openFromTable(position, true)}>
             <td><b>{position + 1}</b>{(!offset || rows[position - 1].admit_date !== row.admit_date) && <small className="conf-row-date"><time dateTime={row.admit_date} aria-label={thaiDate(row.admit_date)}><span className="conf-date-full">{thaiDate(row.admit_date)}</span><span className="conf-date-compact">{row.admit_date ? `${Number(row.admit_date.slice(8,10))}/${Number(row.admit_date.slice(5,7))}` : "—"}</span></time></small>}</td>
-            <td>{row.age_years ?? "NA"} · {caseSexLabel(row.sex)}</td><td><button onClick={e => { e.stopPropagation(); onDeck(position); }}>{row.diagnosis || "—"}</button>
-              {row.media_count > 0 && <button type="button" className="conf-stage-image" aria-label={`ดูภาพเคส ${position + 1}`}
+            <td>{row.age_years ?? "NA"} · {caseSexLabel(row.sex)}</td><td>{audience ? <strong>{row.diagnosis || "—"}</strong>
+              : <button type="button" onClick={e => { e.stopPropagation(); openFromTable(position, true); }}>{row.diagnosis || "—"}</button>}
+              {!discussion && row.media_count > 0 && <button type="button" className="conf-stage-image" aria-label={`ดูภาพเคส ${position + 1}`}
                 onClick={event => { event.stopPropagation(); photoTrigger.current = event.currentTarget; onPhoto(position); }}><PhotoIcon size={17} /><span>{row.media_count} ภาพ</span></button>}</td>
-            <td>{field === "management" && <small>Management</small>}{row[field] || "—"}</td></tr>;
+            {!discussion && <td>{field === "management" && <small>Management</small>}{row[field] || "—"}</td>}</tr>;
         })}</tbody>
       </table> : <p>ไม่มีเคสที่ตรงกับตัวกรอง</p>}
     </div>
     {photoViewer}
+    {overlay}
     <footer className="conf-stage-controls" data-table-options={optionsOpen && !showingDeck || undefined}>
       <div className="conf-stage-steps">
-        <button type="button" disabled={selected <= 0} aria-label="เคสก่อน" title="เคสก่อน" onClick={() => step(-1)}>←</button>
+        {!audience && !(discussion && showingDeck) && <button type="button" disabled={selected <= 0} aria-label="เคสก่อน" title="เคสก่อน" onClick={() => step(-1)}>←</button>}
         <span aria-live="polite">{current ? selected + 1 : 0} / {rows.length}</span>
-        <button type="button" disabled={selected >= rows.length - 1} aria-label="เคสถัดไป" title="เคสถัดไป" onClick={() => step(1)}>→</button>
+        {!audience && !(discussion && showingDeck) && <button type="button" disabled={selected >= rows.length - 1} aria-label="เคสถัดไป" title="เคสถัดไป" onClick={() => step(1)}>→</button>}
       </div>
-      <button type="button" ref={toggle} className="conf-stage-switch" disabled={!current} onClick={() => showingDeck ? onBack() : onDeck(selected)}>{showingDeck ? "กลับตาราง" : "เปิด Deck"}</button>
+      {!audience && <button type="button" ref={toggle} className="conf-stage-switch" disabled={!current} onClick={() => showingDeck ? onBack() : openFromTable(selected, false)}>{showingDeck ? "กลับตาราง" : "เปิด Deck"}</button>}
       <div className="conf-stage-options">
         <button type="button" className="conf-stage-options-toggle" ref={optionsToggle} aria-expanded={optionsOpen} aria-controls={optionsId}
           aria-label="ตัวเลือกการนำเสนอ" title="ตัวเลือกการนำเสนอ" onClick={() => setOptionsOpen(open => !open)}>
           <SettingsIcon size={20} /><span>ตัวเลือกการนำเสนอ</span>
         </button>
         <div className="conf-stage-optiontray" id={optionsId} hidden={!optionsOpen}>
-          {!showingDeck && <>
+          {!showingDeck && !audience && <>
             <div role="group" aria-label="เคสต่อหน้า">{[3, 5].map(n =>
               <button type="button" key={n} aria-label={`${n} เคส`} title={`${n} เคสต่อหน้า`} aria-pressed={size === n} onClick={() => setSize(n)}>{n}</button>
             )}</div>
@@ -262,6 +290,7 @@ export default function ConferenceProjector({ rows, index, setIndex, size, setSi
               <button type="button" aria-label="หน้าถัดไป" title="หน้าถัดไป" disabled={start + size >= rows.length} onClick={() => page(1)}><ChevronIcon size={20} /></button>
             </div>
           </>}
+          {tableTools}
           <button type="button" aria-label={fullscreen ? "ออกเต็มจอ" : "เต็มจอ"} title={fullscreen ? "ออกเต็มจอ" : "เต็มจอ"} onClick={toggleFullscreen}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d={fullscreen ? "M9 3v6H3m12-6v6h6M3 15h6v6m6 0v-6h6" : "M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"} />

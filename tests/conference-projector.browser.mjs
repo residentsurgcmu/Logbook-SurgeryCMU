@@ -87,10 +87,12 @@ async function checkProjector(browser, width, height) {
     const menu = button(page, "เปิดเมนู");
     if (await menu.isVisible()) await menu.click();
     await button(page.locator(".app-sidebar"), "ประชุมวันศุกร์").click();
-    const launch = button(page, "เริ่มการนำเสนอ");
-    await launch.scrollIntoViewIfNeeded();
-    const outerY = await page.evaluate(() => scrollY);
+    await button(page, "เตรียมรายการ").click();
+    const launch = button(page, "นำเสนอตารางพร้อมแผน");
+    await launch.evaluate(el => el.scrollIntoView({block:"center",behavior:"instant"}));
+    await launch.evaluate(el => el.addEventListener("pointerdown", () => { window.projectorLaunchY=scrollY; }, {once:true}));
     await launch.click();
+    const outerY = await page.evaluate(() => window.projectorLaunchY);
     const dialog = page.getByRole("dialog", { name: "Friday Conference", exact: true });
     const pane = dialog.getByRole("region", { name: "ตารางเคสที่นำเสนอ" });
     const selected = pane.locator('tr[aria-current="true"] b');
