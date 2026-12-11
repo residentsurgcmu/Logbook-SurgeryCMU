@@ -1,3 +1,4 @@
+import { CaseModal } from "./CaseParts";
 import { SCHEDULE_TITLE } from "../embedLinkRules";
 import ResidentCalendar from "./ResidentCalendar";
 import RelayLogo from "../components/RelayLogo";
@@ -789,6 +790,21 @@ const navIcons = {
   myspace: UserIcon,
 };
 
+// Keep Thai word groups intact when a shortcut needs a second line.
+const shortcutWords = {
+  "ส่งประเมิน": ["ส่ง", "ประเมิน"], "รอประเมิน": ["รอ", "ประเมิน"],
+  "ผลประเมิน": ["ผล", "ประเมิน"], "เคสรับใหม่": ["เคส", "รับใหม่"],
+  "ประชุมศุกร์": ["ประชุม", "ศุกร์"], "แจ้งเตือน": ["แจ้ง", "เตือน"],
+  "เช็กชื่อ": ["เช็ก", "ชื่อ"], "ภาพรวม": ["ภาพ", "รวม"],
+};
+
+function ShortcutLabel({ label }) {
+  const words = shortcutWords[label];
+  return <span className="shortcut-label">{words
+    ? words.map(word => <span key={word}>{word}</span>)
+    : label}</span>;
+}
+
 export default function ResidentPlatform({ theme = "horizon", onThemeChange, workspace, onRefresh, onLogout, renderModulePreview }) {
   const routeToken = parseResidentQrToken(window.location.pathname);
   // Read the attendance token once. RoundCheckIn clears it (and the URL) after
@@ -824,11 +840,26 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
   }, [currentConference]);
 
   const [page, setTab] = useState(initialTab);
+  const [showQr, setShowQr] = useState(false);
   const fromMySpace = page === "myspace-requests";
   const submittedRequestsLink = useRef(null);
   const tab = fromMySpace ? "request" : page;
   const [quickAttendanceScan, setQuickAttendanceScan] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const bottomBar = useRef(null);
+  useLayoutEffect(() => {
+    const bar = bottomBar.current;
+    const shell = bar.parentElement;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry.contentRect.height) {
+        shell.style.setProperty("--bottom-nav-height", Math.ceil(entry.contentRect.height + bar.clientTop) + "px");
+      } else {
+        shell.style.removeProperty("--bottom-nav-height");
+      }
+    });
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, []);
   const menuTrigger = useRef(null);
   const closeMenuButton = useRef(null);
   const [mobileMenu, setMobileMenu] = useState(() => window.matchMedia("(max-width: 900px)").matches);
@@ -968,6 +999,11 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
     }
   }
   function goTo(id, startAttendanceScan = false) {
+    if (id === "qr" && page === "request" && workspace.user.role === "resident") {
+      setMenuOpen(false);
+      setShowQr(true);
+      return;
+    }
     if (id !== "myspace-requests") scrollPageToTop();
     setLinkedAccount(null);
     setInboxDestination(null);
@@ -990,13 +1026,7 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
   }
   const navigate = (id) => {
     if (!nav.some(([allowed]) => allowed === id)) return;
-    scrollPageToTop();
-    setLinkedAccount(null);
-    setInboxDestination(null);
-    if (id === "conference" && tab !== "conference") setPresentCase(null);
-    setTab(id);
-    setSelectedRequest(null);
-    setMenuOpen(false);
+    goTo(id);
   };
   function openFollowupAccount(id) {
     const account = worklist.accounts?.find(row => row.user_id === id);
@@ -1165,7 +1195,7 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
             onReloadRoster={refreshFollowup} initialAccount={linkedAccount} />
         ) : tab === "request" ? (
           <>
-            {!fromMySpace && <ResidentRequestForm workspace={workspace} onSaved={onRefresh} />}
+            {!fromMySpace && <ResidentRequestForm onOpenQr={() => setShowQr(true)} workspace={workspace} onSaved={onRefresh} />}
             <ResidentRequestHistory workspace={workspace} onRefresh={onRefresh}
               onBackToMySpace={fromMySpace ? returnToMySpace : undefined} />
           </>
@@ -1227,30 +1257,37 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
         ห้ามบันทึกข้อมูลระบุตัวผู้ป่วย
       </footer>
       </div>
-      <nav className="bottom-nav" inert={drawerOpen} aria-label="เมนูด่วน">
+      {showQr && <CaseModal title="QR ของฉัน" onClose={() => setShowQr(false)}>
+        <ResidentQrCard user={workspace.user} compact />
+      </CaseModal>}
+      <nav ref={bottomBar} className="bottom-nav" inert={drawerOpen} aria-label="เมนูด่วน">
         {quickNav.map(([id, label]) => {
+          const fullLabel = nav.find(([key]) => key === id)[1];
           const Icon = id === "attendance" && workspace.user.role === "resident" ? CameraIcon : navIcons[id] || FileIcon;
           return (
             <button
               key={id}
               type="button"
               className={id === "scan" || (id === "attendance" && workspace.user.role === "resident") ? "bottom-nav-primary" : ""}
+              title={fullLabel}
+              aria-label={[label, fullLabel !== label && fullLabel, badges[id] > 0 && String(badges[id])].filter(Boolean).join(" · ")}
               aria-current={tab === id ? "page" : undefined}
               onClick={() => goTo(id, id === "attendance" && workspace.user.role === "resident")}
             >
               <span className="bottom-nav-icon"><Icon size={22} /><NavBadge count={badges[id]} /></span>
-              <span className={id === "cases" && workspace.user.role === "resident" ? "bottom-nav-long-label" : undefined}>{label}</span>
+              <ShortcutLabel label={label} />
             </button>
           );
         })}
         <button
           type="button"
           aria-current={quickNav.some(([id]) => id === tab) ? undefined : "page"}
+          aria-label="เมนูเพิ่มเติม"
           aria-expanded={menuOpen}
           onClick={openMenu}
         >
           <span className="bottom-nav-icon"><MenuIcon size={22} /></span>
-          <span>เพิ่มเติม</span>
+          <span>เมนู</span>
         </button>
       </nav>
     </div>

@@ -87,7 +87,7 @@ test("navGroups: myspace sits right after home in the first group; calendar incl
     ["อื่นๆ", ["accounts", "notifications", "export", "admin", "appearance", "shortcuts"]],
   ]);
   assert.deepEqual(BOTTOM_NAV, {
-    resident: [["request", "ส่งประเมิน"], ["schedule", "คิว OR"], ["attendance", "สแกนเช็กชื่อ"], ["cases", "กรอกเคสรับใหม่"]],
+    resident: [["request", "ส่งประเมิน"], ["schedule", "คิว OR"], ["attendance", "เช็กชื่อ"], ["cases", "เคสรับใหม่"]],
     staff: [["pending", "รอประเมิน"], ["dashboard", "ภาพรวม"], ["scan", "สแกน"], ["schedule", "คิว OR"]],
     admin: [["dashboard", "ภาพรวม"], ["history", "ผลประเมิน"], ["cases", "เคส"], ["admin", "จัดการ"]],
   });

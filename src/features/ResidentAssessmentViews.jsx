@@ -1,7 +1,4 @@
 import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { CaseModal } from "./CaseParts";
-import { ResidentQrCard } from "./ResidentQr";
 import { QrIcon } from "../components/Icons";
 import { flushSync } from "react-dom";
 import {
@@ -318,8 +315,7 @@ export function StaffAvailabilityCard({ workspace, onSaved }) {
   );
 }
 
-export function ResidentRequestForm({ workspace, onSaved }) {
-  const [showQr, setShowQr] = useState(false);
+export function ResidentRequestForm({ workspace, onSaved, onOpenQr }) {
   const { templates, registeredStaff, requests, user } = workspace;
   const [templateId, setTemplateId] = useState(templates[0]?.id || "");
   const [staffId, setStaffId] = useState("");
@@ -419,11 +415,8 @@ export function ResidentRequestForm({ workspace, onSaved }) {
     <form className="resident-panel assessment-form" onSubmit={submit}>
       <div className="section-heading">
         <div className="request-qr-heading"><h2>ส่งแบบประเมินให้ Staff</h2>
-          <button className="secondary-button" type="button" onClick={() => setShowQr(true)}><QrIcon size={18} /> QR ของฉัน</button>
+          <button className="secondary-button" type="button" onClick={onOpenQr}><QrIcon size={18} /> QR ของฉัน</button>
         </div>
-        {showQr && createPortal(<CaseModal title="QR ของฉัน" onClose={() => setShowQr(false)}>
-          <ResidentQrCard user={workspace.user} compact />
-        </CaseModal>, document.body)}
         <p>
           เลือก Staff ที่ลงทะเบียนในระบบและประเมินตนเองก่อนส่งเมื่อแบบฟอร์มกำหนด
         </p>

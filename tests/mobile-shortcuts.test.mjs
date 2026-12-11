@@ -13,3 +13,10 @@ for (const role of ["staff", "resident"]) {
     }
   });
 }
+
+test("case shortcuts use the compact label for both roles", () => {
+  for (const role of ["resident", "staff"]) {
+    const nav = [...BOTTOM_NAV[role].filter(([id]) => id !== "cases"), ["cases", "New admissions"], ["home", "หน้าแรก"], ["qr", "QR ของฉัน"]];
+    assert.equal(bottomNav(role, nav, ["home", "qr", "cases"])[3][1], "เคสรับใหม่");
+  }
+});
