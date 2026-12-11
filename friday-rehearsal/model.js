@@ -11,6 +11,13 @@ export const cases = [
   { id: "c1", diagnosis: "Small bowel obstruction", age: 54, sex: "หญิง", kind: "Operation", actual: "Exploratory laparotomy and adhesiolysis", media: ["แบบจำลองฝึกเย็บ · ภาพรวม", "แบบจำลองฝึกเย็บ · ภาพระยะใกล้"] },
   { id: "c2", diagnosis: "Acute cholecystitis", age: 42, sex: "ชาย", kind: "Management", actual: "Antibiotics and interval follow-up", media: [] },
   { id: "c3", diagnosis: "Acute appendicitis", age: 26, sex: "หญิง", kind: "Operation", actual: "Laparoscopic appendectomy", media: ["แบบจำลองฝึกเย็บ · ภาพรวม"] },
+  { id: "c4", diagnosis: "Incarcerated inguinal hernia", age: 62, sex: "ชาย", kind: "Operation", actual: "Open inguinal hernia repair", media: [] },
+  { id: "c5", diagnosis: "Adhesive small bowel obstruction following previous abdominal surgery", age: 63, sex: "หญิง", kind: "Management", actual: "Observation and follow-up", media: [] },
+  { id: "c6", diagnosis: "Large bowel obstruction at the descending colon with a suspected obstructing lesion and proximal bowel dilatation", age: 72, sex: "ชาย", kind: "Operation", actual: "Left hemicolectomy", media: ["แบบจำลองฝึกเย็บ · ภาพรวม"] },
+  { id: "c7", diagnosis: "Complicated appendicitis with a localized periappendiceal collection extending along the right paracolic gutter", age: 29, sex: "หญิง", kind: "Operation", actual: "Laparoscopic appendectomy", media: [] },
+  { id: "c8", diagnosis: "Acute cholangitis with common bile duct stones and recurrent biliary obstruction after prior biliary intervention", age: 69, sex: "ชาย", kind: "Management", actual: "Biliary drainage", media: [] },
+  { id: "c9", diagnosis: "Perforated peptic ulcer with localized free fluid and small-volume pneumoperitoneum in the upper abdomen", age: 55, sex: "ชาย", kind: "Operation", actual: "Laparoscopic repair", media: [] },
+  { id: "c10", diagnosis: "Large symptomatic paraesophageal hernia with intermittent gastric volvulus and recurrent obstruction", age: 67, sex: "หญิง", kind: "Operation", actual: "Hiatal hernia repair", media: ["แบบจำลองฝึกเย็บ · ภาพรวม"] },
 ];
 export const groups = [
   { id: "presenter", name: "ผู้นำเสนอเคส", role: "resident" },
@@ -27,13 +34,37 @@ export const personName = id => {
   const p = people.find(row => row.id === id);
   return p ? p.title + " " + p.name : "";
 };
+function newCard() {
+  return {stage: 0, guest: null, image: null, done: false, speakers: [null,null,null,null], members: { presenter: [], discussion: [], faculty: [] }};
+}
 export function newRoom() {
-  return { moderators: ["staff1"], active: null, paused: false, cards: Object.fromEntries(cases.map(c => [c.id, {
-    stage: 0, guest: null, image: null, done: false, speakers: [null,null,null,null], members: { presenter: [], discussion: [], faculty: [] },
-  }])) };
+  return { moderators: ["staff1"], active: null, paused: false, presenting: false, table: {selected: cases[0].id, size: 5},
+    cards: Object.fromEntries(cases.map(c => [c.id, newCard()])) };
+}
+// Open an earlier rehearsal at the same case and keep any names already recorded there.
+export function restoreRoom(saved) {
+  if (!saved) return newRoom();
+  saved.presenting ??= Boolean(saved.active);
+  saved.table ??= { selected: saved.active || cases[0].id, size: 5 };
+  for (const c of cases) saved.cards[c.id] ??= newCard();
+  return saved;
 }
 export function applyAction(room, cmd, actor) {
   if (!room.moderators.includes(actor)) throw Error("ให้ Moderator ที่อยู่ในรอบเป็นผู้บันทึก");
+  if (cmd.type === "start") { room.presenting = true; return; }
+  if (cmd.type === "exit") { room.presenting = false; room.active = null; room.paused = false; return; }
+  if (cmd.type === "table") {
+    if (room.active || !room.presenting) return;
+    if (cmd.size !== undefined) {
+      if (![3,5].includes(cmd.size)) throw Error("เลือก 3 หรือ 5 เคสต่อหน้า");
+      room.table.size = cmd.size;
+    }
+    if (cmd.selected !== undefined) {
+      if (!cases.some(c => c.id === cmd.selected)) throw Error("ไม่พบเคสในรอบ");
+      room.table.selected = cmd.selected;
+    }
+    return;
+  }
   if (cmd.type === "moderator") {
     if (!people.some(p => p.id === cmd.person)) throw Error("กรุณาเลือกคนจากรายชื่อ");
     const list = room.moderators.filter(id => id !== cmd.person);
@@ -54,23 +85,23 @@ export function applyAction(room, cmd, actor) {
     return;
   }
   if (cmd.type === "open") {
-    if (room.active !== item.id) {
-      card.stage = 0;
-      card.image = null;
-      card.guest = null;
-      card.done = false;
-    }
+    if (room.active === item.id) return;
+    if (room.active) throw Error("อีกหน้าต่างเปิดเคสแล้ว กรุณาดูจอล่าสุด");
+    card.stage = 0;
+    card.image = null;
+    card.guest = null;
+    card.done = false;
+    room.presenting = true;
+    room.table.selected = item.id;
     room.active = item.id;
     room.paused = false;
     return;
   }
   if (room.active !== item.id || cmd.stage !== card.stage) throw Error("อีกหน้าต่างเปลี่ยนเคสหรือขั้นแล้ว กรุณาดูจอล่าสุด");
   if (cmd.type === "pause") { room.paused = cmd.value; return; }
+  if (cmd.type === "queue") { room.active = null; room.paused = false; return; }
   if (room.paused) throw Error("กลับเข้าเคสก่อน");
   switch (cmd.type) {
-    case "queue":
-      room.active = null;
-      break;
     case "next":
       if (card.guest) throw Error("คืนไมค์ก่อนเปลี่ยนช่วง");
       if (card.stage === stages.length - 1) { card.done = true; room.active = null; }

@@ -5,12 +5,13 @@ import { loadAdmissionCases, loadCaseMedia, loadCasePeople, loadCasesByIds, load
 import { exportWeekDeck } from "../casePptxExport";
 import { agendaCandidates, buildAgenda, canManageConference, conferenceRangeProblem, includedRows, moveId, moveToIndex } from "../conferenceAgenda";
 import ConferenceProjector from "./ConferenceProjector";
+import ConferenceToolbar from "./ConferenceToolbar";
 import { ConferenceDesk, ProjectedCaseDetail, ProjectedCasePhotos } from "./ConferenceDesk";
 import "./conferenceDesk.css";
 import CasePhoto from "./CasePhoto";
 import ConferenceDateFilter from "../components/ConferenceDateFilter";
 import { includesConferenceDay } from "../conferenceDisplayDates";
-import { CalendarIcon, DownloadIcon, TeachingIcon, PhotoIcon } from "../components/Icons";
+import { DownloadIcon, PhotoIcon } from "../components/Icons";
 import { CaseModal, CaseNotes, CaseTreatmentSummary, CaseTypeChip, CaseTypeDot, CaseTypeLegend, personName, thaiDate } from "./CaseParts";
 
 function ConferenceCaseIndicators({ row, onOpenDeck }) {
@@ -249,12 +250,8 @@ export default function ResidentConference({ user, initialCase = null }) {
   );
   return (
     <section ref={panel} className={`resident-panel case-present conference-control${split ? " case-present--split" : ""}`}>
-      <div className="conf-toolbar">
-        <div className="conf-toolbar-title"><span className="conf-toolbar-icon"><CalendarIcon size={26} /></span><div>
-          <strong className="case-week-label">{label}</strong><span>{cases ? `${shown.length} เคส${filtersActive ? ` จาก ${included.length} เคส` : ""}` : "กำลังโหลดรายการ"}</span>
-        </div></div>
-        <button type="button" className="primary-button conf-primary" disabled={!shown.length} onClick={() => setView("projector")}><TeachingIcon size={20} /> เริ่มการนำเสนอ</button>
-      </div>
+      <ConferenceToolbar label={label} detail={cases ? `${shown.length} เคส${filtersActive ? ` จาก ${included.length} เคส` : ""}` : "กำลังโหลดรายการ"}
+        disabled={!shown.length} onPresent={() => setView("projector")} />
       <div className="conf-task-switch" role="group" aria-label="งานประชุม">
         <button type="button" aria-pressed={task === "present"} onClick={() => switchTask("present")}>คุมการนำเสนอ</button>
         <button type="button" aria-pressed={task === "prepare"} onClick={() => switchTask("prepare")}>เตรียมรายการ</button>

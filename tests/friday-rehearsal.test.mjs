@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { newRoom, applyAction } from "../public/friday-rehearsal/model.js";
+import { newRoom, restoreRoom, applyAction } from "../friday-rehearsal/model.js";
 
 function round() {
   const room = newRoom();
@@ -50,4 +50,42 @@ test("one or two moderators can maintain optional case-specific participation wi
   assert.deepEqual(room.cards.c1.members.discussion,["r2"]);
   assert.throws(()=>act("member",member,"chair"));
   assert.equal(Object.hasOwn(room,"attendance"),false);
+});
+
+test("returning or finishing keeps the selected table page and case", () => {
+  const {room,act} = round();
+  act("start");
+  act("table",{selected:"c7",size:5});
+  act("open",{caseId:"c7"});
+  act("table",{selected:"c1",size:3});
+  act("pause",{value:true});
+  act("open",{caseId:"c7"});
+  assert.equal(room.paused,true);
+  assert.throws(()=>act("open",{caseId:"c6"}));
+  act("queue");
+  assert.equal(room.paused,false);
+  assert.deepEqual(room.table,{selected:"c7",size:5});
+  act("open",{caseId:"c7"});
+  for (let i=0;i<4;i++) act("next");
+  assert.equal(room.active,null);
+  assert.equal(room.presenting,true);
+  assert.deepEqual(room.table,{selected:"c7",size:5});
+  act("exit");
+  assert.equal(room.presenting,false);
+  assert.throws(()=>act("start",{},"r1"));
+});
+
+test("an existing rehearsal gains the real table without losing names or microphone state", () => {
+  const {room,act} = round();
+  act("open",{caseId:"c2"});
+  act("next");act("speaker",{slot:1,person:"r2"});
+  act("member",{group:"presenter",person:"r3",checked:true});
+  const old = {active:room.active,paused:room.paused,moderators:room.moderators,cards:{c1:room.cards.c1,c2:room.cards.c2,c3:room.cards.c3}};
+  const restored = restoreRoom(old);
+  assert.equal(restored.presenting,true);
+  assert.deepEqual(restored.table,{selected:"c2",size:5});
+  assert.equal(restored.cards.c2.stage,1);
+  assert.equal(restored.cards.c2.speakers[1],"r2");
+  assert.deepEqual(restored.cards.c2.members.presenter,["r3"]);
+  assert.equal(restored.cards.c10.stage,0);
 });

@@ -1,4 +1,4 @@
-import { newRoom, applyAction } from "./model.js";
+import { newRoom, restoreRoom, applyAction } from "./model.js";
 
 export async function openRoom(onChange) {
   // Serial read-write transactions merge both moderators' commands against current state.
@@ -11,12 +11,13 @@ export async function openRoom(onChange) {
       open.onerror = () => reject(open.error);
     });
   } catch {
-    const room = newRoom();
-    return { persistent: false, read: async () => room, act: async (cmd, actor) => { applyAction(room, cmd, actor); } };
+    let room = newRoom();
+    return { persistent: false, read: async () => room, act: async (cmd, actor) => { const next = structuredClone(room); applyAction(next, cmd, actor); room = next; return next; } };
   }
   const channel = typeof BroadcastChannel === "function" ? new BroadcastChannel("rc-friday-rehearsal-v1") : null;
   if (channel) channel.onmessage = onChange;
-  window.addEventListener("storage", e => { if (e.key === "rc-friday-signal") onChange(); });
+  const changed = e => { if (e.key === "rc-friday-signal") onChange(); };
+  window.addEventListener("storage", changed);
   window.addEventListener("focus", onChange);
   function transact(cmd, actor) {
     return new Promise((resolve, reject) => {
@@ -25,7 +26,7 @@ export async function openRoom(onChange) {
       const read = table.get("example");
       let updated, problem;
       read.onsuccess = () => {
-        updated = read.result || newRoom();
+        updated = restoreRoom(read.result);
         if (cmd) {
           try { applyAction(updated, cmd, actor); table.put(updated, "example"); }
           catch (error) { problem = error; tx.abort(); }
@@ -42,5 +43,11 @@ export async function openRoom(onChange) {
       };
     });
   }
-  return { persistent: true, read: () => transact(), act: transact };
+  function close() {
+    window.removeEventListener("storage", changed);
+    window.removeEventListener("focus", onChange);
+    channel?.close();
+    db.close();
+  }
+  return { persistent: true, read: () => transact(), act: transact, close };
 }
