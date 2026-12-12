@@ -48,7 +48,12 @@ try{
   await context.close();console.log(`PASS Admin publish selected resident, Thai time and viewport ${width}, OS ${colorScheme}`);
  }
  const context=await browser.newContext({viewport:{width:390,height:844}}),page=await context.newPage();
- await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.fulfill({json:[{id:'fixture',title:'Published exam',kind:'exam',status:'published',starts_at:'2027-01-02T02:00:00Z',ends_at:'2027-01-02T05:00:00Z',location:'Room A',description:'Instructions',exam_id:null}]}));
+ // Jan 10–13 share one week and have zero, one, two and four activities.
+ const events=['02','11','12','12','13','13','13','13'].map((day,i)=>({
+  id:`fixture-${i}`,title:i?`กิจกรรมทดสอบลำดับที่ ${i}`:'Published exam',kind:'exam',status:'published',
+  starts_at:`2027-01-${day}T02:00:00Z`,ends_at:`2027-01-${day}T05:00:00Z`,location:'Room A',description:'Instructions',exam_id:null
+ }));
+ await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.fulfill({json:events}));
  await page.goto('http://127.0.0.1:5183/tests/calendar-browser.html?role=resident');await page.getByLabel('เดือน',{exact:true}).fill('2027-01');await page.locator('[data-calendar-day="2027-01-02"]').click();await page.getByRole('heading',{name:'Published exam',exact:true}).waitFor();
  assert.equal(await page.getByRole('button',{name:'เพิ่มกำหนดการ',exact:true}).count(),0);assert.equal(await page.getByRole('button',{name:'ไปหน้าผลสอบ',exact:true}).count(),0);
  await page.getByRole('button',{name:'เดือนก่อนหน้า'}).click();
@@ -79,6 +84,40 @@ try{
  await page.getByRole('button',{name:'เดือนถัดไป'}).click();
  await page.getByRole('table',{name:'ปฏิทิน มกราคม 2570'}).waitFor();
  console.log('PASS Thai month, whole five-week grid and 200% text controls at 320, 390 and 1280');
+ for(const width of [320,390,768,1280]) {
+  await page.setViewportSize({width,height:844});
+  for(const fontSize of [16,32]) {
+   const layout=await page.evaluate(size=>{
+    document.documentElement.style.fontSize=size+'px';
+    const offsets=[],overlaps=[],counts=[];
+    const intersects=(a,b)=>a.left<b.right && b.left<a.right && a.top<b.bottom && b.top<a.bottom;
+    let maxRowShift=0;
+    for(const row of document.querySelectorAll('.calendar-month-table tbody tr')) {
+     const tops=[];
+     for(const cell of row.querySelectorAll('td:not(.calendar-outside)')) {
+      const number=cell.querySelector('.calendar-day-number');
+      // A centered span can stay put even if its text moves. Measure the digits.
+      const label=document.createRange();
+      label.selectNodeContents(number);
+      const top=label.getBoundingClientRect().top;
+      tops.push(top);
+      offsets.push(top-cell.getBoundingClientRect().top);
+      counts.push(parseInt(cell.querySelector('.calendar-day-count')?.textContent ?? '0',10));
+      const parts=[...cell.querySelectorAll('.calendar-day-number,.calendar-day-count,.calendar-cell-events')]
+       .map(el=>el.getBoundingClientRect()).filter(r=>r.width && r.height);
+      if(parts.some((a,i)=>parts.slice(i+1).some(b=>intersects(a,b)))) overlaps.push(number.textContent);
+     }
+     maxRowShift=Math.max(maxRowShift,Math.max(...tops)-Math.min(...tops));
+    }
+    return {maxRowShift,offsetShift:Math.max(...offsets)-Math.min(...offsets),overlaps,counts:counts.slice(9,13)};
+   },fontSize);
+   const info=`${width}px / ${fontSize}px text: ${JSON.stringify(layout)}`;
+   assert.deepEqual(layout.counts,[0,1,2,4],info);
+   assert.ok(layout.maxRowShift<=1 && layout.offsetShift<=1,info);
+   assert.deepEqual(layout.overlaps,[],info);
+  }
+ }
+ console.log('PASS Calendar date alignment and no overlap with mixed activity counts at 320, 390, 768 and 1280 at 100% and 200%');
  await page.goto('http://127.0.0.1:5183/tests/calendar-browser.html?role=upcoming');await page.getByRole('heading',{name:'Published exam',exact:true}).waitFor();await page.getByRole('button',{name:'ดูปฏิทินทั้งหมด →',exact:true}).waitFor();
  console.log('PASS Resident no editing or unpublished-result link; upcoming card');await context.close();
 }finally{await browser.close();}
