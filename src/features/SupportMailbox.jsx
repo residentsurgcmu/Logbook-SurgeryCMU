@@ -17,15 +17,17 @@ function MailboxList({ support, request, open, compose }) {
     return () => { live=false; };
   },[filter,offset,refresh,request]);
   return <section className="resident-panel rc-mailbox">
-    <div className="mb-heading"><h2>{support ? "กล่องร่วมทีมดูแล" : "เรื่องของฉัน"}</h2>
-      {support ? <button className="secondary-button" onClick={()=>setRefresh(n=>n+1)}>โหลดใหม่</button>
-        : <button className="primary-button" onClick={compose}>แจ้งเรื่องใหม่</button>}</div>
-    <label className="mb-filter">สถานะ<select value={filter} onChange={e=>{setFilter(e.target.value);setOffset(0);}}>
+    {!support && <div className="mb-heading"><h2>เรื่องของฉัน</h2>
+      <button className="primary-button" onClick={compose}>แจ้งเรื่องใหม่</button></div>}
+    <div className="mb-toolbar">
+      <label className="mb-filter">สถานะ<select value={filter} onChange={e=>{setFilter(e.target.value);setOffset(0);}}>
       <option value="">ทุกสถานะ</option>{Object.entries(mailboxStates).map(([key,v])=><option key={key} value={key}>{v}</option>)}</select></label>
+      {support && <button className="secondary-button" onClick={()=>setRefresh(n=>n+1)}>โหลดใหม่</button>}
+    </div>
     {error && <p role="alert">{error} <button className="text-button" onClick={()=>setRefresh(n=>n+1)}>ลองใหม่</button></p>}
     {!rows && !error && <p role="status">กำลังโหลดเรื่อง…</p>}
     {rows && (rows.length ? <ul className="mb-list">{rows.slice(0,15).map(t=><li key={t.id}><button className="mb-row" onClick={()=>open(t.id)}>
-      <span><strong>{t.subject}</strong><small>{support ? t.sender_name+" · " : ""}{mailboxCategories[t.category]} · {dateLabel(t.updated_at)}</small></span>
+      <span><strong>{t.subject}</strong><small>{support ? t.sender_name+" · " : ""}{mailboxCategories[t.category]}</small><small>{dateLabel(t.updated_at)}</small></span>
       <span className="mb-meta"><b data-state={t.state}>{mailboxStates[t.state]}</b>{t.assignee_name && <small>{t.assignee_name}</small>}</span>
     </button></li>)}</ul> : <p>ยังไม่มีเรื่องในรายการนี้</p>)}
     {(offset>0 || rows?.length>15) && <div className="mb-actions"><button className="secondary-button" disabled={!offset} onClick={()=>setOffset(n=>n-15)}>ก่อนหน้า</button>
@@ -88,18 +90,20 @@ function Conversation({id,user,support,request,back,onRead}) {
       {support && thread.state==="sent" && <button className="primary-button" disabled={busy} onClick={()=>act("claim")}>รับเรื่องนี้</button>}
       {thread.total>30 && <div className="mb-actions"><button className="text-button" disabled={busy || offset+30>=thread.total} onClick={()=>setOffset(n=>n+30)}>ข้อความก่อนหน้า</button>
         <button className="text-button" disabled={busy || !offset} onClick={()=>setOffset(n=>Math.max(0,n-30))}>ข้อความถัดไป</button></div>}
-      <ol className="mb-chat">{thread.messages.map(m=><li key={m.id} data-sender={m.from_sender}><strong>{m.from_sender?thread.senderName:m.author_name}</strong>
-        <small>{dateLabel(m.created_at)}</small><p>{m.body}</p></li>)}</ol>
+      <ol className="mb-chat">{thread.messages.map(m=><li key={m.id} data-sender={m.from_sender}><div className="mb-byline"><strong>{m.from_sender?thread.senderName:m.author_name}</strong>
+        <small>{dateLabel(m.created_at)}</small></div><p>{m.body}</p></li>)}</ol>
       {mayReply && <form className="mb-form" onSubmit={e=>{e.preventDefault();if(body.trim())act("reply");}}>
         <label>ตอบกลับ<textarea rows={3} value={body} maxLength={3000} required onChange={e=>{setBody(e.target.value);receipt.current=null;}}/></label>
         <small>{privacy}</small><button className="primary-button" disabled={busy || !body.trim()}>ส่งคำตอบ</button></form>}
       {support && thread.assignee===user.id && thread.state==="claimed" && <div className="mb-actions">{confirmClose?
-        <><button className="secondary-button" onClick={()=>setConfirmClose(false)}>คุยต่อ</button><button className="primary-button" disabled={busy} onClick={()=>act("close")}>ยืนยันปิดเรื่อง</button></>:
+        <><p>ปิดเรื่องนี้เลยไหม เมื่อปิดแล้วทั้งสองฝ่ายยังอ่านได้ แต่ตอบเพิ่มไม่ได้</p>
+          <button className="secondary-button" onClick={()=>setConfirmClose(false)}>คุยต่อ</button><button className="primary-button" disabled={busy} onClick={()=>act("close")}>ยืนยันปิดเรื่อง</button></>:
         <button className="text-button" disabled={busy} onClick={()=>setConfirmClose(true)}>ปิดเรื่อง</button>}</div>}
     </>}</section>;
 }
 export default function SupportMailbox({user,access,threadId,source,startNew=false,onSelect,onRead,request=mailboxRequest}) {
   const [composing,setComposing]=useState(startNew);
+  useEffect(()=>{ window.scrollTo({top:0,behavior:"instant"}); },[threadId,composing]);
   const back=()=>{setComposing(false);onSelect(null);};
   if(user.role==="admin" && !access)return <section className="resident-panel"><p>เปิดเรื่องนี้ไม่ได้</p></section>;
   if(threadId)return <Conversation key={threadId} id={threadId} user={user} support={access} request={request} onRead={onRead} back={back}/>;

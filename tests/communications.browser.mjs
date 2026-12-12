@@ -147,6 +147,9 @@ try{
       const thread=new URL(a.page.url()).searchParams.get("mailboxThread");assert.ok(thread);await a.page.reload();
       await a.page.getByText("เลือกเวรวันนี้แล้ว รายการยังไม่ขึ้นค่ะ",{exact:true}).waitFor();await layout(a.page);
       await nav(box,"กล่องร่วมทีมดูแล",width);
+      const firstRow=box.page.locator(".mb-row").first();
+      await firstRow.waitFor();
+      assert.ok(await firstRow.evaluate(row=>row.scrollWidth<=row.clientWidth+1),"subject and status fit in the inbox");
       await box.page.getByRole("button",{name:/มองไม่เห็นตารางเวรวันนี้/}).first().click();await btn(box.page,"รับเรื่องนี้").click();
       await box.page.getByLabel("ตอบกลับ",{exact:true}).fill("ปรับตารางแล้วค่ะ ลองเปิดหน้าเวรวันนี้อีกครั้ง");
       await btn(box.page,"ส่งคำตอบ").click();await box.page.getByText("ปรับตารางแล้วค่ะ ลองเปิดหน้าเวรวันนี้อีกครั้ง",{exact:true}).waitFor();
@@ -161,7 +164,8 @@ try{
       await wrong.page.goto(origin+"/?mailboxThread="+thread);await wrong.page.getByText("เปิดเรื่องนี้ไม่ได้",{exact:true}).waitFor();
       assert.equal(await wrong.page.getByRole("heading",{name:"มองไม่เห็นตารางเวรวันนี้"}).count(),0);await wrong.ctx.close();
       await a.page.getByRole("button",{name:/^เปิดการแจ้งเตือน/}).first().click();
-      await a.page.getByText("ตั้งค่าช่องทางแจ้งเตือน",{exact:true}).click();
+      await a.page.getByText("Push บนเครื่องนี้",{exact:true}).waitFor();
+      assert.equal(await a.page.locator(".inbox-preferences").evaluate(node=>node.open),false);
       const enable=btn(a.page,"เปิดการแจ้งเตือนบนเครื่องนี้");await enable.scrollIntoViewIfNeeded();
       assert.equal(await a.page.evaluate(()=>window.__requested),0);await enable.click();await a.page.getByText(/ยังใช้กระดิ่งในเว็บได้/).waitFor();
       await a.page.evaluate(()=>{window.__decision="granted";});await enable.click();
@@ -172,6 +176,11 @@ try{
       await picker.getByLabel("ก่อน Grand Round 3 วัน").check();
       await picker.getByLabel("Staff ประเมิน EPA/PBA ของฉันเสร็จแล้ว").check();
       await btn(picker,"บันทึกประเภทที่เลือก").click();await picker.getByText("บันทึกประเภทการแจ้งเตือนแล้ว").waitFor();
+      const boxes=await picker.locator("input[type=checkbox]").all();
+      for(const check of boxes)await check.uncheck();
+      await picker.getByText(/เลือกอย่างน้อยหนึ่งเรื่อง หรือปิด Push/).waitFor();
+      assert.equal(await btn(picker,"บันทึกประเภทที่เลือก").count(),0);
+      for(const check of boxes)await check.check();
       await picker.evaluate(el=>el.scrollIntoView({block:"center"}));
       await snap(a.page,"push-"+width);
       if(shots)await picker.screenshot({path:shots+"/push-card-"+width+".png"});
@@ -196,9 +205,11 @@ try{
       assert.equal((await f.db.query("select count(*)::int n from public.resident_round_attendance where session_id=$1",[qr])).rows[0].n,0);
       await f.db.query("update public.resident_round_sessions set closed_at=now() where id=$1",[qr]);
       await a.page.goto(origin+"/?pushEvent="+scan);await a.page.getByText("ไม่พบรายการที่เปิดได้",{exact:true}).waitFor();
+      await btn(a.page,"เปิดกล่องแจ้งเตือน").click();
+      await a.page.locator(".notification-workspace").waitFor();
+      assert.ok(!new URL(a.page.url()).searchParams.has("pushEvent"));
       const staff=await context(people.staff,width,height);
       await staff.page.getByRole("button",{name:/^เปิดการแจ้งเตือน/}).first().click();
-      await staff.page.getByText("ตั้งค่าช่องทางแจ้งเตือน",{exact:true}).click();
       const staffPanel=staff.page.locator(".month-push");
       await staffPanel.getByLabel("คำขอ EPA/PBA รอฉันประเมินครบ 24 ชั่วโมง").check();
       await staffPanel.getByLabel("ก่อน Grand Round 3 วัน").check();
@@ -219,9 +230,12 @@ try{
       await snap(staff.page,"epa-request-"+width);
       await f.db.query("update public.resident_assessment_requests set status='completed',assessment_id=$2 where id=$1",[request,assessment]);
       await openAssessment("epa_result",a.page);await a.page.getByRole("button",{name:"กลับไปการแจ้งเตือน"}).waitFor();
+      const scores=a.page.locator(".assessment-result-scores");
+      await scores.getByText("L4",{exact:true}).waitFor();
+      assert.ok(await scores.evaluate(panel=>panel.scrollWidth<=panel.clientWidth+1 &&
+        panel.querySelector("tbody strong").getBoundingClientRect().right<=innerWidth),"Staff score visible without horizontal scrolling");
       await snap(a.page,"epa-result-"+width);
       await staff.page.getByRole("button",{name:/^เปิดการแจ้งเตือน/}).first().click();
-      await staff.page.getByText("ตั้งค่าช่องทางแจ้งเตือน",{exact:true}).click();
       await btn(staffPanel,"ปิดการแจ้งเตือนบนเครื่องนี้").click();
       await btn(staffPanel,"เปิดการแจ้งเตือนบนเครื่องนี้").waitFor();await staff.ctx.close();
       const unit=({320:"Trauma",390:"UGI",1440:"Colorectal"})[width];

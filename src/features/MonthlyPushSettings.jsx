@@ -26,13 +26,14 @@ export default function MonthlyPushSettings({user,device=native}) {
   },[availability,device,user.id,user.role]);
   if(availability==="off")return null;
   const dirty=choices.join()!==saved.join();
+  const empty=choices.length===0;
   function choose(key,checked) {
     const next=orderedTopics(user.role,checked?[...choices,key]:choices.filter(item=>item!==key));
     setChoices(next);setNote("");
     if(!enabled)rememberPushChoices(user,next);
   }
   async function toggle() {
-    if(busy)return;
+    if(busy || (!enabled && empty))return;
     setBusy(true);setNote("");
     try {
       if(enabled){
@@ -50,6 +51,7 @@ export default function MonthlyPushSettings({user,device=native}) {
     finally {setBusy(false);}
   }
   async function save() {
+    if(busy || empty || !enabled || !dirty)return;
     setBusy(true);setNote("");
     try {
       const next=orderedTopics(user.role,await device.topics(user,choices));
@@ -57,16 +59,21 @@ export default function MonthlyPushSettings({user,device=native}) {
     } catch {setNote("บันทึกไม่สำเร็จ กรุณาลองอีกครั้ง");}
     finally {setBusy(false);}
   }
-  return <section className="resident-panel month-push"><h2>Push บนเครื่องนี้</h2>
+  return <section className="resident-panel month-push">
+    <div className="push-master">
+      <h2>Push บนเครื่องนี้</h2>
+      {availability==="supported" && <button type="button" className="push-toggle"
+        aria-label={enabled?"ปิดการแจ้งเตือนบนเครื่องนี้":"เปิดการแจ้งเตือนบนเครื่องนี้"}
+        aria-pressed={enabled} disabled={busy || (!enabled && empty)} onClick={toggle}>
+        {enabled?"เปิด":"ปิด"}<span aria-hidden="true" />
+      </button>}
+    </div>
     {availability==="supported"?<>
-      <div className="push-master"><span>สถานะ <strong>{enabled?"เปิด":"ปิด"}</strong></span>
-        <button type="button" className="secondary-button" aria-pressed={enabled} disabled={busy || (!enabled && !choices.length)} onClick={toggle}>
-          {enabled?"ปิดการแจ้งเตือนบนเครื่องนี้":"เปิดการแจ้งเตือนบนเครื่องนี้"}</button></div>
       <fieldset className="push-choices" disabled={busy}><legend>เลือกเรื่องที่ต้องการรับ</legend>
         {pushOptions(user.role).map(({key,label})=><label key={key}><input type="checkbox" checked={choices.includes(key)} onChange={e=>choose(key,e.target.checked)}/><span>{label}</span></label>)}
       </fieldset>
-      {enabled && dirty && <button type="button" className="primary-button" onClick={save} disabled={busy}>บันทึกประเภทที่เลือก</button>}
-      {!enabled && !choices.length && <p>เลือกอย่างน้อยหนึ่งเรื่องเพื่อเปิด Push</p>}
+      {empty && !busy && <p role="status">{enabled ? "เลือกอย่างน้อยหนึ่งเรื่อง หรือปิด Push บนเครื่องนี้ที่สวิตช์ด้านบน" : "เลือกอย่างน้อยหนึ่งเรื่องเพื่อเปิด Push"}</p>}
+      {enabled && dirty && !empty && <button type="button" className="primary-button" onClick={save} disabled={busy}>บันทึกประเภทที่เลือก</button>}
     </>:<p>{availability==="install"?"บน iPhone ให้เพิ่มเว็บไปยังหน้าจอโฮม แล้วเปิดจากไอคอนเพื่อตั้งค่า":"เบราว์เซอร์นี้ใช้การแจ้งเตือนในเว็บได้"}</p>}
     {note && <p role="status">{note}</p>}
   </section>;

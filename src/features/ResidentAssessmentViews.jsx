@@ -919,7 +919,7 @@ export function AssessmentHistory({
     const template = templates.find((item) => item.id === selected.template_id) || selected.resident_template_definitions;
     const request = byAssessment.get(selected.id);
     return (
-      <section className="resident-panel">
+      <section className="resident-panel assessment-result-detail">
         <button
           className="secondary-button"
           type="button"
@@ -953,7 +953,7 @@ export function AssessmentHistory({
             {request.self_comment && <p>{request.self_comment}</p>}
           </div>
         )}
-        <div className="resident-table-wrap">
+        <div className="resident-table-wrap assessment-result-scores">
           <table>
             <thead>
               <tr>
@@ -987,12 +987,14 @@ export function AssessmentHistory({
                     <td>{criterion.criterion_text}</td>
                     {request?.self_submitted_at && (
                       <td>
-                        {self?.score || "—"}
+                        <span className="result-score-label" aria-hidden="true">Resident </span>
+                        <strong>{self?.score || "—"}</strong>
                         {self?.comment && <p>{self.comment}</p>}
                       </td>
                     )}
                     <td>
-                      {staff?.score || "—"}
+                      <span className="result-score-label" aria-hidden="true">Staff </span>
+                      <strong>{staff?.score || "—"}</strong>
                       {staff?.comment && <p>{staff.comment}</p>}
                     </td>
                   </tr>

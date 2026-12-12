@@ -1001,6 +1001,7 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
     qr: "QR ของฉัน",
     history: historyTitle,
     notifications: "การแจ้งเตือน",
+    "push-event": "การแจ้งเตือน",
     mailbox: mailSupport ? "กล่องร่วมทีมดูแล" : "แจ้งปัญหา / ติดต่อ Admin",
     export: "Export ข้อมูลการประเมิน",
     admin: "จัดการระบบ Resident",
@@ -1194,7 +1195,7 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
         {tab !== "myspace" && tab !== "cases" && <div className="page-heading">
           <div>
             <h1>{titles[tab]}</h1>
-            {tab !== "notifications" && <p>
+            {tab !== "notifications" && tab !== "push-event" && <p>
               {workspace.user.name}
               {workspace.user.pgy ? ` · PGY ${workspace.user.pgy}` : ""}
             </p>}
@@ -1203,7 +1204,7 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
         {tab === "home" ? (
           <ResidentCornerHome theme={theme} workspace={workspace} onNavigate={navigate} onOpenPendingRequests={() => goTo("pending-requests")} onOpenRequest={openScannedRequest} adminFollowupCount={worklist.count} personalUnreadCount={unreadCount} />
         ) : tab === "push-event" ? (
-          <PushDestination job={pushJob} userId={workspace.user.id} onResolve={resolvePush}/>
+          <PushDestination job={pushJob} userId={workspace.user.id} onResolve={resolvePush} onOpenInbox={() => navigate("notifications")}/>
         ) : tab === "mailbox" && mailboxEnabled ? (
           workspace.user.role==="admin" && mailSupport===null ? <p role="status">กำลังเปิดกล่องร่วม…</p> :
           <SupportMailbox user={workspace.user} access={Boolean(mailSupport)} threadId={mailboxThread} source={mailboxSource}
@@ -1329,16 +1330,15 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
                 <summary>แจ้งเตือนการประเมินของฉัน{unreadCount > 0 && ` · ยังไม่อ่าน ${unreadCount}`}</summary>
                 {personalInboxOpen && personalInbox}
               </details>}
-            </> : <>
-              {personalInbox}
-              <details className="resident-panel inbox-preferences">
-                <summary>ตั้งค่าช่องทางแจ้งเตือน</summary>
+            </> : personalInbox}
+            <MonthlyPushSettings key={workspace.user.id} user={workspace.user}/>
+            <div className="notification-other-channels">
+              {!isAdmin && <details className="resident-panel inbox-preferences">
+                <summary>{workspace.user.role==="staff"?"ในเว็บและอีเมล":"การแจ้งเตือนในเว็บ"}</summary>
                 <NotificationPreferences user={workspace.user} />
-                <MonthlyPushSettings key={workspace.user.id} user={workspace.user}/>
-              </details>
-            </>}
-            {isAdmin && <MonthlyPushSettings key={workspace.user.id} user={workspace.user}/>}
-            <HomeScreenBadgeSettings badge={deviceBadge} />
+              </details>}
+              <HomeScreenBadgeSettings badge={deviceBadge} />
+            </div>
           </div>
         ) : (
           <AssessmentHistory
@@ -1351,9 +1351,9 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
         )}
       </main>
       <footer>
-        {mailboxEnabled && workspace.user.role!=="admin" && Object.hasOwn(mailboxPages,tab) && <button className="text-button" onClick={() => leaveAssessment(() => {
+        {mailboxEnabled && workspace.user.role!=="admin" && Object.hasOwn(mailboxPages,tab) && <button className="text-button mb-report-link" onClick={() => leaveAssessment(() => {
           const source=tab; openPage("mailbox",false); setMailboxSource(source);
-        })}>แจ้งปัญหาหน้านี้</button>}
+        })}><MailIcon aria-hidden="true"/>แจ้งปัญหาหน้านี้</button>}
         ข้อมูลการประเมินใช้เพื่อการศึกษาและการพัฒนาวิชาชีพ
         ห้ามบันทึกข้อมูลระบุตัวผู้ป่วย
       </footer>

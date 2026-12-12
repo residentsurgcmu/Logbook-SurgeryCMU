@@ -115,18 +115,23 @@ function CalendarEditor({event,onClose,onSaved}) {
  async function submit(e){e.preventDefault();if(flight.current)return;setError('');
   let payload;try{payload={...form,title:form.title.trim(),starts_at:bangkokIso(form.starts_at),ends_at:bangkokIso(form.ends_at)};
    if(payload.ends_at<=payload.starts_at)throw new Error('เวลาสิ้นสุดต้องอยู่หลังเวลาเริ่ม');
-   if(form.status==='published'&&!window.confirm('ประกาศกำหนดการให้ผู้เข้าร่วมเห็น? ขั้นตอนนี้ไม่ประกาศคะแนนสอบ'))return;
+   if(form.status==='published'&&!window.confirm(form.kind==='grand_round'?'ประกาศหัวข้อ Grand Round ตามเวลาและกลุ่มผู้เข้าร่วมที่เลือกไว้หรือไม่':'ประกาศกำหนดการให้ผู้เข้าร่วมเห็น? ขั้นตอนนี้ไม่ประกาศคะแนนสอบ'))return;
   }catch(e){setError(e.message);return;}
   flight.current=true;setBusy(true);
   try{await saveCalendar(event.id,event.version,payload);if(live.current)onSaved(payload);}catch(e){if(live.current)setError(calendarError(e));}finally{flight.current=false;if(live.current)setBusy(false);}
  }
  return <form className="calendar-editor" onSubmit={submit}><h3 ref={heading} tabIndex={-1}>{event.version?'แก้ไขกำหนดการ':'กำหนดการใหม่'}</h3><p>รายชื่อบันทึกเป็นชุด ณ เวลาจัดกิจกรรม ไม่เปลี่ยนตามการเลื่อนชั้นปี · หลังแก้กลุ่มเป้าหมาย ระบบจะจัดรายชื่อใหม่</p><fieldset disabled={busy||loading||!ready}>
- <label>ชื่อการสอบ / กิจกรรม<input ref={titleInput} required minLength={2} maxLength={160} value={form.title} onChange={e=>set('title',e.target.value)}/></label>
+ <label>{form.kind==='grand_round'?'หัวข้อ Grand Round':'ชื่อการสอบ / กิจกรรม'}<input ref={titleInput} required minLength={2} maxLength={160} value={form.title} onChange={e=>set('title',e.target.value)}/></label>
  <div className="calendar-fields"><label>ประเภท<select value={form.kind} onChange={e=>setForm(x=>({...x,kind:e.target.value,exam_id:e.target.value==='exam'?x.exam_id:null}))}>{Object.entries(CALENDAR_KINDS).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label><label>สถานะ<select aria-label="สถานะ" value={form.status} onChange={e=>set('status',e.target.value)}>{Object.entries(CALENDAR_STATUSES).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
  <label>เริ่ม (เวลาไทย)<input required type="datetime-local" value={form.starts_at} onChange={e=>set('starts_at',e.target.value)}/></label><label>สิ้นสุด (เวลาไทย)<input required type="datetime-local" value={form.ends_at} onChange={e=>set('ends_at',e.target.value)}/></label></div>
  {form.kind==='exam'&&<label>เชื่อมรายการสอบ (ไม่บังคับ)<select value={form.exam_id||''} onChange={e=>set('exam_id',e.target.value||null)}><option value="">ยังไม่เชื่อมรายการสอบ</option>{exams.map(e=><option key={e.exam_id} value={e.exam_id}>{(e.working||e.published)?.academic_year} · {(e.working||e.published)?.title}</option>)}</select><small>ผู้เข้าร่วมเห็นทางไปผลสอบเมื่อประกาศคะแนนแล้วเท่านั้น</small></label>}
  <label>สถานที่<input maxLength={200} value={form.location} onChange={e=>set('location',e.target.value)}/></label><label>รายละเอียด<textarea maxLength={2000} rows={3} value={form.description} onChange={e=>set('description',e.target.value)}/></label>
  <label>ผู้เข้าร่วม<select aria-label="ผู้เข้าร่วม" value={form.audience_mode} onChange={e=>setForm(x=>({...x,audience_mode:e.target.value,pgys:[],user_ids:[]}))}><option value="all">Resident ทุกคนที่ใช้งานอยู่</option><option value="pgy">เลือกชั้นปี</option><option value="selected">เลือกเป็นรายบุคคล</option></select></label>
+ {form.kind==='grand_round' && <p className="calendar-push-note">
+   <strong>เตือนล่วงหน้า 7 วัน หรือ 3 วัน</strong><br/>
+   เมื่อประกาศแล้ว ระบบจะเตือนตามช่วงเวลาที่ผู้รับเลือกไว้ใน Push
+   {form.audience_mode==='all' ? ' ทั้ง Resident ในรายชื่อและ Staff กับ Admin' : ' เฉพาะ Resident ในรายชื่อ'}
+ </p>}
  {form.audience_mode==='pgy'&&<div className="calendar-choices">{[1,2,3,4,5].map(p=><label key={p}><input type="checkbox" checked={form.pgys.includes(p)} onChange={()=>toggle('pgys',p)}/>PGY {p}</label>)}</div>}
  {form.audience_mode==='selected'&&<div className="calendar-choices">{people.map(p=><label key={p.user_id}><input type="checkbox" checked={form.user_ids.includes(p.user_id)} onChange={()=>toggle('user_ids',p.user_id)}/>{p.full_name} · PGY {p.pgy||'—'}</label>)}</div>}
  <details><summary>{audienceChanged?`ตรวจรายชื่อเป้าหมายปัจจุบัน (${previewPeople.length} คน)`:`รายชื่อที่บันทึกไว้ (${event.participant_count} คน)`}</summary><ul>{audienceChanged?previewPeople.map(p=><li key={p.user_id}>{p.full_name} · PGY {p.pgy||'—'}</li>):(event.participants||[]).map(p=><li key={p.user_id}>{people.find(x=>x.user_id===p.user_id)?.full_name||'บัญชีที่ไม่อยู่ในรายชื่อใช้งานปัจจุบัน'} · PGY ณ จัดกิจกรรม {p.pgy_at_schedule||'—'}</li>)}</ul></details>
