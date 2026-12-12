@@ -1,0 +1,151 @@
+/* The calendar owns its title so that month, navigation and view each appear once. */
+.page-heading.calendar-heading {
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.page-heading.calendar-heading h1 {
+  font-size: clamp(1.375rem, 3vw, 1.75rem);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.page-heading.calendar-heading p { font-size: .875rem; line-height: 1.5; margin: 4px 0 0; }
+.calendar-heading .calendar-actions { display: flex; align-items: center; gap: 8px; }
+.calendar-actions button { scroll-margin-block: 6rem; }
+.calendar-actions .icon-button { width: 44px; padding: 0; flex: none; }
+.calendar-heading .primary-button { width: auto; overflow-wrap: anywhere; }
+
+.resident-panel.calendar-page {
+  container: rc-calendar / inline-size;
+  padding: clamp(12px, 1.7vw, 22px);
+}
+.calendar-page .calendar-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, auto) auto auto minmax(0, 1fr);
+  gap: 8px;
+  margin: 0 0 16px;
+  align-items: center;
+}
+.calendar-page .calendar-toolbar button {
+  padding: 4px 12px;
+  min-height: 44px;
+  height: auto;
+  line-height: 1.4;
+}
+.calendar-page .calendar-month-nav { gap: 6px; }
+.calendar-page .calendar-month-nav button { width: 44px; padding: 0; }
+.calendar-month-nav button:first-child svg { transform: rotate(180deg); }
+.calendar-page .calendar-view-switch {
+  justify-self: end;
+  gap: 0;
+  padding: 2px;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.calendar-page .calendar-view-switch button {
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  box-shadow: none;
+}
+.calendar-page .calendar-toolbar .calendar-view-switch button[aria-pressed="true"] {
+  background: var(--brand);
+  color: var(--on-brand, white);
+}
+
+/* Show the Thai month/year over the platform picker, exposing the native date
+   fields while typing. Keep the full label clickable even on touch screens. */
+.calendar-page .calendar-toolbar .calendar-jump {
+  display: flex;
+  position: relative;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+  width: 10.25rem;
+  max-width: 100%;
+  color: var(--brand);
+  font-size: 1.125rem;
+}
+.calendar-jump > span { min-width: 0; overflow-wrap: anywhere; display: flex; align-items: center; gap: 6px; }
+.calendar-jump svg { transform: rotate(90deg); flex: none; }
+.calendar-page .calendar-jump input {
+  cursor: pointer;
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  padding: 0 4px;
+  font-size: 1rem;
+  opacity: 0;
+}
+.calendar-jump input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  opacity: 0;
+  margin: 0;
+  padding: 0;
+}
+.calendar-page .calendar-jump input:focus-visible { opacity: 1; }
+
+.calendar-page .calendar-month-layout { gap: 16px; }
+.calendar-page .calendar-month-table { margin: 0; }
+.calendar-page .calendar-month-table td { border-color: var(--line); }
+.calendar-page .calendar-day-button { min-height: clamp(88px, 11vh, 108px); }
+.calendar-page .calendar-day-number { min-width: 0; width: min(100%, 1.65rem); }
+.calendar-page .calendar-day-button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--brand); }
+.calendar-page .calendar-day-button[aria-current="date"]:not([aria-pressed="true"]) .calendar-day-number {
+  color: var(--brand);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--brand);
+}
+.calendar-page .calendar-day-button:focus-visible { outline-offset: -4px; }
+.calendar-page .calendar-day-details { overflow-wrap: anywhere; }
+.calendar-page .calendar-day-details > h3 { font-size: 1.125rem; line-height: 1.5; margin-bottom: 12px; }
+.calendar-page .calendar-event { margin: 0; }
+.calendar-page .calendar-event h3 { font-size: 1rem; }
+.calendar-page .calendar-event-top { gap: 4px 8px; }
+.calendar-page .calendar-day-details .link-button { min-height: 44px; }
+@media (max-width: 700px) {
+  .calendar-heading > :first-child { min-width: 0; flex: 1 1 13rem; }
+}
+@container rc-calendar (max-width: 38rem) {
+  .calendar-page .calendar-toolbar {
+    grid-template-columns: max-content minmax(0, 1fr) 94px;
+    row-gap: 6px;
+    margin-bottom: 12px;
+  }
+  .calendar-page .calendar-toolbar .calendar-jump { grid-column: 1 / 3; min-width: 0; width: 100%; }
+  .calendar-page .calendar-month-nav { grid-column: 3; justify-self: end; }
+  .calendar-page .calendar-view-switch { grid-column: 2 / 4; max-width: 100%; }
+  .calendar-page .calendar-view-switch button { padding-inline: 10px; }
+  .calendar-page .calendar-month-layout { gap: 12px; }
+  .calendar-page .calendar-month-table th { padding: 7px 0; font-size: min(.8125rem, 8cqi); }
+  .calendar-page .calendar-day-button { padding: 2px 0; min-height: 52px; }
+  .calendar-page .calendar-day-number { display: grid; margin: auto; font-size: min(.875rem, 10cqi); line-height: 1.25; min-height: min(1.65rem, 13cqi); }
+  .calendar-page .calendar-day-count {
+    float: none;
+    display: block;
+    width: max-content;
+    max-width: 100%;
+    margin: 2px auto 0;
+    line-height: 1.3;
+    padding: 0 5px;
+    font-size: min(.6875rem, 7cqi);
+  }
+  .calendar-page .calendar-cell-events { display: none; }
+  .calendar-page .calendar-month-layout .calendar-day-details { padding: 12px; }
+}
+
+@container rc-calendar (max-width: 14rem) {
+  .calendar-page .calendar-toolbar { grid-template-columns: minmax(0, 1fr) 94px; }
+  .calendar-page .calendar-toolbar .calendar-jump { grid-column: 1 / -1; }
+  .calendar-page .calendar-month-nav { grid-row: 2; grid-column: 2; }
+  .calendar-page .calendar-today { grid-row: 2; grid-column: 1; justify-self: start; }
+  .calendar-page .calendar-view-switch { grid-column: 1 / -1; justify-self: stretch; }
+  .calendar-page .calendar-view-switch button { flex: 1; padding-inline: 3px; overflow-wrap: anywhere; }
+}

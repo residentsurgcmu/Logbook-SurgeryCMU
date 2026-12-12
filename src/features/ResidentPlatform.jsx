@@ -6,7 +6,9 @@ import { ActionDialog } from "./ActionDialog";
 import { mailboxEnabled } from "../communicationConfig";
 import { SCHEDULE_TITLE } from "../embedLinkRules";
 import ResidentCalendar from "./ResidentCalendar";
-import RelayLogo from "../components/RelayLogo";
+import RelayMark from "../components/RelayMark";
+import { assessmentLabel } from "../assessmentLabel.js";
+import "./requestQueue.css";
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   deleteResidentAssessment,
@@ -63,6 +65,7 @@ import {
   CalendarIcon,
   CameraIcon,
   ChartIcon,
+  ChevronIcon,
   CheckIcon,
   ClipboardIcon,
   DownloadIcon,
@@ -104,81 +107,72 @@ const readableDateTime = (value) =>
     : "—";
 const roleLabel = { admin: "Admin", staff: "Staff", resident: "Resident" };
 
-function RequestQueue({ requests, profiles, onSelect }) {
+function QueueTemplate({ request }) {
+  const { code, title } = assessmentLabel(request.resident_template_definitions);
+  const activity = request.procedure_or_activity?.trim();
+  return <div className="rq-template">
+    {code && <span className="rq-code">{code}</span>} {title}
+    {activity && activity !== title && <span className="rq-activity">{activity}</span>}
+  </div>;
+}
+
+function RequestQueue({ requests, profiles, onSelect, onScan }) {
   const names = new Map(profiles.map((profile) => [profile.id, profile.name]));
   const pending = requests.filter((request) => request.status === "pending");
-  if (!pending.length)
-    return (
-      <section className="resident-panel empty">
-        <h2>ไม่มีแบบประเมินรอดำเนินการ</h2>
-        <p>
-          เมื่อ Resident เลือกชื่อ Staff และส่งแบบประเมิน รายการจะปรากฏที่นี่
-        </p>
-      </section>
-    );
+  const residentName = request => names.get(request.resident_id) || "ไม่พบชื่อ Resident";
+  const openLabel = request => `เปิดประเมิน ${residentName(request)} ${request.resident_template_definitions?.template_code || ""} ครั้งที่ ${request.attempt_number}`;
   return (
-    <section className="resident-panel">
-      <h2>แบบประเมินที่รอดำเนินการ</h2>
-      {/* Phone shows .queue-cards instead of this table; a column added here must be added to the card too. */}
-      <div className="resident-table-wrap queue-table">
-        <table>
-          <thead>
-            <tr>
-              <th>ส่งเมื่อ</th>
-              <th>Resident</th>
-              <th>แบบประเมิน</th>
-              <th>ครั้งที่</th>
-              <th>กิจกรรม</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {pending.map((request) => (
-              <tr key={request.id}>
-                <td>{readableDateTime(request.submitted_at)}</td>
-                <td>{names.get(request.resident_id) || "—"}</td>
-                <td>
-                  {request.resident_template_definitions?.template_code} ·{" "}
-                  {request.resident_template_definitions?.title}
-                </td>
-                <td>{request.attempt_number}</td>
-                <td>{request.procedure_or_activity}</td>
-                <td>
-                  <button
-                    className="secondary-button"
-                    type="button"
-                    onClick={() => onSelect(request)}
-                  >
-                    เปิดประเมิน
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    <section className="rq-page" aria-labelledby="rq-title">
+      <div className="rq-heading">
+        <div>
+          <h1 id="rq-title">คิวประเมิน</h1>
+          <p>รอคุณประเมิน {pending.length} รายการ</p>
+        </div>
+        <button className="secondary-button rq-scan" type="button" onClick={onScan}><ScanIcon size={19} />สแกน QR</button>
       </div>
-      <ul className="queue-cards">
-        {pending.map((request) => (
-          <li className="queue-card" key={request.id}>
-            <small>{readableDateTime(request.submitted_at)}</small>
-            <strong>
-              {request.resident_template_definitions?.template_code} ·{" "}
-              {request.resident_template_definitions?.title}
-            </strong>
-            <span>
-              {names.get(request.resident_id) || "—"} · ครั้งที่ {request.attempt_number}
-            </span>
-            <span>{request.procedure_or_activity}</span>
-            <button
-              className="secondary-button"
-              type="button"
-              onClick={() => onSelect(request)}
-            >
-              เปิดประเมิน
-            </button>
-          </li>
-        ))}
-      </ul>
+      {!pending.length ? (
+        <div className="resident-panel empty">
+          <h2>ไม่มีแบบประเมินรอดำเนินการ</h2>
+          <p>เมื่อ Resident เลือกชื่อคุณและส่งแบบประเมิน รายการจะปรากฏที่นี่</p>
+        </div>
+      ) : (
+        <div className="resident-panel rq-panel">
+          <div className="resident-table-wrap queue-table">
+            <table aria-label="รายการรอประเมิน">
+              <thead><tr>
+                <th scope="col">Resident</th>
+                <th scope="col">แบบประเมินและกิจกรรม</th>
+                <th scope="col">ส่งเมื่อ</th>
+                <th scope="col" aria-label="เปิดประเมิน"></th>
+              </tr></thead>
+              <tbody>
+                {pending.map(request => (
+                  <tr key={request.id}>
+                    <td><strong>{residentName(request)}</strong><small>ครั้งที่ {request.attempt_number}</small></td>
+                    <td><QueueTemplate request={request} /></td>
+                    <td>{readableDateTime(request.submitted_at)}</td>
+                    <td><button type="button" className="rq-open" aria-label={openLabel(request)}
+                      onClick={() => onSelect(request)}>เปิดประเมิน <ChevronIcon size={17} /></button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <ul className="queue-cards">
+            {pending.map(request => (
+              <li className="queue-card" key={request.id}>
+                <div className="rq-line"><strong>{residentName(request)}</strong><small>ครั้งที่ {request.attempt_number}</small></div>
+                <QueueTemplate request={request} />
+                <div className="rq-line">
+                  <small>{readableDateTime(request.submitted_at)}</small>
+                  <button type="button" className="rq-open" aria-label={openLabel(request)}
+                    onClick={() => onSelect(request)}>เปิดประเมิน <ChevronIcon size={17} /></button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }
@@ -523,6 +517,8 @@ const adminAssessmentPages = {
 
 function Admin({ workspace, onRefresh, accountRoster, onReloadRoster, initialAccount }) {
   const [adminPage, setAdminPage] = useState("accounts");
+  const [accountSummary, setAccountSummary] = useState("");
+  const [addingAccount, setAddingAccount] = useState(false);
   const [assessmentPage, setAssessmentPage] = useState("catalog");
   const [historicalOpened, setHistoricalOpened] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -578,6 +574,7 @@ function Admin({ workspace, onRefresh, accountRoster, onReloadRoster, initialAcc
       });
       setMessage("");
       (result.linkedExistingAccount && result.setupMailStatus !== "sent" ? setError : setMessage)(accountProvisionMessage(result));
+      setAddingAccount(false);
       setAccount({
         fullName: "",
         email: "",
@@ -627,15 +624,25 @@ function Admin({ workspace, onRefresh, accountRoster, onReloadRoster, initialAcc
   }
   return (
     <>
-      <nav className="resident-panel admin-workspace-nav" aria-label="ส่วนงาน Admin">
+      <div className="admin-workspace-heading">
+        <div>
+          <h1>{{ accounts: "จัดการบัญชี", staff: "รายชื่อและมอบหมาย Staff", assessment: "จัดการ EPA / PBA" }[adminPage]}</h1>
+          {adminPage === "accounts" && <p className="account-counts" role="status">{accountSummary}</p>}
+        </div>
+        {adminPage === "accounts" && accountSummary && <button type="button" className="primary-button"
+          aria-expanded={addingAccount} aria-controls="admin-add-account" disabled={Boolean(formBusy)}
+          onClick={() => setAddingAccount(open => !open)}>
+          {addingAccount ? <><XIcon size={17} /> ปิดฟอร์ม</> : <><PlusIcon size={17} /> เพิ่มบัญชี</>}
+        </button>}
+      </div>
+      <nav className="admin-workspace-tabs" aria-label="ส่วนงาน Admin">
         {Object.entries({
           accounts: "บัญชีและคำเชิญ",
-          staff: "รายชื่อและมอบหมาย Staff",
-          assessment: "จัดการ EPA / PBA",
+          staff: "มอบหมาย Staff",
+          assessment: "EPA / PBA",
         }).map(([id, label]) => <button key={id} type="button" aria-pressed={adminPage === id}
-          className={adminPage === id ? "primary-button" : "secondary-button"}
           disabled={Boolean(formBusy || busyEmail || syncing)}
-          onClick={() => { setAdminPage(id); setMessage(""); setError(""); }}>{label}</button>)}
+          onClick={() => { setAdminPage(id); setAddingAccount(false); setMessage(""); setError(""); }}>{label}</button>)}
       </nav>
       {(message || error) && <p className={error ? "form-error" : "form-success"} role={error ? "alert" : "status"}>{error || message}</p>}
       {adminPage === "assessment" && <>
@@ -669,8 +676,8 @@ function Admin({ workspace, onRefresh, accountRoster, onReloadRoster, initialAcc
         {assessmentPage === "deletion" && <AdminAssessmentDeletion workspace={workspace} onRefresh={onRefresh} />}
       </>}
       {adminPage === "accounts" && <>
-        <details className="resident-panel admin-add-account">
-          <summary>เพิ่มบัญชี Resident / Staff / Admin</summary>
+        <section id="admin-add-account" className="resident-panel admin-add-account" hidden={!addingAccount || !accountSummary}>
+          <h2>เพิ่มบัญชี Resident / Staff / Admin</h2>
           <form onSubmit={addAccount}>
           <label>
             ชื่อ–นามสกุล
@@ -741,8 +748,8 @@ function Admin({ workspace, onRefresh, accountRoster, onReloadRoster, initialAcc
             {formBusy === "account" ? "กำลังส่งคำเชิญ…" : "ส่งคำเชิญ"}
           </button>
         </form>
-        </details>
-        <AdminAccounts userId={workspace.user.id} onRefresh={onRefresh} refreshKey={workspace}
+        </section>
+        <AdminAccounts onSummaryChange={setAccountSummary} userId={workspace.user.id} onRefresh={onRefresh} refreshKey={workspace}
           initialAccount={initialAccount} onInviteChange={onReloadRoster} />
       </>}
       {adminPage === "staff" && <>
@@ -829,7 +836,7 @@ const exitPrompts = {
   reply: { title:"ทิ้งร่างคำตอบหรือไม่", message:"หากออกจากหน้านี้ ข้อความที่ยังไม่ได้ส่งจะหายไป", cancel:"เขียนต่อ", confirm:"ทิ้งร่าง" },
 };
 
-export default function ResidentPlatform({ theme = "horizon", onThemeChange, workspace, onRefresh, onLogout, renderModulePreview }) {
+export default function ResidentPlatform({ playWelcome = false, theme = "horizon", onThemeChange, workspace, onRefresh, onLogout, renderModulePreview }) {
   const routeToken = parseResidentQrToken(window.location.pathname);
   // Read the attendance token once. RoundCheckIn clears it (and the URL) after
   // the first check-in so switching tabs or reloading never re-submits an
@@ -1011,7 +1018,7 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
     appearance: "ตั้งค่าการแสดงผล",
     dashboard: "Dashboard การประเมิน",
     request: fromMySpace ? "คำขอประเมินที่ส่ง" : "ส่งแบบประเมิน EPA/PBA",
-    pending: "รายการรอ Staff ประเมิน",
+    pending: "คิวประเมิน",
     scan: "สแกน QR เพื่อประเมิน",
     qr: "QR ของฉัน",
     history: historyTitle,
@@ -1138,6 +1145,13 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
       setLinkedAccount({ ...account, followupIntent });
     }
   }
+  // These pages own their h1, summary and actions. Keep the shared heading for
+  // the separate request list, opened forms and other roles' history views.
+  const customHeading = tab === "myspace" || tab === "cases" || tab === "calendar" ||
+    tab === "admin" || (tab === "pending" && !selectedRequest) ||
+    (tab === "request" && !fromMySpace) ||
+    (workspace.user.role === "resident" && (tab === "home" || tab === "history"));
+  const playLogo = playWelcome && tab === "home";
   const personalInbox = <AssessmentInbox workspace={workspace} items={inboxItems} receipts={readReceipts}
     onRead={readNotification} onOpen={openInboxItem} readError={readError} embedded={isAdmin} />;
   return (
@@ -1146,7 +1160,7 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
         onKeyDown={event => { if (drawerOpen && event.key === "Escape") { event.stopPropagation(); setMenuOpen(false); } }}>
         <div className="app-sidebar-brand">
           <button className="corner-home-logo" type="button" aria-label="กลับหน้าแรก Resident Corner" onClick={() => navigate("home")}>
-            <RelayLogo theme={theme} />
+            <RelayMark theme={theme} play={playLogo && !mobileMenu} />
             <span className="corner-brand-copy">
               <strong>Resident Corner</strong>
               <span>ภาควิชาศัลยศาสตร์ มช.</span>
@@ -1191,7 +1205,7 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
         <div className="app-topbar">
           <button type="button" className="icon-button app-menu-button" onClick={openMenu} aria-label="เปิดเมนู" aria-expanded={menuOpen}><MenuIcon /></button>
           <div className="app-crumb"><button type="button" className="corner-home-name" aria-label="กลับหน้าแรก Resident Corner" onClick={() => navigate("home")}>
-            <RelayLogo theme={theme} className="corner-mobile-logo" /><span>Resident Corner</span>
+            <RelayMark theme={theme} className="corner-mobile-logo" play={playLogo && mobileMenu} /><span>Resident Corner</span>
           </button> {tab !== "home" && <span>/ {titles[tab]}</span>}</div>
           <div className="app-user">
             <button type="button" className="corner-bell" onClick={() => navigate("notifications")}
@@ -1204,15 +1218,16 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
             </span>}
             <span className="header-user-name" title={workspace.user.name}>{workspace.user.name}</span>
             <span className="role-chip" aria-label={roleLabel[workspace.user.role]} title={roleLabel[workspace.user.role]}>
-              {mobileMenu ? roleLabel[workspace.user.role].slice(0, 1) : roleLabel[workspace.user.role]}
+              <span className="wide-role">{roleLabel[workspace.user.role]}</span>
+              <span className="compact-role">{roleLabel[workspace.user.role].slice(0, 1)}</span>
             </span>
             <button className="text-button corner-logout" type="button" onClick={() => guardExit(onLogout)} aria-label="ออกจากระบบ" title="ออกจากระบบ">
-              {mobileMenu ? <LogoutIcon size={20} /> : "ออกจากระบบ"}
+              <LogoutIcon size={20} /><span>ออกจากระบบ</span>
             </button>
           </div>
         </div>
       <main className={tab === "conference" ? "conference-main" : undefined}>
-        {tab !== "myspace" && tab !== "cases" && <div className="page-heading">
+        {!customHeading && <div className="page-heading">
           <div>
             <h1>{titles[tab]}</h1>
             {tab !== "notifications" && tab !== "push-event" && <p>
@@ -1333,6 +1348,7 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
           ) : (
             <>
               <RequestQueue
+                onScan={() => navigate("scan")}
                 requests={workspace.requests}
                 profiles={workspace.allProfiles || workspace.profiles}
                 onSelect={setSelectedRequest}

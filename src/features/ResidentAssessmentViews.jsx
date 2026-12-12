@@ -1,5 +1,7 @@
 import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { QrIcon } from "../components/Icons";
+import { ChevronIcon, QrIcon, SettingsIcon } from "../components/Icons";
+import { assessmentLabel } from "../assessmentLabel";
+import "./assessmentPages.css";
 import { ActionDialog, useDraftGuard } from "./ActionDialog";
 import { flushSync } from "react-dom";
 import {
@@ -421,32 +423,52 @@ export function ResidentRequestForm({ workspace, onSaved, onOpenQr, exitState })
       setBusy(false);
     }
   }
+  const heading = (
+    <div className="page-heading request-qr-heading assessment-page-heading">
+      <div>
+        <h1>ส่งแบบประเมิน</h1>
+        <p>EPA / PBA{user.pgy ? ` · PGY ${user.pgy}` : ""}</p>
+      </div>
+      <button className="secondary-button" type="button" onClick={onOpenQr}><QrIcon size={18} /> QR ของฉัน</button>
+    </div>
+  );
   if (!templates.length)
     return (
-      <section className="resident-panel empty">
-        <h2>ยังไม่มีแบบประเมิน</h2>
-      </section>
+      <>
+        {heading}
+        <section className="resident-panel empty">
+          <h2>ยังไม่มีแบบประเมิน</h2>
+        </section>
+      </>
     );
   return (
-    <form className="resident-panel assessment-form" onSubmit={submit}>
-      <div className="section-heading">
-        <div className="request-qr-heading"><h2>ส่งแบบประเมินให้ Staff</h2>
-          <button className="secondary-button" type="button" onClick={onOpenQr}><QrIcon size={18} /> QR ของฉัน</button>
-        </div>
-        <p>
-          เลือก Staff ที่ลงทะเบียนในระบบและประเมินตนเองก่อนส่งเมื่อแบบฟอร์มกำหนด
+    <>
+    {heading}
+    <form className="resident-panel assessment-form assessment-request" onSubmit={submit}>
+      <div className="request-section-title">
+        <h2>แบบและผู้ประเมิน</h2>
+        <p data-testid="attempt-note">
+          ครั้งที่ {rules.attempt?.number ?? past.length + 1}
+          {rules.attempt?.cap ? ` จาก ${rules.attempt.cap}` : ""}
+          {rules.attempt?.perYear ? ` · ปีการศึกษานี้ ${rules.attempt.yearUsed}/${rules.attempt.perYear}` : ""}
         </p>
       </div>
-      <div className="resident-form-grid">
+      <div className="resident-form-grid request-fields">
         <AssessmentSearchSelect
           label="แบบประเมิน"
           placeholder="ค้นหารหัสหรือชื่อแบบประเมิน"
           value={templateId}
           disabled={busy}
-          options={templates.map((item) => ({
-            value: item.id,
-            label: `${item.template_code} · ${item.title}`,
-          }))}
+          options={templates.map((item) => {
+            const { code, title: name } = assessmentLabel(item);
+            return {
+              value: item.id, code, name,
+              label: `${item.template_code} · ${name}`,
+            };
+          })}
+          renderSelection={({ code, name }) => (
+            <><strong className="assessment-code">{code}</strong><span>{name}</span></>
+          )}
           onChange={(id) => {
             if (id === templateId) return;
             if (hasSelfAssessment) setNextTemplate(id);
@@ -467,7 +489,15 @@ export function ResidentRequestForm({ workspace, onSaved, onOpenQr, exitState })
             };
           })}
           onChange={setStaffId}
+          renderSelection={({ label }) => <span>{label}</span>}
         />
+      </div>
+      <p className="request-hint">
+        เลือก Staff ที่ลงทะเบียนแล้ว{template?.requires_self_assessment ? " และประเมินตนเองก่อนส่ง" : ""}
+        {previousStaff ? ` · ครั้งก่อนประเมินโดย ${previousStaff}` : ""}
+      </p>
+      <h2 className="request-activity-title">ข้อมูลกิจกรรม</h2>
+      <div className="resident-form-grid request-fields">
         <label>
           วันที่ทำกิจกรรม
           <input
@@ -500,12 +530,6 @@ export function ResidentRequestForm({ workspace, onSaved, onOpenQr, exitState })
       </div>
       {template && (
         <>
-          <p className="attempt-note" data-testid="attempt-note">
-            การประเมินครั้งที่ {rules.attempt?.number ?? past.length + 1}
-            {rules.attempt?.cap ? ` จาก ${rules.attempt.cap}` : ""}
-            {rules.attempt?.perYear ? ` · ปีการศึกษานี้ ${rules.attempt.yearUsed}/${rules.attempt.perYear}` : ""}
-            {previousStaff ? ` · ครั้งก่อนประเมินโดย ${previousStaff}` : ""}
-          </p>
           <RuleMessages rules={rules} hideAlreadyMet={Boolean(levelThreshold(template) && progress?.met)} />
           <LevelProgressNotice progress={progress} template={template} />
           {template.template_type === "PBA" && (
@@ -573,6 +597,7 @@ export function ResidentRequestForm({ workspace, onSaved, onOpenQr, exitState })
               : "ส่งให้ Staff ประเมิน"}
       </button>
     </form>
+    </>
   );
 }
 
@@ -890,9 +915,13 @@ export function AssessmentHistory({
   const [pgy, setPgy] = useState("");
   const [residentId, setResidentId] = useState("");
   const [templateId, setTemplateId] = useState("");
-  const [selected, setSelected] = useState(() => initialAssessmentId ? assessments.find(row => row.id === initialAssessmentId) || null : null);
+  const [selectedId, setSelectedId] = useState(initialAssessmentId);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filtersId = useId();
   const [search, setSearch] = useState("");
   const isResident = user.role === "resident";
+  const selected = selectedId && assessments.find(row => row.id === selectedId && (!isResident || row.resident_id === user.id));
+  const filterCount = Number(Boolean(pgy)) + Number(Boolean(templateId));
   useEffect(() => {
     if (user.role === "staff")
       document
@@ -941,22 +970,24 @@ export function AssessmentHistory({
   const chooseResident = (id) => {
     setResidentId(id);
     onStaffFocus?.("completed");
-    setSelected(null);
+    setSelectedId(null);
   };
   if (selected) {
     const template = templates.find((item) => item.id === selected.template_id) || selected.resident_template_definitions;
     const request = byAssessment.get(selected.id);
     return (
+      <>
+      {isResident && <div className="page-heading assessment-page-heading"><h1>ผลการประเมินของฉัน</h1></div>}
       <section className="resident-panel assessment-result-detail">
         <button
           className="secondary-button"
           type="button"
-          onClick={onBackToInbox || (() => setSelected(null))}
+          onClick={onBackToInbox || (() => setSelectedId(null))}
         >
           {onBackToInbox ? "กลับไปการแจ้งเตือน" : "กลับไปประวัติ"}
         </button>
         <h2>
-          {template?.template_code} · {template?.title}
+          {template?.template_code} · {assessmentLabel(template).title}
         </h2>
         <p>
           {profileById.get(selected.resident_id)?.name || "—"} · PGY{" "}
@@ -1036,9 +1067,19 @@ export function AssessmentHistory({
           {selected.overall_comment}
         </p>
       </section>
+      </>
     );
   }
   return (
+    <>
+    {isResident && (
+      <div className="page-heading assessment-page-heading">
+        <div>
+          <h1>ผลการประเมินของฉัน</h1>
+          <p role="status">EPA / PBA · {visible.length} รายการ</p>
+        </div>
+      </div>
+    )}
     <div className="dashboard-stack">
       {user.role === "staff" && (
         <section className="resident-panel" id="staff-history-related">
@@ -1096,16 +1137,19 @@ export function AssessmentHistory({
           )}
         </section>
       )}
-      <section className="resident-panel" id="staff-history-completed">
-        <h2>{user.role === "staff" ? "ฉันประเมินแล้ว" : "ผลการประเมิน"}</h2>
-        <div className="history-filters">
-          {isResident && (
-            <label>
-              ค้นหาผลประเมินของฉัน
-              <input type="search" value={search} onChange={(event) => setSearch(event.target.value)}
-                placeholder="ชื่อแบบประเมิน ผู้ประเมิน กิจกรรม หรือวันที่" />
-            </label>
-          )}
+      <section className="resident-panel assessment-history" id="staff-history-completed">
+        {!isResident && <h2>{user.role === "staff" ? "ฉันประเมินแล้ว" : "ผลการประเมิน"}</h2>}
+        {isResident && (
+          <div className="assessment-history-search">
+            <input type="search" value={search} onChange={(event) => setSearch(event.target.value)}
+              aria-label="ค้นหาผลประเมินของฉัน" placeholder="ค้นหาผลประเมิน" />
+            <button type="button" className="secondary-button" aria-controls={filtersId}
+              aria-expanded={filtersOpen} onClick={() => setFiltersOpen(open => !open)}>
+              <SettingsIcon size={18} /> ตัวกรอง{filterCount > 0 ? ` (${filterCount})` : ""}
+            </button>
+          </div>
+        )}
+        <div className="history-filters" id={filtersId} hidden={isResident && !filtersOpen}>
           <label>
             ชั้นปี
             <select
@@ -1123,20 +1167,22 @@ export function AssessmentHistory({
               ))}
             </select>
           </label>
-          <label>
-            Resident
-            <select
-              value={residentId}
-              onChange={(event) => setResidentId(event.target.value)}
-            >
-              <option value="">ทุกคน</option>
-              {related.map((person) => (
-                <option key={person.id} value={person.id}>
-                  {person.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          {!isResident && (
+            <label>
+              Resident
+              <select
+                value={residentId}
+                onChange={(event) => setResidentId(event.target.value)}
+              >
+                <option value="">ทุกคน</option>
+                {related.map((person) => (
+                  <option key={person.id} value={person.id}>
+                    {person.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label>
             หัวข้อ EPA/PBA
             <select
@@ -1150,7 +1196,7 @@ export function AssessmentHistory({
                     .filter((item) => item.template_type === type)
                     .map((item) => (
                       <option key={item.id} value={item.id}>
-                        {item.template_code} · {item.title}
+                        {item.template_code} · {assessmentLabel(item).title}
                       </option>
                     ))}
                 </optgroup>
@@ -1171,42 +1217,44 @@ export function AssessmentHistory({
           </button>
         </div>
         {visible.length ? (
-          <div className="resident-table-wrap">
-            <table>
+          <div className="resident-table-wrap history-results">
+            <table aria-label={isResident ? "ผลการประเมินของฉัน" : "ผลการประเมิน"}>
               <thead>
                 <tr>
                   <th>วันที่</th>
-                  <th>Resident</th>
+                  {!isResident && <th>Resident</th>}
                   <th>PGY</th>
                   <th>แบบประเมิน</th>
                   <th>ครั้งที่</th>
                   <th>ผู้ประเมิน (Staff)</th>
                   <th>ผล Staff</th>
-                  <th></th>
+                  <th aria-label="รายละเอียด"></th>
                 </tr>
               </thead>
               <tbody>
                 {visible.map((item) => {
                   const request = byAssessment.get(item.id);
+                  const definition = item.resident_template_definitions || templateById.get(item.template_id);
+                  const { code, title } = assessmentLabel(definition);
+                  const date = dateLabel(item.assessment_date);
+                  const person = profileById.get(item.resident_id)?.name || "—";
                   return (
                     <tr key={item.id}>
-                      <td>{dateLabel(item.assessment_date)}</td>
-                      <td>{profileById.get(item.resident_id)?.name || "—"}</td>
-                      <td>{item.resident_pgy}</td>
-                      <td>
-                        {item.resident_template_definitions?.template_code} ·{" "}
-                        {item.resident_template_definitions?.title}
+                      <td className="history-date">{date}</td>
+                      {!isResident && <td className="history-resident">{person}</td>}
+                      <td className="history-pgy"><span>PGY </span>{item.resident_pgy || "—"}</td>
+                      <td className="history-template">
+                        <strong className="assessment-code">{code}</strong>{" "}
+                        <span>{title}</span>
                       </td>
-                      <td>{request?.attempt_number || "—"}</td>
-                      <td>{evaluatorName(item)}</td>
-                      <td>{item.overall_outcome || "—"}</td>
-                      <td>
-                        <button
-                          className="secondary-button"
-                          type="button"
-                          onClick={() => setSelected(item)}
-                        >
-                          ดูรายละเอียด
+                      <td className="history-attempt" data-empty={!request?.attempt_number || undefined}><span>ครั้งที่ </span>{request?.attempt_number || "—"}</td>
+                      <td className="history-evaluator">{evaluatorName(item)}</td>
+                      <td className="history-outcome"><strong>{item.overall_outcome || "—"}</strong></td>
+                      <td className="history-action">
+                        <button className="secondary-button" type="button"
+                          aria-label={`ดูรายละเอียด ${code} ${date}${isResident ? "" : ` ${person}`}`}
+                          onClick={() => setSelectedId(item.id)}>
+                          ดูรายละเอียด <ChevronIcon size={16} />
                         </button>
                       </td>
                     </tr>
@@ -1220,5 +1268,6 @@ export function AssessmentHistory({
         )}
       </section>
     </div>
+    </>
   );
 }

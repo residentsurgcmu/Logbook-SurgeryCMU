@@ -4,6 +4,7 @@ import LoginArtwork from "../components/LoginArtwork";
 import { bangkokInput, calendarDayLabel } from "../calendarRules";
 import { BedIcon, BookIcon, CalendarIcon, ChevronIcon, ClipboardIcon, MicIcon, BellIcon, KeyIcon } from "../components/Icons";
 import { cornerSummary, CORNER_SERVICES } from "../residentCorner";
+import "./residentHome.css";
 
 const welcomeDate = new Intl.DateTimeFormat("th-TH", {
   timeZone: "Asia/Bangkok", weekday: "long", day: "numeric", month: "short", year: "numeric",
@@ -20,6 +21,7 @@ export default function ResidentCornerHome({ theme, workspace, onNavigate, onOpe
   const { user } = workspace;
   const staff = user.role === "staff";
   const admin = user.role === "admin";
+  const resident = user.role === "resident";
   const summary = cornerSummary(workspace, personalUnreadCount);
   const names = new Map((workspace.allProfiles || workspace.profiles).map((person) => [person.id, person.name]));
   const now = new Date();
@@ -28,18 +30,46 @@ export default function ResidentCornerHome({ theme, workspace, onNavigate, onOpe
     <BellIcon /><span>{admin ? "งานที่ Admin ต้องติดตาม" : "การแจ้งเตือนที่ยังไม่อ่าน"}</span>
     <strong>{admin ? adminFollowupCount ?? "—" : summary.unread}</strong><ChevronIcon size={18} />
   </button>;
-  return <div className="corner-home" data-home-theme={theme}>
+  const training = <section className="resident-panel corner-training">
+    <div className="corner-panel-heading">
+      <h2>การฝึกอบรม EPA / PBA</h2>
+      {resident ? <button type="button" className="text-button" aria-label="ดูภาพรวม EPA / PBA" onClick={() => onNavigate("dashboard")}>
+        ดูภาพรวม <span aria-hidden="true">→</span>
+      </button> : <BookIcon />}
+    </div>
+    <div className="corner-metrics">
+      <button type="button" onClick={resident ? onOpenPendingRequests : () => onNavigate(staff ? "pending" : "dashboard")}>
+        <strong>{summary.pending.length}</strong>
+        <span>{admin ? "คำขอรอประเมินในระบบ" : staff ? "คำขอที่รอฉันประเมิน" : "รอ Staff ประเมิน"}</span>
+        {resident && <ChevronIcon size={16} />}
+      </button>
+      <button type="button" onClick={() => onNavigate("history")}>
+        <strong>{summary.completed}</strong>
+        <span>{staff ? "ฉันประเมินแล้ว" : admin ? "ผลประเมินในระบบ" : "ผลประเมินของฉัน"}</span>
+        {resident && <ChevronIcon size={16} />}
+      </button>
+    </div>
+    {!resident && <button type="button" className="text-button" onClick={() => onNavigate("dashboard")}>เปิดภาพรวม EPA / PBA →</button>}
+  </section>;
+  return <div className={resident ? "corner-home resident-home" : "corner-home"} data-home-theme={theme}>
     <section className="corner-welcome" aria-label="พื้นที่ทำงานของคุณ">
       <div className="corner-welcome-copy"><p className="corner-welcome-date"><time dateTime={day} aria-label={calendarDayLabel(day)}>{welcomeDate.format(now)}</time></p>
-        <h2>{staff ? "งานสอนและการประเมิน" : admin ? "ดูแลพื้นที่ทำงานของภาควิชา" : "เริ่มวันทำงานของคุณ"}</h2>
-        <p>{staff ? "ติดตามคำขอประเมิน ให้ feedback และเตรียมเคสสำหรับการสอน" : admin ? "จัดการสมาชิก กิจกรรม และติดตามภาพรวมการฝึกอบรม" : "รวบรวมเคส เตรียมประชุม และติดตามการฝึกอบรมในพื้นที่เดียว"}</p>
+        {resident ? <div className="resident-home-identity">
+          <h1>{user.name || "Resident Corner"}</h1>
+          {user.pgy ? <span>PGY {user.pgy}</span> : null}
+        </div> : <>
+          <h2>{staff ? "งานสอนและการประเมิน" : "ดูแลพื้นที่ทำงานของภาควิชา"}</h2>
+          <p>{staff ? "ติดตามคำขอประเมิน ให้ feedback และเตรียมเคสสำหรับการสอน" : "จัดการสมาชิก กิจกรรม และติดตามภาพรวมการฝึกอบรม"}</p>
+        </>}
       </div>
-      <button type="button" className="primary-button" onClick={() => onNavigate(staff ? "pending" : admin ? "admin" : "myspace")}>{staff ? "เปิดคิวประเมิน" : admin ? "จัดการระบบ" : "เปิด My Space"}<ChevronIcon size={18} /></button>
+      <button type="button" className="primary-button" aria-label={resident ? "เปิด My Space" : undefined}
+        onClick={() => onNavigate(staff ? "pending" : admin ? "admin" : "myspace")}>{staff ? "เปิดคิวประเมิน" : admin ? "จัดการระบบ" : "My Space"}<ChevronIcon size={18} /></button>
       <div className="corner-home-art" aria-hidden="true"><LoginArtwork theme={theme} /></div>
     </section>
     {admin && inbox}
     <div className="corner-columns">
       <div className="corner-stack">
+        {resident && training}
         {staff ? <section className="resident-panel corner-queue">
           <div className="corner-panel-heading"><h2>คิวประเมินของคุณ</h2><span className="corner-count">{summary.pending.length} รายการ</span></div>
           {summary.pending.length ? summary.pending.slice(0, 4).map((request) => <div className="corner-queue-item" key={request.id}>
@@ -54,14 +84,7 @@ export default function ResidentCornerHome({ theme, workspace, onNavigate, onOpe
           <Shortcut title="Friday conference" description="ทบทวนเคสตามช่วงวันและเตรียมการนำเสนอ" icon={MicIcon} onClick={() => onNavigate("conference")} />
           <Shortcut title={admin ? "จัดกิจกรรมและเช็คชื่อ" : "เช็คชื่อประชุม"} description="MM / Grand Round · เปิดระบบกิจกรรมและประวัติเดิม" icon={CalendarIcon} onClick={() => onNavigate(admin ? "round-admin" : "attendance")} />
         </section>
-        <section className="resident-panel">
-          <div className="corner-panel-heading"><h2>การฝึกอบรม EPA / PBA</h2><BookIcon /></div>
-          <div className="corner-metrics">
-            <button type="button" onClick={() => staff || admin ? onNavigate(staff ? "pending" : "dashboard") : onOpenPendingRequests()}><strong>{summary.pending.length}</strong><span>{admin ? "คำขอรอประเมินในระบบ" : staff ? "คำขอที่รอฉันประเมิน" : "คำขอของฉันที่รอประเมิน"}</span></button>
-            <button type="button" onClick={() => onNavigate("history")}><strong>{summary.completed}</strong><span>{staff ? "ฉันประเมินแล้ว" : admin ? "ผลประเมินในระบบ" : "ผลประเมินของฉัน"}</span></button>
-          </div>
-          <button type="button" className="text-button" onClick={() => onNavigate("dashboard")}>เปิดภาพรวม EPA / PBA →</button>
-        </section>
+        {!resident && training}
       </div>
       <div className="corner-stack">
         <section className="corner-conference">

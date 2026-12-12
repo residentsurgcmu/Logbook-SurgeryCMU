@@ -18,7 +18,7 @@ const templates = residentTemplates.map((t) => ({ id: `fixture-${t.code}`, templ
 const definition = (code) => templates.find((t) => t.template_code === code);
 function workspace(empty = false, long = false) {
   const profile = { id: residentId, name: long ? "นพ.ชื่อสมมติที่ยาวมากสำหรับตรวจการจัดวางหน้าจอและไม่ใช่ข้อมูลบุคคลจริง ทดสอบการตัดบรรทัด" : "Resident สมมติ", pgy: 2, role: "resident" };
-  return { user: profile, registeredStaff: [{ user_id: "staff-fixture", full_name: "Staff สมมติ", accepting: true }], profiles: [{ id: "staff-fixture", name: "Staff สมมติ" }, profile], allProfiles: [{ id: "staff-fixture", name: "Staff สมมติ" }, profile], notifications: [],
+  return { user: profile, staffDirectory: [], registeredStaff: [{ user_id: "staff-fixture", full_name: "Staff สมมติ", accepting: true }], profiles: [{ id: "staff-fixture", name: "Staff สมมติ" }, profile], allProfiles: [{ id: "staff-fixture", name: "Staff สมมติ" }, profile], notifications: [],
     templates: long ? templates.map((t) => ({ ...t, title: t.title + " — ตัวอย่างชื่อแบบประเมินที่มีรายละเอียดเพิ่มเติมสำหรับตรวจข้อความยาว" })) : templates,
     requests: empty ? [] : ["EPA-4", "EPA-7-L3", "PBA-03"].map((code, i) => ({ id: `fixture-r${i}`, resident_id: residentId, staff_id: "staff-fixture", template_id: definition(code).id, resident_template_definitions: definition(code), status: "pending", submitted_at: "2026-10-16T04:00:00Z" })),
     assessments: empty ? [] : ["EPA-1", "EPA-2", "EPA-3", "PBA-01", "PBA-14"].map((code, i) => ({ id: `fixture-a${i}`, resident_id: residentId, evaluator_id: "staff-fixture", template_id: definition(code).id, resident_template_definitions: definition(code), assessment_date: "2026-10-18", created_at: "2026-10-18T04:00:00Z" })),

@@ -1,4 +1,6 @@
 import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
+import {ChevronIcon,RefreshIcon} from '../components/Icons';
+import './residentCalendar.css';
 import {loadCalendar,saveCalendar} from '../residentCalendar';
 import {listAdminAccounts,managedExamsApi} from '../residentApi';
 import {bangkokInput,bangkokIso,calendarRange,calendarTime,calendarError,calendarMonthDays,calendarEventsForDay,shiftCalendarMonth,calendarDayLabel,calendarMonthLabel,CALENDAR_KINDS,CALENDAR_STATUSES} from '../calendarRules';
@@ -27,6 +29,36 @@ function focusCalendarControl(element, block = 'nearest') {
  if (!element) return;
  element.focus({preventScroll:true});
  element.scrollIntoView({block, behavior:'instant'});
+}
+
+function CalendarToolbar({month, changeMonth, view, setView}) {
+ // Keep native month picking and keyboard entry. Browsers with a text fallback
+ // must not send an incomplete year or month to calendarRange while typing.
+ const [typedMonth,setTypedMonth]=useState(null);
+ function chooseMonth(input) {
+  const value=input.value;
+  setTypedMonth(value);
+  if (/^\d{4}-(0[1-9]|1[0-2])$/.test(value) && value>='2000-01' && value<='2100-12') {
+   changeMonth(value);
+  }
+ }
+ return <div className="calendar-toolbar">
+  <label className="calendar-jump">
+   <span aria-hidden="true">{calendarMonthLabel(month)} <ChevronIcon size={16}/></span>
+   <input type="month" aria-label="เดือน" required value={typedMonth??month}
+    min="2000-01" max="2100-12" placeholder="YYYY-MM" pattern="[0-9]{4}-(0[1-9]|1[0-2])"
+    onChange={e=>chooseMonth(e.currentTarget)} onBlur={()=>setTypedMonth(null)}/>
+  </label>
+  <div className="calendar-month-nav">
+   <button type="button" className="secondary-button" aria-label="เดือนก่อนหน้า" disabled={month<='2000-01'} onClick={()=>changeMonth(shiftCalendarMonth(month,-1))}><ChevronIcon/></button>
+   <button type="button" className="secondary-button" aria-label="เดือนถัดไป" disabled={month>='2100-12'} onClick={()=>changeMonth(shiftCalendarMonth(month,1))}><ChevronIcon/></button>
+  </div>
+  <button type="button" className="secondary-button calendar-today" onClick={()=>changeMonth(bangkokInput(new Date()).slice(0,7))}>วันนี้</button>
+  <div className="calendar-view-switch" role="group" aria-label="มุมมองกำหนดการ">
+   <button type="button" className="secondary-button" aria-pressed={view==='month'} onClick={()=>setView('month')}>ปฏิทิน</button>
+   <button type="button" className="secondary-button" aria-pressed={view==='list'} onClick={()=>setView('list')}>รายการ</button>
+  </div>
+ </div>;
 }
 
 export default function ResidentCalendar({user,onNavigate,initialEvent}) {
@@ -69,11 +101,20 @@ export default function ResidentCalendar({user,onNavigate,initialEvent}) {
  useEffect(()=>{const controller=new AbortController();setState({rows:[],loading:true,error:''});
   const range=calendarRange(month);loadCalendar(range.from,range.to,admin,controller.signal).then(rows=>{if(!controller.signal.aborted)setState({rows,loading:false,error:''});}).catch(e=>{if(!controller.signal.aborted)setState({rows:[],loading:false,error:calendarError(e)});});
   return()=>controller.abort();},[month,admin,user.id,reload]);
- if(editing) return <section className="resident-panel calendar-page" ref={pageRef}>
-  <CalendarEditor key={editing.id} event={editing} onClose={()=>finishEditing()} onSaved={finishEditing} />
- </section>;
- return <section className="resident-panel calendar-page" ref={pageRef}><div className="panel-title-row"><div><h2>ปฏิทินสอบและกิจกรรม</h2><p>เวลาไทย · กำหนดการแยกจากการประกาศผลสอบ</p></div>{admin&&<button ref={addButton} className="primary-button" onClick={()=>{setNotice('');setEditing({id:crypto.randomUUID(),version:0});}}>เพิ่มกำหนดการ</button>}</div>
- <div className="calendar-toolbar"><div className="calendar-month-nav"><button type="button" className="secondary-button" aria-label="เดือนก่อนหน้า" disabled={month<='2000-01'} onClick={()=>changeMonth(shiftCalendarMonth(month,-1))}>‹</button><button type="button" className="secondary-button" onClick={()=>changeMonth(bangkokInput(new Date()).slice(0,7))}>วันนี้</button><button type="button" className="secondary-button" aria-label="เดือนถัดไป" disabled={month>='2100-12'} onClick={()=>changeMonth(shiftCalendarMonth(month,1))}>›</button></div><label>เดือน<input type="month" required value={month} min="2000-01" max="2100-12" onChange={e=>{if(e.target.value)changeMonth(e.target.value);}}/></label><button className="secondary-button" onClick={()=>setReload(x=>x+1)}>โหลดล่าสุด</button><div className="calendar-view-switch" role="group" aria-label="มุมมองกำหนดการ"><button type="button" className="secondary-button" aria-pressed={view==='month'} onClick={()=>setView('month')}>ปฏิทิน</button><button type="button" className="secondary-button" aria-pressed={view==='list'} onClick={()=>setView('list')}>รายการ</button></div></div>
+ return <>
+ <div className="page-heading calendar-heading">
+  <div>
+   <h1>ปฏิทินสอบและกิจกรรม</h1>
+   <p>เวลาไทย · แยกจากการประกาศผลสอบ</p>
+  </div>
+  {!editing&&<div className="calendar-actions">
+   {admin&&<button ref={addButton} className="primary-button" onClick={()=>{setNotice('');setEditing({id:crypto.randomUUID(),version:0});}}>เพิ่มกำหนดการ</button>}
+   <button type="button" className="secondary-button icon-button" title="โหลดล่าสุด" aria-label="โหลดล่าสุด" onClick={()=>setReload(x=>x+1)}><RefreshIcon/></button>
+  </div>}
+ </div>
+ <section className="resident-panel calendar-page" ref={pageRef}>
+ {editing?<CalendarEditor key={editing.id} event={editing} onClose={()=>finishEditing()} onSaved={finishEditing} />:<>
+ <CalendarToolbar month={month} changeMonth={changeMonth} view={view} setView={setView}/>
  {notice&&<p className="form-success" role="status">{notice}</p>}{state.error&&<p className="form-error" role="alert">{state.error}</p>}
  {state.loading?<p role="status">กำลังโหลด…</p>:!state.error&&<div className={view==='month'?'calendar-month-layout':undefined}>
  {view==='month'&&<CalendarMonth month={month} events={state.rows} selected={selectedDay} onMove={setSelectedDay} onSelect={openDay}/>}
@@ -82,16 +123,17 @@ export default function ResidentCalendar({user,onNavigate,initialEvent}) {
   {visibleEvents.length===0?<p>{view==='month'?'ไม่มีกำหนดการในวันที่เลือก':'ยังไม่มีกำหนดการในเดือนนี้'}</p>:<div className="calendar-list">{visibleEvents.map(e=><EventCard key={e.id} event={e} onEdit={admin?setEditing:null} onExams={()=>onNavigate('exams')}/>)}</div>}
   {view==='month'&&<button type="button" className="link-button" onClick={()=>setDestination({kind:'day'})}>กลับไปวันที่เลือก</button>}
  </section></div>}
-
- </section>;
+ </>}
+ </section>
+ </>;
 }
 function CalendarMonth({month,events,selected,onSelect,onMove}) {
  const days=calendarMonthDays(month),today=bangkokInput(new Date()).slice(0,10);
  function move(event,day){const offsets={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7};if(!(event.key in offsets))return;
   const date=new Date(`${day}T12:00:00Z`);date.setUTCDate(date.getUTCDate()+offsets[event.key]);const next=date.toISOString().slice(0,10);
   if(next.slice(0,7)!==month)return;event.preventDefault();onMove(next);event.currentTarget.closest('table').querySelector(`[data-calendar-day="${next}"]`)?.focus();}
- return <div className="calendar-month"><h3>{calendarMonthLabel(month)}</h3><p className="calendar-grid-note">เลือกวันที่เพื่อดูรายละเอียด · กิจกรรมหลายวันแสดงในทุกวันที่เกี่ยวข้อง</p>
- <table className="calendar-month-table" aria-label={`ปฏิทิน ${calendarMonthLabel(month)}`}><thead><tr>{['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'].map(d=><th key={d} scope="col">{d}</th>)}</tr></thead><tbody>
+ return <div className="calendar-month"><p className="visually-hidden calendar-grid-note" id="calendar-instructions">เลือกวันที่เพื่อดูรายละเอียด · กิจกรรมหลายวันแสดงในทุกวันที่เกี่ยวข้อง</p>
+ <table aria-describedby="calendar-instructions" className="calendar-month-table" aria-label={`ปฏิทิน ${calendarMonthLabel(month)}`}><thead><tr>{['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'].map(d=><th key={d} scope="col">{d}</th>)}</tr></thead><tbody>
  {Array.from({length:days.length/7},(_,week)=><tr key={week}>{days.slice(week*7,week*7+7).map((day,i)=>{const items=day?calendarEventsForDay(events,day):[];return <td key={day||`blank-${i}`} className={day?'':'calendar-outside'}>{day&&<button type="button" data-calendar-day={day} tabIndex={selected===day?0:-1} aria-controls="calendar-day-details" className="calendar-day-button" aria-label={`${calendarDayLabel(day)} · ${items.length} กิจกรรม`} aria-pressed={selected===day} aria-current={today===day?'date':undefined} onClick={()=>onSelect(day)} onKeyDown={e=>move(e,day)}>
  <span className="calendar-day-number">{Number(day.slice(-2))}</span>{items.length>0&&<><span className="calendar-day-count">{items.length}<span className="visually-hidden"> กิจกรรม</span></span><span className="calendar-cell-events" aria-hidden="true">{items.slice(0,2).map(e=><span key={e.id} className={`calendar-cell-event calendar-cell-${e.status}`}>{e.status==='cancelled'?'ยกเลิก · ':e.status==='draft'?'ร่าง · ':''}{e.title}</span>)}{items.length>2&&<span>อีก {items.length-2} รายการ</span>}</span></>}
  </button>}</td>;})}</tr>)}

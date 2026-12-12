@@ -1,18 +1,16 @@
 import React, { useEffect, useRef, useState } from "react";
 import LoginArtwork from "./LoginArtwork";
-import RelayLogo from "./RelayLogo";
+import RelayMark, { MOTION_KEY, MOTION_QUERY } from "./RelayMark";
 import { suturePose } from "../loginSuture.mjs";
 import "./loginAppearance.css";
 
-const MOTION_KEY = "rc:login:motion-paused";
-const MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 const INTERVAL_MS = 15000;
 const PULL_MS = 2350;
 function getStorage() {
   try { return window.localStorage; } catch { return null; }
 }
 
-export default function LoginAppearance({ children, theme, label = "เข้าสู่ระบบ Resident Corner" }) {
+export default function LoginAppearance({ children, theme, playLogo = false, label = "เข้าสู่ระบบ Resident Corner" }) {
   const [reduced, setReduced] = useState(() => window.matchMedia(MOTION_QUERY).matches);
   const [paused, setPaused] = useState(() => {
     try { return getStorage()?.getItem(MOTION_KEY) === "1"; } catch { return false; }
@@ -86,7 +84,7 @@ export default function LoginAppearance({ children, theme, label = "เข้า
   return <main className="lg-page">
     <div className={`lg-screen lg-${theme ?? "horizon"}`} data-login-theme={theme || undefined}>
       <header className="lg-identity">
-        <RelayLogo theme={theme} className="lg-identity-mark" width="56" height="56" alt="Resident Corner" />
+        <RelayMark play={playLogo && !paused && !reduced} theme={theme} className="lg-identity-mark" width="56" height="56" alt="Resident Corner" />
         <div><strong>ภาควิชาศัลยศาสตร์</strong><small>คณะแพทยศาสตร์ มหาวิทยาลัยเชียงใหม่</small></div>
       </header>
       <div className="lg-intro"><h1>Resident <span>Corner</span></h1><p>พื้นที่ทำงานและการเรียนรู้<br />ของแพทย์ประจำบ้านศัลยศาสตร์</p></div>
