@@ -10,11 +10,6 @@ export const isSupervisor = map => ['admin','staff'].includes(map.me.role);
 export const cameraNames = {angle:'มุมเฉียง',gallery:'ฝั่งกรอบรูป',top:'มุมบน',back:'จากหลังห้อง',front:'จากหน้าห้อง'};
 export const lights = {morning:'เช้า',day:'กลางวัน',project:'ฉายสไลด์',dusk:'เย็น'};
 export const hasSeat = key => typeof key==='string' && Object.hasOwn(chairs,key);
-export const seatQR = k => hasSeat(k) ? 'RC-SEAT/ROOM64/'+k : '';
-export function readSeatQR(raw) {
-  const k = typeof raw==='string' && raw.split('/').at(-1);
-  return hasSeat(k) && raw===seatQR(k) ? k : '';
-}
 
 // Read only the seats and people the existing RPC returned for this user and round.
 export function projectMap(map, spotlights={}) {

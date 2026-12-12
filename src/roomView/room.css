@@ -63,8 +63,6 @@
 .r4 .r4-list {display:grid;gap:6px;max-height:310px;overflow:auto;padding:4px;overscroll-behavior:contain}
 .r4 .r4-list button {text-align:left;justify-content:flex-start;line-height:1.5;text-wrap:wrap}
 .r4-list b {flex-shrink:0;background:var(--brand-soft);padding:4px 6px;border-radius:8px}
-.r4 .r4-camera {border-radius:14px;overflow:hidden}
-.r4 .r4-camera video {display:block;width:100%!important}
 .r4 figure {margin:0;display:grid;gap:6px;text-align:left}
 .r4 figure img {display:block;width:100%;height:auto;border-radius:12px;aspect-ratio:16/9;object-fit:contain;background:#1c2724}
 .r4-compare {display:grid;gap:16px}

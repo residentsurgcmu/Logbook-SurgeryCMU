@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {actionFor,fits,room,seatSearch,roomIdentity} from '../src/roomView/model.js';
-import {projectMap,closest,readSeatQR,seatQR,shift,draftExport,readPrefs,savePrefs,movements,replay} from '../src/roomView/live.js';
+import {projectMap,closest,shift,draftExport,readPrefs,savePrefs,movements,replay} from '../src/roomView/live.js';
 const fixture=JSON.parse(fs.readFileSync(new URL('real-room-64-fixture.json',import.meta.url)));
 const fake=(role='resident')=>({me:{user_id:'a',role,in_room:true},session:{id:'one',layout_id:'layout',open:true},seats:structuredClone(fixture),people:[]});
 const at=(map,k)=>map.seats.find(s=>s.seat_code===k);
@@ -15,17 +15,14 @@ test('Room V4 requires the approved positions including intentional aisle gaps',
   assert.equal(fits({}),false);
 });
 
-test('All 64 eye views are local WebP images, every table code resolves only to a chair',()=>{
+test('All 64 eye views are local WebP images',()=>{
   for(const {seat_code:k} of fixture){
     const bytes=fs.readFileSync(new URL('../public/rc-room-v4/'+k+'.webp',import.meta.url));
     assert.equal(bytes.subarray(8,12).toString(),'WEBP');
-    assert.equal(readSeatQR(seatQR(k)),k);
   }
-  for(const raw of ['L1','RC-DEMO/ROOM64/L1','RC-SEAT/ROOM64/L0','RC-SEAT/ROOM64/toString','RC-SEAT/ROOM64/L1?token=abc','https://example.invalid/checkin','../R1',null])
-    assert.equal(readSeatQR(raw),'');
 });
 
-test('No booking from QR alone. Server state decides the available actions and alternatives',()=>{
+test('Server state decides the available actions and alternatives',()=>{
   const map=fake(),s=at(map,'L2');
   map.me.in_room=false;
   assert.equal(actionFor(map,s,false),'');assert.deepEqual(closest(map,'L2'),[]);
