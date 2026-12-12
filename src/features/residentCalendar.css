@@ -93,10 +93,48 @@
 .calendar-page .calendar-jump input:focus-visible { opacity: 1; }
 
 .calendar-page .calendar-month-layout { gap: 16px; }
+.calendar-page .calendar-month { container: rc-days / inline-size; }
 .calendar-page .calendar-month-table { margin: 0; }
 .calendar-page .calendar-month-table td { border-color: var(--line); }
-.calendar-page .calendar-day-button { min-height: clamp(88px, 11vh, 108px); }
-.calendar-page .calendar-day-number { min-width: 0; width: min(100%, 1.65rem); }
+/* Every day has the same first row, even when there are no events. */
+.calendar-page .calendar-day-button {
+  display: grid;
+  grid-template:
+    "date count" 1.65rem
+    "events events" auto / 1.65rem minmax(0, 1fr);
+  align-content: start;
+  align-items: center;
+  padding: .3125rem;
+  min-height: clamp(6rem, 11vh, 108px);
+  font-variant-numeric: tabular-nums;
+}
+.calendar-page .calendar-day-number {
+  grid-area: date;
+  display: grid;
+  min-width: 0;
+  width: 1.65rem;
+  min-height: 0;
+  height: 100%;
+  margin: 0;
+  font-size: .875rem;
+  line-height: 1.25;
+}
+.calendar-page .calendar-day-count {
+  grid-area: count;
+  justify-self: end;
+  margin: 0;
+  font-size: .75rem;
+  line-height: 1.3;
+  padding: .125rem .3rem;
+}
+.calendar-page .calendar-cell-events {
+  display: grid;
+  grid-area: events;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .125rem;
+  margin-top: .25rem;
+  line-height: 1.3;
+}
 .calendar-page .calendar-day-button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--brand); }
 .calendar-page .calendar-day-button[aria-current="date"]:not([aria-pressed="true"]) .calendar-day-number {
   color: var(--brand);
@@ -124,21 +162,35 @@
   .calendar-page .calendar-view-switch { grid-column: 2 / 4; max-width: 100%; }
   .calendar-page .calendar-view-switch button { padding-inline: 10px; }
   .calendar-page .calendar-month-layout { gap: 12px; }
+  .calendar-page .calendar-month-layout .calendar-day-details { padding: 12px; }
+}
+
+/* The details panel can leave the grid much narrower than the page. */
+@container rc-days (max-width: 42rem) {
+  .calendar-page .calendar-more-unit { display: none; }
+}
+@container rc-days (max-width: 32rem) {
   .calendar-page .calendar-month-table th { padding: 7px 0; font-size: min(.8125rem, 8cqi); }
-  .calendar-page .calendar-day-button { padding: 2px 0; min-height: 52px; }
-  .calendar-page .calendar-day-number { display: grid; margin: auto; font-size: min(.875rem, 10cqi); line-height: 1.25; min-height: min(1.65rem, 13cqi); }
+  .calendar-page .calendar-day-button {
+    grid-template:
+      "date" min(1.65rem, 13cqi)
+      "count" min(.9rem, 7cqi) / minmax(0, 1fr);
+    row-gap: 2px;
+    align-content: center;
+    justify-items: center;
+    padding: 4px 0;
+    min-height: 52px;
+  }
+  .calendar-page .calendar-day-number {
+    width: min(1.65rem, 13cqi);
+    font-size: min(.875rem, 10cqi);
+  }
   .calendar-page .calendar-day-count {
-    float: none;
-    display: block;
-    width: max-content;
-    max-width: 100%;
-    margin: 2px auto 0;
-    line-height: 1.3;
-    padding: 0 5px;
-    font-size: min(.6875rem, 7cqi);
+    justify-self: center;
+    padding: 0 min(5px, 1.3cqi);
+    font-size: min(.6875rem, 5.3cqi);
   }
   .calendar-page .calendar-cell-events { display: none; }
-  .calendar-page .calendar-month-layout .calendar-day-details { padding: 12px; }
 }
 
 @container rc-calendar (max-width: 14rem) {
