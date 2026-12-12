@@ -102,6 +102,21 @@ try {
   await btn(list, "ยืนยันส่งอีเมลซ้ำ").click();
   await bell(2).waitFor();
   assert.equal(sends, 1);
+  // Account commands are grouped under Manage. Opening or dismissing the
+  // dialog must not send an invitation or bypass the confirmation.
+  await btn(list, "จัดการบัญชีนี้").click();
+  const manage = btn(list, "จัดการ Name Twin");
+  await manage.click();
+  const actions = page.getByRole("dialog", { name: "จัดการบัญชี", exact: true });
+  await btn(actions, "ส่งอีเมลซ้ำ").waitFor();
+  await page.keyboard.press("Escape");
+  await actions.waitFor({ state: "hidden" });
+  assert.equal(await manage.evaluate(el => document.activeElement === el), true);
+  await manage.click();
+  await btn(actions, "ส่งอีเมลซ้ำ").click();
+  await btn(list, "ยืนยันส่งอีเมลซ้ำ").waitFor();
+  assert.equal(sends, 1);
+  await list.getByRole("button", { name: "ยกเลิก", exact: true }).click();
   // Opening the bell refreshes its own snapshot. Finish that read before
   // simulating a staff submission and an independent manual refresh.
   await Promise.all([

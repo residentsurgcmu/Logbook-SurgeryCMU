@@ -210,7 +210,11 @@
 
 .corner-shell .app-sidebar-brand > .app-menu-close { background:#20434a; color:white; border-color:#557479; min-width:44px; padding:0; }
 .corner-shell .app-sidebar-brand .corner-home-logo img { padding:0; border:0; border-radius:10px; outline:1px solid rgb(225 233 198 / 42%); outline-offset:-1px; }
+/* Match the label to the current width in the same frame as the bar. */
+.corner-shell .app-user :is(.compact-role, .corner-logout svg) { display:none; }
 @media (max-width:900px) {
+  .corner-shell .app-user :is(.wide-role, .corner-logout span) { display:none; }
+  .corner-shell .app-user :is(.compact-role, .corner-logout svg) { display:block; }
   .corner-shell .app-user { flex:1; gap:3px; }
   .corner-shell .header-user-name { flex:1; min-width:0; max-width:none; margin:0; white-space:normal; overflow-wrap:anywhere; line-height:1.22; }
   .corner-shell .app-user .role-chip { display:inline-grid; place-items:center; flex:none; inline-size:1.75rem; block-size:1.75rem; min-height:0; margin:0; padding:0; line-height:1; }

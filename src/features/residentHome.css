@@ -1,0 +1,121 @@
+/* The Resident overview leads with actionable counts. Other home pages keep
+   their original layout, including the Staff work queue. */
+.corner-home.resident-home {
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+  container-name: resident-home;
+  container-type: inline-size;
+}
+.corner-home.resident-home .corner-welcome {
+  min-height: 120px;
+  padding: 16px;
+}
+.resident-home-identity {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  margin-top: 4px;
+}
+.resident-home-identity h1 {
+  margin: 0;
+  font-size: clamp(1.375rem, 2.2vw, 1.75rem);
+  line-height: 1.35;
+  color: var(--welcome-ink);
+}
+.resident-home-identity span {
+  font-size: .875rem;
+  color: var(--welcome-muted);
+}
+.corner-home.resident-home .corner-welcome .primary-button {
+  gap: 4px;
+  padding: 8px 12px;
+}
+.resident-home .corner-panel-heading {
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+.corner-home.resident-home .corner-training {
+  padding: 12px 20px 20px;
+}
+.resident-home .corner-training .corner-panel-heading {
+  margin-bottom: 8px;
+}
+.resident-home .corner-training .text-button {
+  font-size: .9375rem;
+}
+.resident-home .corner-metrics {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.resident-home .corner-metrics button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 10px;
+  line-height: 1.4;
+}
+.resident-home .corner-metrics button:hover {
+  border-color: var(--brand);
+}
+.resident-home .corner-metrics button span {
+  margin: 0;
+  font-size: .9375rem;
+  color: var(--text);
+}
+.resident-home .corner-metrics :is(strong, svg) {
+  color: var(--brand);
+}
+.resident-home .corner-metrics strong { font-size: 1.5rem; }
+
+@container resident-home (max-width: 36rem) {
+  .corner-home.resident-home .corner-welcome {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 14px;
+  }
+  .resident-home .corner-welcome-copy { grid-column: 1; }
+  .resident-home-identity { flex-direction: column; gap: 3px; }
+  .corner-home.resident-home .corner-welcome .primary-button {
+    grid-column: 2;
+    grid-row: 1;
+    padding-inline: 10px;
+    font-size: .9375rem;
+  }
+  .resident-home .corner-home-art {
+    position: absolute;
+    width: 76px;
+    inset: auto 0 0 auto;
+    grid-area: auto;
+    z-index: -1;
+  }
+  .resident-home .corner-home-art svg { max-height: 36px; }
+  .corner-home.resident-home .corner-training { padding: 8px 12px 12px; }
+  .resident-home .corner-metrics { gap: 8px; }
+  .resident-home .corner-metrics button {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 4px;
+    align-content: start;
+  }
+  .resident-home .corner-metrics strong { font-size: 1.625rem; }
+  .resident-home .corner-metrics button span {
+    grid-column: 1 / -1;
+    font-size: .875rem;
+  }
+  .resident-home .corner-metrics svg { grid-area: 1 / 2; }
+  .resident-home .corner-shortcut { padding-top: 14px; gap: 10px; }
+  .resident-home .corner-shortcut:not(:last-child) { padding-bottom: 14px; }
+  .resident-home .corner-shortcut strong { font-size: 1rem; }
+}
+@container resident-home (max-width: 21rem) {
+  .resident-home .corner-training .text-button { padding-inline: 0; }
+  .resident-home .corner-training .text-button span { display: none; }
+}
+@container resident-home (max-width: 17.5rem) {
+  .resident-home .corner-welcome-copy { grid-column: 1 / -1; }
+  .corner-home.resident-home .corner-welcome .primary-button { grid-area: 2 / 1 / auto / -1; }
+  .resident-home .corner-metrics { grid-template-columns: minmax(0, 1fr); }
+}

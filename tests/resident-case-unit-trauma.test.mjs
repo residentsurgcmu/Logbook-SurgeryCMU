@@ -15,7 +15,7 @@ test("Trauma migration only widens the unit list: nothing is deleted, dropped or
 test("the results page shows which Staff evaluated, in the table and in the detail view", async () => {
   const ui = await read("src/features/ResidentAssessmentViews.jsx");
   assert.match(ui, /<th>ผู้ประเมิน \(Staff\)<\/th>/);
-  assert.match(ui, /<td>\{evaluatorName\(item\)\}<\/td>/);
+  assert.match(ui, /<td className="history-evaluator">\{evaluatorName\(item\)\}<\/td>/);
   assert.match(ui, /ผู้ประเมิน \(Staff\): <strong>\{evaluatorName\(selected\)\}<\/strong>/);
   assert.match(ui, /profileById\.get\(item\.evaluator_id\)\?\.name \|\| "ไม่พบชื่อ Staff"/);
 });

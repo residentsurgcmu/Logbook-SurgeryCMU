@@ -51,6 +51,34 @@ try{
  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.fulfill({json:[{id:'fixture',title:'Published exam',kind:'exam',status:'published',starts_at:'2027-01-02T02:00:00Z',ends_at:'2027-01-02T05:00:00Z',location:'Room A',description:'Instructions',exam_id:null}]}));
  await page.goto('http://127.0.0.1:5183/tests/calendar-browser.html?role=resident');await page.getByLabel('เดือน',{exact:true}).fill('2027-01');await page.locator('[data-calendar-day="2027-01-02"]').click();await page.getByRole('heading',{name:'Published exam',exact:true}).waitFor();
  assert.equal(await page.getByRole('button',{name:'เพิ่มกำหนดการ',exact:true}).count(),0);assert.equal(await page.getByRole('button',{name:'ไปหน้าผลสอบ',exact:true}).count(),0);
+ await page.getByRole('button',{name:'เดือนก่อนหน้า'}).click();
+ await page.getByRole('table',{name:'ปฏิทิน ธันวาคม 2569'}).waitFor();
+ assert.equal(await page.locator('.calendar-jump > span').innerText(),'ธันวาคม 2569');
+ assert.equal(await page.getByRole('heading',{name:'ปฏิทินสอบและกิจกรรม'}).count(),1);
+ assert.equal(await page.getByRole('button',{name:'โหลดล่าสุด'}).count(),1);
+ await page.evaluate(()=>document.fonts.ready);
+ for (const width of [320,390,1280]) {
+  await page.setViewportSize({width,height:844});
+  for (const fontSize of [16,32]) {
+   const metrics=await page.evaluate(size=>{
+    document.documentElement.style.fontSize=size+'px';
+    window.scrollTo({top:0,behavior:'instant'});
+    const table=document.querySelector('.calendar-month-table');
+    return {height:table.getBoundingClientRect().bottom,rows:table.tBodies[0].rows.length,
+      overflow:document.documentElement.scrollWidth>innerWidth,
+      clipped:Array.from(document.querySelectorAll('.calendar-toolbar button,.calendar-day-number')).some(el=>el.scrollWidth>el.clientWidth+1),
+      tappable:Array.from(document.querySelectorAll('.calendar-toolbar button,.calendar-day-button')).every(el=>el.getBoundingClientRect().height>=44)};
+   },fontSize);
+   assert.equal(metrics.rows,5);
+   assert.equal(metrics.overflow,false);
+   assert.equal(metrics.clipped,false);
+   assert.equal(metrics.tappable,true);
+   if(fontSize===16) assert.ok(metrics.height<844);
+  }
+ }
+ await page.getByRole('button',{name:'เดือนถัดไป'}).click();
+ await page.getByRole('table',{name:'ปฏิทิน มกราคม 2570'}).waitFor();
+ console.log('PASS Thai month, whole five-week grid and 200% text controls at 320, 390 and 1280');
  await page.goto('http://127.0.0.1:5183/tests/calendar-browser.html?role=upcoming');await page.getByRole('heading',{name:'Published exam',exact:true}).waitFor();await page.getByRole('button',{name:'ดูปฏิทินทั้งหมด →',exact:true}).waitFor();
  console.log('PASS Resident no editing or unpublished-result link; upcoming card');await context.close();
 }finally{await browser.close();}

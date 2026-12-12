@@ -8,7 +8,7 @@ export const matchesAssessmentSearch = (query, ...fields) => {
 };
 
 // The text is a filter, never the submitted value. Only activating an option changes the ID.
-export default function AssessmentSearchSelect({ label, options, value, onChange, placeholder, disabled }) {
+export default function AssessmentSearchSelect({ label, options, value, onChange, placeholder, disabled, renderSelection }) {
   const id = useId();
   const input = useRef(null);
   const list = useRef(null);
@@ -67,8 +67,12 @@ export default function AssessmentSearchSelect({ label, options, value, onChange
     }}>
       <label htmlFor={id}>{label}</label>
       <div className="assessment-search-select-field">
+        {renderSelection && selected && !open && (
+          <span className="assessment-search-selection" aria-hidden="true">{renderSelection(selected)}</span>
+        )}
         <input
           ref={input}
+          className={renderSelection && selected && !open ? "assessment-search-covered" : undefined}
           id={id}
           role="combobox"
           aria-autocomplete="list"

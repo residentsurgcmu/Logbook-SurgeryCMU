@@ -30,7 +30,7 @@ function Login({ theme, onLogin, onRequestReset, onRetrySession, recoverable, er
     setBusy(true); setLocalError("");
     try { await onRetrySession(); } finally { setBusy(false); }
   }
-  return <LoginAppearance theme={theme} label={mode === "reset" ? "ลืมรหัสผ่าน" : "เข้าสู่ระบบ Resident Corner"}><form onSubmit={submit}><h2 tabIndex={-1} ref={modeHeading}>{mode === "reset" ? "ลืมรหัสผ่าน" : `เข้าสู่ระบบ ${residentRoleLabels[role]}`}</h2>{mode === "reset" && <p className="lg-reset-copy">กรอกอีเมลของบัญชี<wbr /> ที่ภาควิชาสร้างหรือเชิญให้ใช้งาน</p>}{mode === "login" && <fieldset className="resident-role-selector"><legend>บทบาทผู้ใช้งาน</legend><div>{residentRoles.map((item) => <button key={item} type="button" className={role === item ? "active" : ""} aria-pressed={role === item} onClick={() => { setRole(item); setLocalError(""); }}>{residentRoleLabels[item]}</button>)}</div></fieldset>}<label>อีเมล<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required autoComplete="username" /></label>{mode === "login" && <label>รหัสผ่าน<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} required autoComplete="current-password" /></label>}{mode === "login" && <button className="forgot-password-button" type="button" onClick={() => changeMode("reset")}>ลืมรหัสผ่าน?</button>}{localError && <p className="form-error" role="alert">{localError || error}</p>}{!localError && error && <p className="form-error" role="alert">{error}</p>}{message && <p className="form-success" role="status">{message}</p>}{recoverable && mode === "login" && <button className="secondary-button" type="button" disabled={busy} onClick={retrySession}>{busy ? "กำลังตรวจสอบ…" : "ตรวจสอบเซสชันอีกครั้ง"}</button>}<button className="primary-button" disabled={busy}>{busy ? "กำลังดำเนินการ…" : mode === "reset" ? "ส่งลิงก์ตั้งรหัสผ่านใหม่" : "เข้าสู่ระบบ"}</button>{mode === "reset" && <button className="login-mode-button" type="button" onClick={() => changeMode("login")}>กลับไปเข้าสู่ระบบ</button>}</form></LoginAppearance>;
+  return <LoginAppearance theme={theme} playLogo={mode === "login"} label={mode === "reset" ? "ลืมรหัสผ่าน" : "เข้าสู่ระบบ Resident Corner"}><form onSubmit={submit}><h2 tabIndex={-1} ref={modeHeading}>{mode === "reset" ? "ลืมรหัสผ่าน" : `เข้าสู่ระบบ ${residentRoleLabels[role]}`}</h2>{mode === "reset" && <p className="lg-reset-copy">กรอกอีเมลของบัญชี<wbr /> ที่ภาควิชาสร้างหรือเชิญให้ใช้งาน</p>}{mode === "login" && <fieldset className="resident-role-selector"><legend>บทบาทผู้ใช้งาน</legend><div>{residentRoles.map((item) => <button key={item} type="button" className={role === item ? "active" : ""} aria-pressed={role === item} onClick={() => { setRole(item); setLocalError(""); }}>{residentRoleLabels[item]}</button>)}</div></fieldset>}<label>อีเมล<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required autoComplete="username" /></label>{mode === "login" && <label>รหัสผ่าน<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} required autoComplete="current-password" /></label>}{mode === "login" && <button className="forgot-password-button" type="button" onClick={() => changeMode("reset")}>ลืมรหัสผ่าน?</button>}{localError && <p className="form-error" role="alert">{localError || error}</p>}{!localError && error && <p className="form-error" role="alert">{error}</p>}{message && <p className="form-success" role="status">{message}</p>}{recoverable && mode === "login" && <button className="secondary-button" type="button" disabled={busy} onClick={retrySession}>{busy ? "กำลังตรวจสอบ…" : "ตรวจสอบเซสชันอีกครั้ง"}</button>}<button className="primary-button" disabled={busy}>{busy ? "กำลังดำเนินการ…" : mode === "reset" ? "ส่งลิงก์ตั้งรหัสผ่านใหม่" : "เข้าสู่ระบบ"}</button>{mode === "reset" && <button className="login-mode-button" type="button" onClick={() => changeMode("login")}>กลับไปเข้าสู่ระบบ</button>}</form></LoginAppearance>;
 }
 
 function PasswordSetup({ theme, onSave }) {
@@ -103,6 +103,7 @@ export default function App() {
   const refreshInFlight = useRef(null);
   const refreshQueued = useRef(null);
   const loginRole = useRef(null);
+  const [playWelcome, setPlayWelcome] = useState(false);
   const roleMismatch = useRef("");
   const [staleRefresh, setStaleRefresh] = useState(false);
   const workspaceRef = useRef(undefined);
@@ -130,6 +131,8 @@ export default function App() {
         // A reload queued behind the refused sign-in finds no session; keep
         // the mismatch message instead of clearing it.
         if (next?.user) roleMismatch.current = ""; else if (roleMismatch.current) setError(roleMismatch.current);
+        // Only explicit sign-in plays the welcome, never a restored session.
+        if (!workspaceRef.current?.user || !next?.user) setPlayWelcome(Boolean(chosenRole && next?.user));
         setWorkspace(next); setStaleRefresh(false);
       }
       catch (nextError) {
@@ -149,6 +152,7 @@ export default function App() {
     let active = true;
     const startPasswordSetup = (session) => { if (!active) return; setNeedsPassword(true); setPasswordSession(session || null); };
     const setupRoute = isPasswordSetupRoute(window.location);
+    const loadOnMount = !confirmRoute.current && shouldLoadResidentWorkspace(window.location);
     if (confirmRoute.current) {
       // Drop the secret from browser history before rendering; no network exchange.
       window.history.replaceState({}, document.title, "/confirm-password");
@@ -160,6 +164,10 @@ export default function App() {
       if (confirmRoute.current) return;
       if (event === "PASSWORD_RECOVERY") { startPasswordSetup(session); return; }
       if (isPasswordSetupRoute(window.location)) { if (session) startPasswordSetup(session); return; }
+      // The explicit mount refresh already reads the current session. Replaying
+      // INITIAL_SESSION would queue a second full workspace behind that load.
+      // Later auth events and post-save refreshes still get a fresh read.
+      if (loadOnMount && event === "INITIAL_SESSION") return;
       if (session && shouldLoadResidentWorkspace(window.location)) refresh();
       else setWorkspace(null);
     });
@@ -198,6 +206,6 @@ export default function App() {
   }
   return <>
     {staleRefresh && <div className="resident-stale-banner" role="status">โหลดข้อมูลล่าสุดไม่สำเร็จ ข้อมูลบนจออาจยังไม่อัปเดต <button type="button" className="link-button" onClick={refresh}>ลองโหลดใหม่</button></div>}
-    <ResidentPlatform theme={theme} onThemeChange={id => setTheme(appearance.select(id))} key={workspace.user.id + ":" + workspace.user.role} workspace={workspace} onRefresh={refresh} onLogout={async () => { await signOut(); setStaleRefresh(false); setWorkspace(null); }} />
+    <ResidentPlatform playWelcome={playWelcome} theme={theme} onThemeChange={id => setTheme(appearance.select(id))} key={workspace.user.id + ":" + workspace.user.role} workspace={workspace} onRefresh={refresh} onLogout={async () => { await signOut(); setStaleRefresh(false); setWorkspace(null); }} />
   </>;
 }
