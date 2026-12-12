@@ -154,14 +154,65 @@ try{
       await box.page.getByLabel("ตอบกลับ",{exact:true}).fill("ปรับตารางแล้วค่ะ ลองเปิดหน้าเวรวันนี้อีกครั้ง");
       await btn(box.page,"ส่งคำตอบ").click();await box.page.getByText("ปรับตารางแล้วค่ะ ลองเปิดหน้าเวรวันนี้อีกครั้ง",{exact:true}).waitFor();
       await snap(box.page,"support-"+width);
-      await btn(box.page,"ปิดเรื่อง").click();
-      const prompt=box.page.locator(".mb-close-prompt");
-      await prompt.getByText("ต้องการปิดเรื่องนี้หรือไม่",{exact:true}).waitFor();
-      assert.match(await prompt.textContent(),/อ่านประวัติการสนทนาได้.*ไม่สามารถส่งข้อความเพิ่มเติมได้/);
-      await btn(box.page.locator(".mb-actions"),"ยกเลิก").click();
+      const trigger=btn(box.page,"ปิดเรื่อง");
+      const prompt=box.page.getByRole("alertdialog",{name:"ต้องการปิดเรื่องนี้หรือไม่"});
+      const reply=box.page.getByRole("textbox",{name:"ตอบกลับ",exact:true});
+      const focused=locator=>locator.evaluate(el=>document.activeElement===el);
+      const closeRequests=[];
+      box.page.on("request",req=>{
+        if(req.url().endsWith("/rpc/rc_mailbox") && req.method()==="POST" && req.postDataJSON().p_action==="close")
+          closeRequests.push(req.postDataJSON().p_thread);
+      });
+      await trigger.click();await prompt.waitFor();
+      assert.ok(await prompt.evaluate(el=>el.matches(":modal")));
+      assert.match(await prompt.evaluate(el=>document.getElementById(el.getAttribute("aria-describedby")).textContent),
+        /มองไม่เห็นตารางเวรวันนี้.*อ่านประวัติการสนทนาได้.*ไม่สามารถส่งข้อความเพิ่มเติมได้/);
+      assert.ok(await focused(btn(prompt,"ยกเลิก")));
+      await snap(box.page,"close-confirm-"+width);
+      await box.page.keyboard.press("Enter");await prompt.waitFor({state:"detached"});
+      assert.ok(await focused(trigger));
+      const draft="รอเช็กตารางอีกครั้ง";
+      await reply.fill(draft);
+      for (const cancel of [
+        ()=>box.page.keyboard.press("Escape"), ()=>btn(prompt,"ยกเลิกการปิดเรื่อง").click(),
+        ()=>box.page.mouse.click(3,3), ()=>btn(prompt,"กลับไปเขียนต่อ").click()
+      ]) {
+        await trigger.click();await prompt.waitFor();
+        assert.ok(await focused(btn(prompt,"กลับไปเขียนต่อ")));
+        assert.ok(await btn(prompt,"ทิ้งร่างและปิดเรื่อง").isVisible());
+        await cancel();await prompt.waitFor({state:"detached"});
+        assert.equal(await reply.inputValue(),draft);
+      }
+      assert.deepEqual(closeRequests,[]);
+      await box.page.locator(".mb-form textarea:focus").waitFor();
+      if(width===390){
+        // A failed close must leave a way to keep editing. While saving, reject dismissal and repeats.
+        let release;
+        const waitForResponse=new Promise(resolve=>{release=resolve;});
+        const failClose=async route=>{
+          if(route.request().postDataJSON()?.p_action!=="close")return route.fallback();
+          await waitForResponse;
+          await route.fulfill({status:400,json:{message:"fixture failure"}});
+        };
+        await box.page.route("**/rpc/rc_mailbox",failClose);
+        try{
+          await trigger.click();await btn(prompt,"ทิ้งร่างและปิดเรื่อง").click();
+          const pending=btn(prompt,"กำลังปิดเรื่อง…");
+          await pending.waitFor();assert.ok(await pending.isDisabled());
+          await box.page.keyboard.press("Escape");assert.ok(await prompt.isVisible());
+        } finally {release();}
+        await prompt.getByRole("alert").waitFor();
+        await box.page.unroute("**/rpc/rc_mailbox",failClose);
+        await btn(prompt,"กลับไปเขียนต่อ").click();
+        assert.equal(await reply.inputValue(),draft);
+        assert.deepEqual(closeRequests.splice(0),[thread]);
+      }
+      if(width!==320)await reply.fill("");
+      await trigger.click();await btn(prompt,width===320?"ทิ้งร่างและปิดเรื่อง":"ยืนยันปิดเรื่อง").click();
+      await box.page.locator('b[data-state="closed"]').waitFor();
+      assert.deepEqual(closeRequests,[thread]);
+      assert.equal(await box.page.getByText(draft,{exact:true}).count(),0);
       assert.equal(await prompt.count(),0);
-      assert.ok(await box.page.getByLabel("ตอบกลับ",{exact:true}).isEditable());
-      await btn(box.page,"ปิดเรื่อง").click();await btn(box.page,"ยืนยันปิดเรื่อง").click();await box.page.locator('b[data-state="closed"]').waitFor();
       assert.equal(await box.page.getByLabel("ตอบกลับ",{exact:true}).count(),0);
       await a.page.getByRole("button",{name:/^เปิดการแจ้งเตือน/}).first().click();
       await a.page.getByRole("link",{name:"เปิดเรื่อง",exact:true}).first().click();

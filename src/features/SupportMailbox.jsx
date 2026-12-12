@@ -1,4 +1,6 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useRef, useState } from "react";
+import { MailIcon } from "../components/Icons";
+import { CaseModal } from "./CaseParts";
 import { mailboxRequest, mailboxCategories, mailboxPages, mailboxStates, mailboxError } from "../mailbox";
 import "./supportMailbox.css";
 
@@ -57,10 +59,33 @@ function Compose({source,request,open,back}) {
       {error && <p role="alert">{error}</p>}<button className="primary-button" type="submit">{busy?"กำลังส่ง…":"ส่งเรื่อง"}</button></fieldset></form></section>;
 }
 
+function CloseConversationDialog({subject, hasDraft, busy, error, onCancel, onConfirm}) {
+  const cancel = useRef(null);
+  const description = useId();
+  return <CaseModal title="ต้องการปิดเรื่องนี้หรือไม่" role="alertdialog" className="mb-close-dialog"
+    describedBy={description} initialFocusRef={cancel} closeDisabled={busy}
+    closeLabel="ยกเลิกการปิดเรื่อง" onClose={()=>onCancel(false)}>
+    <div id={description}>
+      <p className="mb-close-subject"><MailIcon/><strong>{subject}</strong></p>
+      <p className="mb-close-prompt">เมื่อปิดเรื่องแล้ว ทั้งสองฝ่าย<span>ยังคงอ่านประวัติการสนทนาได้</span> <span>แต่จะไม่สามารถส่งข้อความเพิ่มเติมได้</span></p>
+      {hasDraft && <p className="mb-draft-warning"><strong>มีคำตอบที่ยังไม่ได้ส่ง</strong>หากปิดเรื่อง ร่างคำตอบจะถูกลบ</p>}
+    </div>
+    {error && <p className="form-error" role="alert">{error}</p>}
+    <div className="mb-close-buttons">
+      <button type="button" ref={cancel} className="secondary-button" disabled={busy} onClick={()=>onCancel(hasDraft)}>
+        {hasDraft ? "กลับไปเขียนต่อ" : "ยกเลิก"}
+      </button>
+      <button type="button" className={hasDraft ? "danger-button" : "primary-button"} disabled={busy} onClick={onConfirm}>
+        {busy ? "กำลังปิดเรื่อง…" : hasDraft ? "ทิ้งร่างและปิดเรื่อง" : "ยืนยันปิดเรื่อง"}
+      </button>
+    </div>
+  </CaseModal>;
+}
+
 function Conversation({id,user,support,request,back,onRead}) {
   const [thread,setThread]=useState(null), [error,setError]=useState(""), [busy,setBusy]=useState(false), [body,setBody]=useState("");
   const [offset,setOffset]=useState(0), [confirmClose,setConfirmClose]=useState(false);
-  const version=useRef(0), receipt=useRef(null), readRef=useRef(onRead);
+  const version=useRef(0), receipt=useRef(null), readRef=useRef(onRead), replyField=useRef(null);
   readRef.current=onRead;
   const load=useCallback(async () => {
     const current=++version.current;
@@ -76,16 +101,22 @@ function Conversation({id,user,support,request,back,onRead}) {
     setBusy(true);setError("");
     if(action==="reply")receipt.current ||= crypto.randomUUID();
     try { const data=await request(action,id,action==="reply"?{body:body.trim(),messageId:receipt.current}:{});
-      if(current===version.current){setOffset(0);setThread(data);setConfirmClose(false);if(action==="reply"){setBody("");receipt.current=null;}} }
+      if(current===version.current){setOffset(0);setThread(data);setConfirmClose(false);if(action==="reply" || action==="close"){setBody("");receipt.current=null;}} }
     catch(e){if(current===version.current)setError(mailboxError(e));}
     finally{setBusy(false);}
   }
+  function dismissClose(resumeDraft) {
+    setError("");
+    setConfirmClose(false);
+    if(resumeDraft) requestAnimationFrame(()=>replyField.current?.focus());
+  }
   const mayReply=thread?.state!=="closed" && (!support || thread?.assignee===user.id);
+  const mayClose=support && thread?.assignee===user.id && thread?.state==="claimed";
   return <section className="resident-panel rc-mailbox"><div className="mb-heading">
     <button className="text-button mb-back" onClick={back}>← {support?"กล่องร่วม":"เรื่องของฉัน"}</button>
     <button className="text-button" disabled={busy} onClick={load}>โหลดใหม่</button></div>
-    {error && <p role="alert">{error}</p>}{!thread && !error && <p role="status">กำลังเปิดเรื่อง…</p>}
-    {thread && <><h2>{thread.subject}</h2><div className="mb-context"><b data-state={thread.state}>{mailboxStates[thread.state]}</b> {mailboxCategories[thread.category]}{thread.page && " · "+mailboxPages[thread.page]}</div>
+    {error && !(mayClose && confirmClose) && <p role="alert">{error}</p>}{!thread && !error && <p role="status">กำลังเปิดเรื่อง…</p>}
+    {thread && <><h2>{thread.subject}</h2><div className="mb-context"><b role="status" data-state={thread.state}>{mailboxStates[thread.state]}</b> {mailboxCategories[thread.category]}{thread.page && " · "+mailboxPages[thread.page]}</div>
       <p>{support && <>ผู้ส่ง · {thread.senderName}<br/></>}ผู้รับผิดชอบ · {thread.assigneeName || "รอทีมดูแลรับเรื่อง"}</p>
       {support && thread.state==="sent" && <button className="primary-button" disabled={busy} onClick={()=>act("claim")}>รับเรื่องนี้</button>}
       {thread.total>30 && <div className="mb-actions"><button className="text-button" disabled={busy || offset+30>=thread.total} onClick={()=>setOffset(n=>n+30)}>ข้อความก่อนหน้า</button>
@@ -93,16 +124,14 @@ function Conversation({id,user,support,request,back,onRead}) {
       <ol className="mb-chat">{thread.messages.map(m=><li key={m.id} data-sender={m.from_sender}><div className="mb-byline"><strong>{m.from_sender?thread.senderName:m.author_name}</strong>
         <small>{dateLabel(m.created_at)}</small></div><p>{m.body}</p></li>)}</ol>
       {mayReply && <form className="mb-form" onSubmit={e=>{e.preventDefault();if(body.trim())act("reply");}}>
-        <label>ตอบกลับ<textarea rows={3} value={body} maxLength={3000} required onChange={e=>{setBody(e.target.value);receipt.current=null;}}/></label>
+        <label>ตอบกลับ<textarea ref={replyField} rows={3} value={body} maxLength={3000} required onChange={e=>{setBody(e.target.value);receipt.current=null;}}/></label>
         <small>{privacy}</small><button className="primary-button" disabled={busy || !body.trim()}>ส่งคำตอบ</button></form>}
-      {support && thread.assignee===user.id && thread.state==="claimed" && <div className="mb-actions">{confirmClose?
-        <><p className="mb-close-prompt" role="status">
-            <strong>ต้องการปิดเรื่องนี้หรือไม่</strong>
-            เมื่อปิดเรื่องแล้ว ทั้งสองฝ่าย<span>ยังคงอ่านประวัติการสนทนาได้</span> <span>แต่จะไม่สามารถส่งข้อความเพิ่มเติมได้</span>
-          </p>
-          <button className="secondary-button" disabled={busy} onClick={()=>setConfirmClose(false)}>ยกเลิก</button>
-          <button className="primary-button" disabled={busy} onClick={()=>act("close")}>ยืนยันปิดเรื่อง</button></>:
-        <button className="text-button" disabled={busy} onClick={()=>setConfirmClose(true)}>ปิดเรื่อง</button>}</div>}
+      {mayClose && <div className="mb-actions">
+        <button type="button" className="text-button" disabled={busy} aria-haspopup="dialog"
+          onClick={e=>{e.currentTarget.focus({preventScroll:true});setError("");setConfirmClose(true);}}>ปิดเรื่อง</button>
+      </div>}
+      {mayClose && confirmClose && <CloseConversationDialog subject={thread.subject} hasDraft={Boolean(body.trim())}
+        busy={busy} error={error} onCancel={dismissClose} onConfirm={()=>act("close")}/>}
     </>}</section>;
 }
 export default function SupportMailbox({user,access,threadId,source,startNew=false,onSelect,onRead,request=mailboxRequest}) {
