@@ -37,7 +37,7 @@ try {
     return route.abort();
   });
   async function open(width, layout = "daily") {
-    await page.setViewportSize({ width, height: 1000 }); await page.goto("http://127.0.0.1:5178/tests/my-space-browser.html?demo");
+    await page.setViewportSize({ width, height: 1000 }); await page.goto((process.env.RC_TEST_ORIGIN || "http://127.0.0.1:5178")+"/tests/my-space-browser.html?demo");
     await page.evaluate(([key, layout]) => localStorage.setItem(key, JSON.stringify({ layout })), [preferenceKey, layout]);
     if (width <= 900) await page.getByRole("button", { name: "เปิดเมนู", exact: true }).click();
     await page.getByRole("button", { name: "My space", exact: true }).click(); await page.locator(".ms-page h1").waitFor(); await page.waitForTimeout(250);

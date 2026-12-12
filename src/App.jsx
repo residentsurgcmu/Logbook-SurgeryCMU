@@ -149,6 +149,7 @@ export default function App() {
     let active = true;
     const startPasswordSetup = (session) => { if (!active) return; setNeedsPassword(true); setPasswordSession(session || null); };
     const setupRoute = isPasswordSetupRoute(window.location);
+    const loadOnMount = !confirmRoute.current && shouldLoadResidentWorkspace(window.location);
     if (confirmRoute.current) {
       // Drop the secret from browser history before rendering; no network exchange.
       window.history.replaceState({}, document.title, "/confirm-password");
@@ -160,6 +161,10 @@ export default function App() {
       if (confirmRoute.current) return;
       if (event === "PASSWORD_RECOVERY") { startPasswordSetup(session); return; }
       if (isPasswordSetupRoute(window.location)) { if (session) startPasswordSetup(session); return; }
+      // The explicit mount refresh already reads the current session. Replaying
+      // INITIAL_SESSION would queue a second full workspace behind that load.
+      // Later auth events and post-save refreshes still get a fresh read.
+      if (loadOnMount && event === "INITIAL_SESSION") return;
       if (session && shouldLoadResidentWorkspace(window.location)) refresh();
       else setWorkspace(null);
     });

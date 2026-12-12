@@ -1,0 +1,48 @@
+name: Resident Corner release
+on:
+  pull_request:
+    branches: [main]
+  merge_group:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rc-release-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  release:
+    name: RC release checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    env:
+      TZ: Asia/Bangkok
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install locked dependencies and Thai fonts
+        run: |
+          npm install --global pnpm@11.25.0
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
+          sudo apt-get install -y fonts-thai-tlwg
+      - name: Run offline checks on synthetic data
+        run: pnpm run qa:release
+      - name: Keep synthetic screenshots and measurements for review
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rc-qa-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            qa-results/ui/**/*.png
+            qa-results/perf/*.png
+            qa-results/perf/metrics.json
+            qa-results/recovery.json
+          retention-days: 7
+          if-no-files-found: warn
