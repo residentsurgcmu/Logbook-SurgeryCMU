@@ -5,7 +5,6 @@ import {isSupervisor,projectMap,readPrefs,savePrefs,replay,tones,lights} from '.
 import {Btn} from './Icons.jsx';
 import {Flat} from './Flat.jsx';
 import {SelectSeat,SeatInfo,Find,Spotlight,Timeline,useTimeline,Draft,useDraft,Pulse} from './Tools.jsx';
-import {SeatQR} from './SeatQR.jsx';
 import {download,snapshot} from './exports.js';
 import './room.css';
 
@@ -17,7 +16,7 @@ class SceneBoundary extends React.Component {
   componentDidCatch(){Scene=newScene();this.props.failed()}
   render(){return this.state.failed?null:this.props.children}
 }
-const regular={seat:'เลือกที่นั่ง',search:'ค้นหาในผัง',qr:'QR ประจำโต๊ะ',walk:'เดินชมที่นั่ง',compare:'เปรียบเทียบที่นั่ง',camera:'แสงและมุมโปรด'};
+const regular={seat:'เลือกที่นั่ง',search:'ค้นหาในผัง',walk:'เดินชมที่นั่ง',compare:'เปรียบเทียบที่นั่ง',camera:'แสงและมุมโปรด'};
 const supervisor={pulse:'ภาพรวมการเช็กอิน',clock:'เวลาเช็กอิน',academic:'ชั้นปีและอาจารย์',roles:'ไฮไลต์บทบาท'};
 const management={snapshot:'บันทึกภาพผัง',draft:'จัดผังฉบับร่าง'};
 const legend={clock:{early:'✓ ตรงเวลา',late:'+ ตั้งแต่เวลาเกณฑ์',unknown:'– ไม่มีข้อมูล'},academic:{'PGY 1':'1 · PGY 1','PGY 2':'2 · PGY 2','PGY 3':'3 · PGY 3','PGY 4':'4 · PGY 4',Staff:'S · Staff'}};
@@ -103,7 +102,7 @@ export default function Room({map,onSeat,manage=false,busy=false,paused=false,re
     if(edit){draft.setItem(k);return;}
     if(historical||snap)return;
     if(walk){select(k);if(step===1)fly({k,zoom:2.6,speed:700});return;}
-    if(['qr','search','pulse'].includes(tool))return fromTool(k);
+    if(['search','pulse'].includes(tool))return fromTool(k);
     choose(k);
   }
   function capture(){
@@ -151,14 +150,12 @@ export default function Room({map,onSeat,manage=false,busy=false,paused=false,re
             <Btn onClick={()=>change('compare')}>เทียบมุมมอง</Btn>
           </div>}
           <div className="r4-line">
-            <Btn icon="expand" onClick={()=>change('qr')}>QR โต๊ะ</Btn>
             {focus&&<Btn icon="loc" onClick={()=>{setThree(true);fly({k:focus,zoom:3,speed:940})}}>ซูมไปที่ {focus}</Btn>}
             <Btn icon="tint" onClick={()=>change('camera')}>ตั้งค่ามุมมอง</Btn>
           </div>
           {supervisorView&&<Btn onClick={()=>change('pulse')}>ภาพรวมการเช็กอิน</Btn>}
         </>}
         {tool==='search'&&<Find map={map} choose={fromTool}/>}
-        {tool==='qr'&&<SeatQR pick={fromTool} focus={focus} admin={admin}/>}
         {walk&&<>
           <SelectSeat title="เดินชม" seat={focus} pick={pick}/>
           <div className="r4-line">{['ทั้งห้อง','แถวที่นั่ง','ระดับตา'].map((title,i)=><Btn key={title} aria-pressed={step===i} onClick={()=>advance(i)}>{title}</Btn>)}</div>
