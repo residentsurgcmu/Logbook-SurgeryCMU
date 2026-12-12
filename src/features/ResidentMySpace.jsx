@@ -3,6 +3,7 @@ import { UpcomingCalendar } from "./ResidentCalendar";
 import React, { useId, useMemo, useState } from "react";
 import { buildMySpace, PBA_TARGET, PBA_YEAR_TARGET, STUCK_TEXT } from "../mySpace";
 import { assessmentDisplayName, assessmentTopic } from "../mySpacePresentation";
+import { SettingsIcon } from "../components/Icons";
 import AssessmentTopicIcon from "../components/AssessmentTopicIcon";
 import { academicYearStart, thaiDate } from "../residentAssessmentRules";
 import RoundHistory, { RoundHistorySummary, useRoundHistory } from "./RoundHistory";
@@ -12,7 +13,7 @@ import MySpaceLayoutSettings from "./MySpaceLayoutSettings";
 import ResidentStudioCard from "./ResidentStudioCard";
 import { MY_SPACE_CARD_LABELS, MY_SPACE_CARD_ORDER, loadMySpacePreferences, saveMySpacePreferences, withMySpaceCardSize } from "../mySpaceLayouts";
 
-const TABS = [["overview", "ภาพรวม"], ["monthly", "ผลรายเดือน"], ["assessment", "EPA / PBA"], ["exams", "ผลสอบ"], ["attendance", "การประชุม"]];
+const TABS = [["overview", "ภาพรวม"], ["monthly", "ผลรายเดือน", "รายเดือน"], ["assessment", "EPA / PBA", "EPA/PBA"], ["exams", "ผลสอบ"], ["attendance", "การประชุม", "ประชุม"]];
 const statusText = { reached: "ถึงเกณฑ์แล้ว", finished: "ประเมินเสร็จแล้ว", waiting: "รอประเมิน", stuck: "ใช้ครบจำนวนครั้ง", open: "ยังไม่ถึงเกณฑ์", empty: "ยังไม่ส่ง", unknown: "ยังโหลดไม่ได้" };
 
 function TopicLabel({ item }) {
@@ -87,7 +88,7 @@ export default function ResidentMySpace(props) {
   return <ResidentMySpaceAccount key={props.workspace.user.id} {...props} />;
 }
 
-function ResidentMySpaceAccount({ monthlyNotice, onReadNotice, onLeaveNotice, noticeReadError, workspace, onOpenHistory, onOpenRequest, onOpenSubmittedRequests, submittedRequestsLink, onNavigate }) {
+function ResidentMySpaceAccount({ monthlyNotice, onReadNotice, noticeReadError, workspace, onOpenHistory, onOpenRequest, onOpenSubmittedRequests, submittedRequestsLink, onNavigate }) {
   const [noticeTarget, setNoticeTarget] = useState(monthlyNotice);
   const yearStart = academicYearStart(new Date());
   const [tab, setTab] = useState(monthlyNotice ? "monthly" : "overview"), [filter, setFilter] = useState("all"), [allPba, setAllPba] = useState(false);
@@ -115,11 +116,16 @@ function ResidentMySpaceAccount({ monthlyNotice, onReadNotice, onLeaveNotice, no
   const { counters } = data;
   const matches = (item) => filter === "all" || (filter === "waiting" ? item.state === "waiting" : filter === "finished" ? ["reached", "finished"].includes(item.state) : ["empty", "open", "stuck"].includes(item.state));
   const epa = data.board.epa.filter(matches), pba = data.board.pba.forms.filter(matches);
+  function clearNoticeUrl() {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("monthlyNotice")) return;
+    url.searchParams.delete("monthlyNotice");
+    window.history.replaceState(window.history.state, "", url);
+  }
   const changeTab = (next) => {
     if (noticeTarget && next !== "monthly") {
+      clearNoticeUrl();
       setNoticeTarget(null);
-      const url = new URL(window.location.href); url.searchParams.delete("monthlyNotice");
-      window.history.replaceState(window.history.state, "", url);
     }
     setTab(next); setFilter("all"); setAllPba(false);
   };
@@ -154,10 +160,31 @@ function ResidentMySpaceAccount({ monthlyNotice, onReadNotice, onLeaveNotice, no
   };
 
   return <div className="ms-page">
-    <div className="ms-page-heading"><div><h1>My space</h1><p>{data.greeting.name || "Resident"}{data.greeting.pgy ? ` · PGY ${data.greeting.pgy}` : ""} · {data.year.label}</p></div>
-      <div className="ms-heading-actions">{!plain && <button type="button" className="primary-button" onClick={onOpenRequest}>ส่งแบบประเมิน</button>}
-        <button type="button" className="secondary-button" onClick={() => setDraft(preferences)}><span aria-hidden="true">⚙ </span>จัดหน้า</button>
+    <div className="ms-page-heading">
+      <div>
+        <h1>My space</h1>
+        <p>{data.greeting.name || "Resident"}{data.greeting.pgy ? ` · PGY ${data.greeting.pgy}` : ""} · {data.year.label}</p>
       </div>
+      <div className="ms-tabs" role="tablist" aria-label="หมวดใน My space">
+        {sections.map(([key, label, short], index) => <button type="button" role="tab" key={key} id={`${id}-tab-${key}`} aria-label={label}
+          tabIndex={tab === key ? 0 : -1} aria-selected={tab === key} aria-controls={`${id}-panel`} onClick={() => changeTab(key)} onKeyDown={(event) => {
+            if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+            event.preventDefault();
+            const count = sections.length;
+            const next = event.key === "Home" ? 0 : event.key === "End" ? count - 1 : (index + (event.key === "ArrowRight" ? 1 : -1) + count) % count;
+            changeTab(sections[next][0]);
+            event.currentTarget.parentElement.children[next].focus();
+          }}>{short ? <><span className="ms-tab-long">{label}</span><span className="ms-tab-short">{short}</span></> : label}</button>)}
+      </div>
+      <label className="ms-section-picker">หมวดใน My Space
+        <select aria-controls={`${id}-panel`} value={tab} onChange={(event) => changeTab(event.target.value)}>
+          {sections.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        </select>
+      </label>
+      {tab === "overview" && <div className="ms-heading-actions">
+        {!plain && <button type="button" className="primary-button" onClick={onOpenRequest}>ส่งแบบประเมิน</button>}
+        <button type="button" className="secondary-button" onClick={() => setDraft(preferences)}><SettingsIcon size={18} /> จัดหน้า</button>
+      </div>}
     </div>
     {storageFailed && <p role="status" className="ms-note">ใช้รูปแบบนี้ได้ในหน้านี้ แต่เบราว์เซอร์ไม่อนุญาตให้บันทึกการตั้งค่า</p>}
     {draft && <MySpaceLayoutSettings draft={draft} setDraft={setDraft} name={data.greeting.name} pgy={data.greeting.pgy} onClose={() => setDraft(null)} onSave={() => {
@@ -165,30 +192,13 @@ function ResidentMySpaceAccount({ monthlyNotice, onReadNotice, onLeaveNotice, no
       applyPreferences(draft);
       setDraft(null);
     }} />}
-    <div className="ms-tabs" role="tablist" aria-label="หมวดใน My space">
-      {sections.map(([key, label], index) => <button type="button" role="tab" key={key} id={`${id}-tab-${key}`}
-        tabIndex={tab === key ? 0 : -1} aria-selected={tab === key} aria-controls={`${id}-panel`} onClick={() => changeTab(key)} onKeyDown={(event) => {
-          if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-          event.preventDefault();
-          const count = sections.length;
-          const next = event.key === "Home" ? 0 : event.key === "End" ? count - 1 : (index + (event.key === "ArrowRight" ? 1 : -1) + count) % count;
-          changeTab(sections[next][0]);
-          event.currentTarget.parentElement.children[next].focus();
-        }}>{label}</button>)}
-    </div>
-    <label className="ms-section-picker">หมวดใน My Space
-      <select aria-controls={`${id}-panel`} value={tab} onChange={(event) => changeTab(event.target.value)}>
-        {sections.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-      </select>
-    </label>
     <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-tab-${tab}`}>
       {!plain && (tab === "assessment" || tab === "overview") && <>
         {counters.waitingUnknown > 0 && <p className="ms-note" role="status">มีคำขอรอประเมินที่ระบุประเภท EPA/PBA ไม่ได้ {counters.waitingUnknown} คำขอ กรุณาตรวจรายการในประวัติหรือติดต่อ Admin</p>}
         {!data.epaAvailable && <p className="ms-note" role="status">ยังโหลดความคืบหน้า EPA ไม่ได้ ลองรีเฟรชหน้านี้ ส่วนอื่นยังใช้ได้ตามปกติ</p>}
       </>}
       {tab === "monthly" && <>
-        {noticeTarget && <button type="button" className="ms-link" onClick={onLeaveNotice}>กลับไป My Space</button>}
-        <MonthlyEvaluation key={noticeTarget || accountId} role="resident" noticeId={noticeTarget} onReadNotice={onReadNotice} />
+        <MonthlyEvaluation key={noticeTarget || accountId} role="resident" noticeId={noticeTarget} onReadNotice={onReadNotice} onChangePeriod={clearNoticeUrl} />
         {noticeTarget && noticeReadError && <p role="alert">{noticeReadError} <button type="button" className="ms-link" onClick={() => onReadNotice([monthlyNotice])}>ลองอีกครั้ง</button></p>}
       </>}
       {tab === "overview" && plain && <div className="ms-board-overview"><article className="ms-board-plain"><h2>Board Checklist</h2><Metrics counters={counters} /></article>{cards.radar}</div>}

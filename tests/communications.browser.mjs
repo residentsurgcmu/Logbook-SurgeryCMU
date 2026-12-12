@@ -40,6 +40,7 @@ async function context(actor,width,height){
       const template={id:"epa-fixture",template_code:"EPA-1",template_type:"EPA",title:"การประเมินผู้ป่วยบาดเจ็บ",score_options:["L1","L2","L3","L4","L5"],
         criteria:[{id:"criterion",criterion_code:"1",criterion_text:"ประเมินผู้ป่วยเบื้องต้น"}]};
       return route.fulfill({json:{profiles:[people.a,people.staff],templates:[template],
+        epaProgress:[{template_id:template.id,template_code:template.template_code,met:false,attempts_used:0,attempts_cap:3,attempts_this_year:0}],
         requests:rows.map(r=>({...r,template_id:template.id,assessment_date:"2026-12-11",attempt_number:1,procedure_or_activity:"กิจกรรมฝึกประเมินตัวอย่าง"})),
         assessments:rows.filter(r=>r.assessment_id).map(r=>({id:r.assessment_id,template_id:template.id,resident_id:r.resident_id,evaluator_id:r.staff_id,
           signed_at:r.submitted_at,resident_pgy:2,overall_outcome:"ผ่าน",resident_assessment_scores:[{criterion_id:"criterion",score:"L4"}]}))}});
@@ -54,7 +55,9 @@ async function context(actor,width,height){
       if(endpoint==="rc_push_open")return route.fulfill({contentType:"application/json",body:JSON.stringify(await f.scalar(actor,"select public.rc_push_open($1)",[p.p_job]))});
       if(endpoint==="list_resident_calendar_events")return route.fulfill({json:await f.scalar(actor,"select public.list_resident_calendar_events($1,$2,$3)",[p.p_from,p.p_to,p.p_admin])});
       if(endpoint==="rc_monthly_notice_result"){const value=await f.scalar(actor,"select public.rc_monthly_notice_result($1)",[p.p_notice]);return route.fulfill({contentType:"application/json",body:JSON.stringify(value)});}
-      if(endpoint==="rc_monthly_results")return route.fulfill({json:await f.call(actor,"select * from public.rc_monthly_results()")});
+      // This fixture has unit publications only. Mirror the combined history RPC's source column.
+      if(endpoint==="rc_resident_monthly_results")return route.fulfill({json:await f.call(actor,"select 'unit' as source, m.* from public.rc_monthly_results() m order by month desc, unit")});
+      if(endpoint==="rc_monthly_record" && p.p_action==="ack")return route.fulfill({json:await f.monthly(actor,p.p_round,"ack")});
       if(endpoint==="resident_notifications"){
         const ids=(u.searchParams.get("id")||"").replace(/^in\.\(|\)$/g,"").split(",").filter(Boolean);
         if(req.method()==="PATCH")return route.fulfill({json:await f.call(actor,"update public.resident_notifications set read_at=now() where id=any($1::uuid[]) and recipient_id=$2 and read_at is null returning id,read_at",[ids,actor.id])});
@@ -73,6 +76,62 @@ async function nav(o,label,width){
 }
 async function snap(page,name){if(shots){await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:shots+"/"+name+".png"});}}
 async function layout(page){assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);}
+async function checkMonthlyNavigation(page,round,notice,width) {
+  const section=async name=>{
+    const picker=page.locator(".ms-section-picker select");
+    if(await picker.isVisible())await picker.selectOption({label:name});
+    else await page.getByRole("tab",{name,exact:true}).click();
+  };
+  const ackAt=id=>f.scalar(people.a,"select acknowledged_at from public.rc_monthly_results() where round_id=$1",[id]);
+  const period=page.getByRole("combobox",{name:"เดือนและหน่วย"});
+  const card=page.locator(".ms-monthly-result");
+  const nav=page.locator(".ms-tabs:visible, .ms-section-picker:visible");
+  await page.evaluate(()=>document.fonts.ready);
+  const top=(await nav.boundingBox()).y;
+  assert.equal(await btn(page,"กลับไป My Space").count(),0);
+  await section("ภาพรวม");
+  await btn(page,"จัดหน้า").waitFor();
+  assert.equal((await nav.boundingBox()).y,top,"the section switcher stays in place");
+  assert.ok(!new URL(page.url()).searchParams.has("monthlyNotice"));
+  await section("ผลรายเดือน");
+  await card.waitFor();
+  assert.equal((await nav.boundingBox()).y,top);
+  assert.equal(await btn(page,"จัดหน้า").count(),0);
+  assert.equal(await btn(page,"กลับไป My Space").count(),0);
+  await layout(page);
+  if(width!==390)return;
+
+  // A second unit sorts ahead of UGI. The link must still open the original round.
+  const other=await f.prepareRound(people.a,"B&E");
+  await f.monthly(people.staff,other,"publish");
+  await page.goto(origin+"/?monthlyNotice="+notice);
+  await period.waitFor();
+  assert.equal(await period.inputValue(),round);
+  assert.equal(await ackAt(round),null);
+  await snap(page,"monthly-period-"+width);
+  await period.selectOption(other);
+  assert.ok(!new URL(page.url()).searchParams.has("monthlyNotice"));
+  assert.equal(await ackAt(other),null);
+  await btn(page,"รับทราบผล").click();
+  await btn(page,"รับทราบแล้ว").waitFor();
+  assert.ok(await ackAt(other));
+  assert.equal(await ackAt(round),null);
+  await page.getByRole("button",{name:/^เปิดการแจ้งเตือน/}).first().click();
+  await page.getByRole("button",{name:"ประวัติทั้งหมด",exact:true}).click();
+  await page.locator('a[href="?monthlyNotice='+notice+'"]').click();
+  await period.waitFor();
+  assert.equal(await period.inputValue(),round);
+  assert.equal(await ackAt(round),null);
+  assert.ok(await f.scalar(people.a,"select read_at from public.resident_notifications where id=$1",[notice]));
+
+  // An invalid notice must not fall back to this account's published history.
+  await page.goto(origin+"/?monthlyNotice="+randomUUID());
+  await page.getByText("ไม่พบรายการที่เปิดได้",{exact:true}).waitFor();
+  assert.equal(await card.count(),0);
+  await section("ภาพรวม");await section("ผลรายเดือน");
+  await period.waitFor();
+  assert.equal(await period.inputValue(),other);
+}
 try{
   if(shots)await mkdir(shots,{recursive:true});
   for(const [width,height] of [[390,844],[1440,900],[320,640]]){
@@ -171,6 +230,7 @@ try{
       await a.page.goto(origin+"/?monthlyNotice="+notice);await a.page.getByRole("heading",{name:/ผลประจำเดือน/}).waitFor();
       assert.ok(await a.page.getByText(new RegExp(unit)).count());await snap(a.page,"result-"+width);
       assert.equal(await f.scalar(people.a,"select (public.rc_monthly_notice_result($1)->>'acknowledged_at')",[notice]),null);
+      await checkMonthlyNavigation(a.page,round,notice,width);
       await f.device(people.a,"remove",installation.id);
       console.log("PASS",width,height,"Mailbox / active & closed scan / per-type and master Push / exact Grand Round and monthly result");
     }finally{await a.ctx.close();await box.ctx.close();}

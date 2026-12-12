@@ -42,9 +42,10 @@ function Review({r,run}) {
    <MonthlyDecisionFields value={d} update={set}/>
    <button>ยืนยันมติเพื่อลงนาม</button></form>;
 }
-export default function MonthlyEvaluation({role, evaluator, noticeId, onReadNotice}) {
+export default function MonthlyEvaluation({role, evaluator, noticeId, onReadNotice, onChangePeriod}) {
  const personal=role==='resident';
  const [data,setData]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[version,refresh]=useState(0);
+ const [noticeRound, setNoticeRound] = useState(null);
  useEffect(() => {
    let live = true;
    async function load() {
@@ -53,9 +54,23 @@ export default function MonthlyEvaluation({role, evaluator, noticeId, onReadNoti
          ? await supabase.rpc('rc_monthly_notice_result', {p_notice: noticeId})
          : await supabase.rpc(personal ? 'rc_resident_monthly_results' : 'rc_monthly_workspace');
        if (response.error) throw response.error;
+       if (!live) return;
+       let rows = response.data;
+       if (noticeId) {
+         // Resolve the recipient and revision first. A missing notice must never open a different result.
+         const target = response.data;
+         rows = target ? [target] : [];
+         if (target) {
+           setNoticeRound(target.round_id);
+           const history = await supabase.rpc('rc_resident_monthly_results');
+           const matches = row => row.source === target.source && row.round_id === target.round_id;
+           if (!history.error && history.data?.some(matches)) {
+             rows = history.data.map(row => matches(row) ? target : row);
+           }
+         }
+       }
        if (live) {
-         const rows = noticeId ? (response.data ? [response.data] : []) : response.data;
-         setData(personal ? rows.map(row => ({ ...row, acknowledged: Boolean(row.acknowledged_at) })) : response.data);
+         setData(personal ? rows.map(row => ({ ...row, acknowledged: Boolean(row.acknowledged_at) })) : rows);
          setError('');
        }
      } catch (e) {
@@ -67,7 +82,7 @@ export default function MonthlyEvaluation({role, evaluator, noticeId, onReadNoti
  }, [personal, version, noticeId]);
  const openedNotice = useRef(null);
  useEffect(() => {
-   if (noticeId && data?.length === 1 && !error && openedNotice.current !== noticeId) {
+   if (noticeId && data?.length && !error && openedNotice.current !== noticeId) {
      openedNotice.current = noticeId;
      void onReadNotice?.([noticeId]);
    }
@@ -92,7 +107,7 @@ export default function MonthlyEvaluation({role, evaluator, noticeId, onReadNoti
    finally { setBusy(false); }
  }
  if (noticeId && data?.length === 0) return <section className="ms-card"><h2>ผลรายเดือน</h2><p>ไม่พบรายการที่เปิดได้</p></section>;
- if (personal) return <ResidentMonthlyResults rounds={data} error={error} busy={busy}
+ if (personal) return <ResidentMonthlyResults rounds={data} error={error} busy={busy} noticeRound={noticeRound} onChangePeriod={onChangePeriod}
    onRetry={()=>refresh(v=>v+1)} onAcknowledge={(id,source)=>run(id,'ack',{source})} />;
  const rounds=data?.rounds;
  return <section className="ms-card rc-monthly"><h2>ประเมินรายเดือน</h2>{error&&<p role="alert">{error}</p>}

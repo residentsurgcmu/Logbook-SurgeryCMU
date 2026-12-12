@@ -1240,7 +1240,7 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
           <section className="resident-panel"><h2>ผลรายเดือน</h2><p>ไม่พบรายการที่เปิดได้</p></section>
         ) : tab === "myspace" && workspace.user.role === "resident" ? (
           <ResidentMySpace key={monthlyNotice || "myspace"} monthlyNotice={monthlyNotice} onReadNotice={readNotification}
-            onLeaveNotice={() => goTo("myspace")} noticeReadError={readError}
+            noticeReadError={readError}
             onNavigate={navigate}
             workspace={workspace}
             onOpenHistory={() => goTo("history")}

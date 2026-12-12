@@ -5,13 +5,18 @@
 .ms-page h2 { margin:0; font-size:clamp(1.125rem,1.9cqi,1.25rem); line-height:1.45; color:var(--resident-ink, var(--text)); }
 .ms-page h3 { margin:0; font-size:0.9375rem; line-height:1.5; color:var(--resident-ink, var(--text)); }
 .ms-page p { margin:6px 0; line-height:1.55; overflow-wrap:anywhere; }
-.ms-page-heading { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:.625rem 1rem; margin:0 0 .875rem; }
+.ms-page-heading { display:grid; grid-template-columns:minmax(0,1fr); align-items:center; gap:.875rem 1rem; margin-bottom:var(--ms-gap); }
 .ms-page-heading p { color:var(--resident-muted); font-size:0.875rem; margin:6px 0 0; }
 .ms-page-heading .primary-button { flex-shrink:0; }
-.ms-tabs { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(max-content,1fr); align-items:stretch; gap:.125rem; margin:0 0 var(--ms-gap); padding-bottom:.375rem; border-bottom:1px solid var(--line); }
+.ms-tabs { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(max-content,1fr); align-items:stretch; gap:.25rem; padding-bottom:.375rem; border-bottom:1px solid var(--line); }
+.ms-tab-short { display:none; }
+@container myspace (max-width:28rem) {
+  .ms-tab-long { display:none; }
+  .ms-tab-short { display:inline; }
+}
 .ms-tabs button { min-width:0; min-height:44px; padding:.375rem .125rem; border:0; border-radius:8px; background:transparent; font:inherit; font-size:.875rem; font-weight:700; line-height:1.45; color:var(--resident-muted); cursor:pointer; }
 .ms-section-picker { display:none; }
-.ms-tabs button[aria-selected="true"] { background:var(--brand-soft); color:var(--resident-green); }
+.ms-tabs button[aria-selected="true"] { background:var(--brand-soft); color:var(--resident-green); box-shadow:inset 0 -3px var(--brand); }
 .ms-tabs button:hover { color:var(--resident-green); }
 .ms-tabs button:focus-visible, .ms-link:focus-visible, .ms-form-row summary:focus-visible, .ms-rules summary:focus-visible { outline:3px solid var(--focus); outline-offset:3px; }
 .ms-overview-grid, .ms-assessment-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--ms-gap); align-items:start; }
@@ -100,7 +105,7 @@
 
 /* Layout preferences only change the Resident overview. */
 .ms-heading-actions { display:flex; flex-wrap:wrap; gap:8px; }
-.ms-heading-actions > button { min-height:44px; }
+.ms-heading-actions > button { display:inline-flex; align-items:center; justify-content:center; gap:.5rem; min-height:44px; max-width:100%; overflow-wrap:anywhere; }
 .ms-layout-grid { display:grid; grid-template-columns:minmax(0,1fr); align-items:start; gap:var(--ms-gap); }
 .ms-layout-card { min-width:0; position:relative; }
 .ms-layout-card .ms-card > h2:first-child,.ms-layout-card .ms-card > .ms-card-heading:first-child { padding-inline-end:42px; }
@@ -185,21 +190,18 @@
 .ms-studio-settings { margin-top:14px; }
 .ms-studio-settings .ms-studio-card { margin-top:8px; }
 
-.ms-page-heading > div, .ms-monthly-heading > *, .ms-monthly-result > * { min-width:0; }
+.ms-page-heading > div, .ms-monthly-result > * { min-width:0; }
 .ms-page-heading h1, .ms-page :is(h2,h3,label,dd,dt) { overflow-wrap:anywhere; }
 .ms-page :is(select, input) { max-width:100%; min-width:0; }
 .ms-heading-actions > button { white-space:normal; }
 .ms-board-overview { display:grid; gap:var(--ms-gap); align-items:start; }
 .ms-board-plain { width:100%; }
-.ms-monthly-heading { display:flex; flex-wrap:wrap; gap:.75rem 1.5rem; justify-content:space-between; align-items:center; margin-bottom:var(--ms-gap); }
-.ms-monthly-heading label, .ms-section-picker { color:var(--resident-muted); font-size:.875rem; font-weight:600; }
-.ms-monthly-heading label { display:grid; gap:.25rem; max-width:100%; }
-.ms-period-control { display:block; position:relative; min-width:0; }
-.ms-period-caption { display:none; }
+.ms-section-picker { color:var(--resident-muted); font-size:.875rem; font-weight:600; }
+.ms-period-control { display:block; position:relative; min-width:0; margin-bottom:.75rem; font-weight:700; }
 .ms-monthly select, .ms-section-picker select { width:100%; min-height:44px; padding:.45rem .625rem; border:1px solid var(--line-strong); border-radius:8px; background:var(--surface); color:var(--resident-ink); font:inherit; font-size:1rem; }
-.ms-monthly-result { display:grid; align-items:start; gap:var(--ms-gap); }
+.ms-monthly-result { display:grid; grid-template-columns:minmax(0,1fr); align-items:start; gap:var(--ms-gap); }
 .ms-monthly .ms-card { margin:0; }
-.ms-monthly .ms-monthly-period { margin:0 0 .375rem; color:var(--resident-muted); font-size:.9375rem; font-weight:600; }
+.ms-monthly .ms-monthly-period { margin:0 0 .625rem; font-size:1.125rem; font-weight:700; }
 .ms-monthly .ms-outcome { display:inline-block; max-width:100%; padding:.25rem .625rem; border-radius:.375rem; font-size:1.125rem; }
 .ms-outcome-pass { color:var(--success); background:var(--success-soft); }
 .ms-outcome-fail { color:var(--danger); background:var(--danger-soft); }
@@ -209,11 +211,11 @@
 .ms-monthly-notes dt:not(:first-child) { margin-top:.75rem; }
 .ms-monthly-notes dd { margin:.2rem 0 0; line-height:1.6; white-space:pre-line; }
 .ms-monthly-ack { padding-top:.75rem; border-top:1px solid var(--line); color:var(--resident-muted); }
-.ms-monthly-ack button { margin:0; }
+.ms-monthly-ack button { margin:0; width:100%; font-size:1rem; }
 .ms-monthly-ack button[aria-disabled="true"] { color:var(--resident-muted); border-color:var(--line); background:var(--canvas); cursor:default; }
 .ms-monthly-graph figcaption { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:.375rem .75rem; font-size:1.125rem; font-weight:700; }
 .ms-monthly-graph figcaption span { font-size:.875rem; font-weight:500; color:var(--resident-muted); }
-.ms-monthly-scores { display:grid; gap:.65rem; margin:.75rem 0; }
+.ms-monthly-scores { display:grid; gap:.75rem; margin:.875rem 0 0; }
 .ms-monthly-scores > div { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.15rem .5rem; align-items:baseline; }
 .ms-monthly-scores dt, .ms-monthly-scores dd { margin:0; font-size:.9375rem; line-height:1.55; }
 .ms-monthly-scores dd { text-align:end; font-variant-numeric:tabular-nums; }
@@ -222,20 +224,27 @@
 .ms-monthly-bar progress::-webkit-progress-bar { background:var(--brand-soft); }
 .ms-monthly-bar progress::-webkit-progress-value { background:var(--brand); }
 .ms-monthly-bar progress::-moz-progress-bar { background:var(--brand); }
-.ms-monthly-graph h3 { border-top:1px solid var(--line); padding-top:.875rem; margin-top:1rem; }
-.ms-monthly-graph > p:last-child { margin-bottom:0; }
+.ms-monthly-documents h3 { font-size:1.125rem; }
+.ms-monthly-documents .ms-muted { margin:1rem 0 0; }
+@container myspace (width < 40rem) {
+  .ms-heading-actions > button { flex:1 1 auto; font-size:.9375rem; }
+}
 @container myspace (min-width:40rem) {
-  .ms-tabs { display:flex; flex-wrap:wrap; gap:.25rem; }
+  .ms-page-heading { grid-template-columns:minmax(0,1fr) auto; }
+  .ms-heading-actions { grid-area:1 / 2; }
+  .ms-tabs { grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:.25rem; }
   .ms-tabs button { padding-inline:1rem; font-size:.9375rem; }
   .ms-board-overview { grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); }
 }
 @container myspace (min-width:44rem) {
-  .ms-monthly-result { grid-template-columns:minmax(0, .85fr) minmax(0,1.15fr); }
+  .ms-monthly-result { grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); }
+  .ms-monthly-graph { grid-area:1 / 2 / 3 / 3; display:flex; flex-direction:column; align-self:stretch; }
+  .ms-monthly-graph .ms-monthly-scores { flex:1; align-content:space-between; }
+  .ms-monthly-ack button { width:auto; }
 }
 @container myspace (max-width:21.5rem) {
   .ms-tabs { display:none; }
-  .ms-section-picker { display:grid; gap:.25rem; margin-bottom:var(--ms-gap); }
-  .ms-monthly-heading label { width:100%; }
+  .ms-section-picker { display:grid; gap:.25rem; }
   .ms-private-summary, .ms-progress-heading { flex-wrap:wrap; }
 }
 @container mscard (max-width:30rem) {
@@ -259,10 +268,8 @@
   }
 }
 
-/* Keep the platform month picker and let its visible label wrap in narrow space. */
-@container myspace (max-width:26rem) {
-  .ms-period-control select { position:absolute; inset:0; height:100%; opacity:0; z-index:1; cursor:pointer; }
-  .ms-period-caption { display:flex; align-items:center; justify-content:space-between; gap:.625rem; min-height:44px; padding:.45rem .75rem; border:1px solid var(--line-strong); border-radius:8px; background:var(--surface); color:var(--resident-ink); font-size:1rem; line-height:1.5; overflow-wrap:anywhere; }
-  .ms-period-caption::after { content:""; flex:0 0 .42em; width:.42em; height:.42em; margin-inline-end:.125em; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg); }
-  .ms-period-control:focus-within .ms-period-caption { outline:2px solid var(--focus); outline-offset:2px; }
-}
+/* Use the native picker but allow long unit names to wrap inside the summary card. */
+.ms-period-control select { position:absolute; inset:0; height:100%; opacity:0; z-index:1; cursor:pointer; }
+.ms-period-caption { display:flex; align-items:center; justify-content:space-between; gap:.625rem; min-height:44px; padding:.45rem .75rem; border:1px solid var(--line-strong); border-radius:8px; background:var(--surface); color:var(--resident-ink); font-size:1rem; line-height:1.5; overflow-wrap:anywhere; }
+.ms-period-caption::after { content:""; flex:0 0 .42em; width:.42em; height:.42em; margin-inline-end:.125em; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg); }
+.ms-period-control:focus-within .ms-period-caption { outline:2px solid var(--focus); outline-offset:2px; }
