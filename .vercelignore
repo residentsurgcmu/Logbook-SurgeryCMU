@@ -4,3 +4,5 @@
 .playwright-cli/
 supabase/.temp/
 design/
+
+qa-results/

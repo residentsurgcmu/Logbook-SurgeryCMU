@@ -32,3 +32,6 @@ supabase/.temp/
 
 # Generated standalone local review build
 preview-dist/
+
+# Only synthetic browser and performance artifacts
+/qa-results/

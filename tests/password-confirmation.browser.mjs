@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const browser = await chromium.launch({headless:true, ...(process.env.RC04_CHROME ? {executablePath:process.env.RC04_CHROME,args:['--no-sandbox','--disable-dev-shm-usage']} : {})});
-const base='http://127.0.0.1:5180';
+const base=process.env.RC_TEST_ORIGIN || 'http://127.0.0.1:5180';
 try {
  for (const type of ['invite','recovery']) {
   const context=await browser.newContext({viewport:{width:390,height:844}}), page=await context.newPage(), calls=[];

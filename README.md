@@ -1,5 +1,7 @@
 # Resident Surgery EPA/PBA Assessment
 
+[Release checks](docs/release/quality.md) · [Backup and recovery](docs/release/recovery.md)
+
 ระบบประเมิน Resident ของภาควิชาศัลยศาสตร์ มหาวิทยาลัยเชียงใหม่ ใช้ EPA และ PBA จากโฟลเดอร์ `EPA/` และ `PBA/` เท่านั้น ไม่มีการแสดงหรือย้ายข้อมูล Student logbook เดิมในส่วนติดต่อผู้ใช้ใหม่
 
 ## สิ่งที่ระบบรองรับ
