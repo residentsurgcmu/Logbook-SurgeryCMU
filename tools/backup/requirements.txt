@@ -1,0 +1,4 @@
+boto3==1.44.23
+cryptography==50.0.0
+psycopg[binary]==3.3.10
+tink==1.16.1
