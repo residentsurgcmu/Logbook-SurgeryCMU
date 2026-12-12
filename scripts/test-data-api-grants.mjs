@@ -73,7 +73,7 @@ try {
       const marker = "select t.err_as('service_role', format($$insert into public.resident_profiles";
       assert.ok(sql.includes(marker));
       sql = sql.replace(marker, () => "grant select, insert, update, delete, truncate on all tables in schema public to service_role;\n" +
-        "grant truncate on private.rc_staff_signature_templates, private.rc_monthly_signed_documents to service_role;\n" + marker);
+        "grant truncate on private.rc_staff_signature_templates, private.rc_monthly_signed_documents, private.rc_push_jobs to service_role;\n" + marker);
       console.log('FIXTURE ONLY: legacy service privileges for old-Edge trigger probes; rollback removes them');
     }
     try { await db.exec(sql); } catch (error) { throw new Error(`${file}: ${error.code}: ${error.message}`); }

@@ -28,6 +28,7 @@ create table auth.users (
   recovery_token text default ''
 );
 create table auth.one_time_tokens (user_id uuid references auth.users(id), token_type text);
+create table auth.sessions (id uuid primary key, user_id uuid references auth.users(id), not_after timestamptz);
 create function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
 $$;

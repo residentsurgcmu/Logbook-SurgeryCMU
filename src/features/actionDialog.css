@@ -1,0 +1,36 @@
+body:has(.rc-confirm[open]) { overflow:hidden; }
+.case-modal.rc-confirm {
+  width:min(26rem,calc(100% - 28px));
+  max-width:calc(100% - 28px);
+  max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+  inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+  overscroll-behavior:contain;
+  --dialog-pad:clamp(16px,5vw,22px);
+}
+.rc-confirm::backdrop { background:rgb(9 34 28 / .54); }
+.rc-confirm .case-modal-head {
+  padding:12px 12px 8px var(--dialog-pad); border:0; gap:6px; flex:none;
+}
+.rc-confirm .case-modal-head h2 { font-size:1.2rem; line-height:1.35; text-wrap:balance; }
+.rc-confirm .case-modal-head .icon-button {
+  flex:none; width:44px; height:44px; border:0; background:transparent; box-shadow:none;
+}
+.rc-confirm .case-modal-body {
+  min-height:0; padding:0 var(--dialog-pad) var(--dialog-pad); overscroll-behavior:contain;
+}
+.rc-confirm p { margin:0; line-height:1.55; }
+.rc-confirm .form-error { margin-top:.75rem; }
+.rc-confirm-buttons { display:flex; gap:10px; flex-wrap:wrap; margin-top:1.25rem; }
+.rc-confirm-buttons button { flex:1 1 auto; min-height:46px; min-width:0; white-space:normal; overflow-wrap:anywhere; }
+.rc-confirm-buttons .danger-button { border-color:var(--danger); background:var(--danger); color:white; }
+.rc-confirm-buttons .danger-button:hover:not(:disabled) { background:#801818; }
+.rc-confirm :is(p, h2, dt, dd, strong) { overflow-wrap:anywhere; }
+.rc-confirm .rc-confirm-details {
+  margin:0 0 .9rem; display:grid; gap:.6rem; padding:.85rem;
+  background:var(--brand-soft); border-radius:var(--radius-md);
+}
+.rc-confirm-details dt { font-size:.875rem; color:var(--text-muted); }
+.rc-confirm-details dd { margin:0; line-height:1.45; color:var(--text); font-weight:650; }
+.rc-confirm p { text-wrap:pretty; }
+.rc-confirm .rc-confirm-buttons > button { margin:0; line-height:1.4; padding:.65rem .8rem; }
+.rc-monthly .rc-publish { margin-block:1rem; padding-bottom:1rem; border-bottom:1px solid var(--line); }

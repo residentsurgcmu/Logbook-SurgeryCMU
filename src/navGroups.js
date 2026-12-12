@@ -3,7 +3,7 @@ export const NAV_GROUPS = [
   ["พื้นที่ทำงาน", ["home", "myspace", "cases", "conference", "calendar", "schedule"]],
   ["การเรียนรู้และกิจกรรม", ["videos", "attendance", "round-admin"]],
   ["การประเมิน", ["request", "pending", "scan", "dashboard", "qr", "history", "exams", "monthly", "elective"]],
-  ["อื่นๆ", ["accounts", "notifications", "export", "admin", "appearance", "shortcuts"]],
+  ["อื่นๆ", ["accounts", "notifications", "mailbox", "export", "admin", "appearance", "shortcuts"]],
 ];
 
 export function groupNav(nav, role = "resident") {

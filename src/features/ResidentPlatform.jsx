@@ -2,6 +2,8 @@ import MonthlyEvaluation from "./MonthlyEvaluation";
 import { ElectiveOffice } from "./ElectiveOffice";
 import { electiveApi } from "../electiveOfficeApi";
 import { CaseModal } from "./CaseParts";
+import { ActionDialog } from "./ActionDialog";
+import { mailboxEnabled } from "../communicationConfig";
 import { SCHEDULE_TITLE } from "../embedLinkRules";
 import ResidentCalendar from "./ResidentCalendar";
 import RelayLogo from "../components/RelayLogo";
@@ -37,6 +39,10 @@ import {
 import ResidentExams from "./ResidentExams";
 import NotificationPreferences from "./NotificationPreferences";
 import AssessmentInbox from "./AssessmentInbox";
+import SupportMailbox from "./SupportMailbox";
+import { mailboxRequest, mailboxPages } from "../mailbox";
+import MonthlyPushSettings from "./MonthlyPushSettings";
+import PushDestination from "./PushDestination";
 import { buildAssessmentInbox } from "../assessmentInbox";
 import AdminFollowupPanel from "./AdminFollowupPanel";
 import useAdminFollowup from "./useAdminFollowup";
@@ -63,6 +69,7 @@ import {
   FileIcon,
   HomeIcon,
   KeyIcon,
+  MailIcon,
   MeetingIcon,
   MenuIcon,
   MicIcon,
@@ -230,7 +237,8 @@ function StaffDirectory({ staffDirectory, onInvite, busyEmail }) {
   );
 }
 
-function AdminAssessmentDeletion({ workspace, onRefresh }) {
+export function AdminAssessmentDeletion({ workspace, onRefresh }) {
+  const [reviewId, setReviewId] = useState(null);
   const residents = workspace.profiles.filter((profile) => profile.pgy);
   const [residentId, setResidentId] = useState(residents[0]?.id || "");
   const [password, setPassword] = useState("");
@@ -255,15 +263,9 @@ function AdminAssessmentDeletion({ workspace, onRefresh }) {
     [workspace.assessments, residentId],
   );
 
+  const review = assessments.find(row => row.id === reviewId);
   async function removeAssessment(assessment) {
-    const template = assessment.resident_template_definitions;
-    const description = `${template?.template_code || "EPA/PBA"} · ${assessment.procedure_or_activity || template?.title || "หัตถการที่เลือก"}`;
-    if (
-      !window.confirm(
-        `ยืนยันลบ ${description} ของ ${names.get(assessment.resident_id) || "Resident ที่เลือก"}? คะแนน ผลประเมิน และข้อมูลที่เชื่อมโยงจะถูกลบออกจากฐานข้อมูลและย้อนกลับไม่ได้`,
-      )
-    )
-      return;
+    if (!assessment || busyId || !password || assessment.resident_id !== residentId) return;
     setBusyId(assessment.id);
     setError("");
     setMessage("");
@@ -275,6 +277,7 @@ function AdminAssessmentDeletion({ workspace, onRefresh }) {
         password,
       );
       setPassword("");
+      setReviewId(null);
       setMessage("ลบหัตถการที่เลือกออกจากฐานข้อมูลแล้ว โดยไม่กระทบรายการอื่น");
       await onRefresh();
     } catch (nextError) {
@@ -348,7 +351,7 @@ function AdminAssessmentDeletion({ workspace, onRefresh }) {
                   <button
                     className="danger-button"
                     type="button"
-                    onClick={() => removeAssessment(assessment)}
+                    onClick={() => { setError(""); setReviewId(assessment.id); }}
                     disabled={!password || Boolean(busyId)}
                   >
                     {busyId === assessment.id ? "กำลังลบ…" : "ลบรายการนี้"}
@@ -373,6 +376,16 @@ function AdminAssessmentDeletion({ workspace, onRefresh }) {
           </tbody>
         </table>
       </div>
+      {review && <ActionDialog title="ลบผลประเมินนี้ถาวรหรือไม่" danger
+        details={[
+          ["Resident", names.get(review.resident_id)], ["แบบประเมิน", review.resident_template_definitions?.template_code || "EPA/PBA"],
+          ["กิจกรรม", review.procedure_or_activity || review.resident_template_definitions?.title],
+          ["วันที่", readableDate(review.assessment_date)], ["ผู้ประเมิน", names.get(review.evaluator_id)],
+        ]}
+        busy={Boolean(busyId)} pending="กำลังลบ…" cancel="กลับไปตรวจ" confirm="ลบผลถาวร"
+        onCancel={()=>setReviewId(null)} onConfirm={()=>removeAssessment(review)} error={error}>
+        <p>คะแนน ผลประเมิน และข้อมูลที่เชื่อมโยงจะถูกลบออกจากฐานข้อมูลและย้อนกลับไม่ได้</p>
+      </ActionDialog>}
     </section>
   );
 }
@@ -787,6 +800,7 @@ const navIcons = {
   attendance: CheckIcon,
   "round-admin": MeetingIcon,
   notifications: BellIcon,
+  mailbox: MailIcon,
   exams: FileIcon,
   export: DownloadIcon,
   admin: SettingsIcon,
@@ -808,14 +822,32 @@ function ShortcutLabel({ label }) {
     : label}</span>;
 }
 
+const exitPrompts = {
+  edited: { title:"ออกจากใบประเมินที่ยังไม่ได้ลงนาม?", message:"หากออกจากใบประเมินนี้ คะแนนและความเห็นที่กรอกไว้จะหายไป", cancel:"ประเมินต่อ", confirm:"ออกและทิ้งที่กรอก" },
+  request: { title:"ทิ้งคำขอประเมินหรือไม่", message:"คำขอนี้ยังไม่ได้ส่งให้ Staff หากออกจากหน้านี้ ข้อมูลที่กรอกไว้จะหายไป", cancel:"กรอกต่อ", confirm:"ทิ้งคำขอ" },
+  compose: { title:"ทิ้งร่างเรื่องที่แจ้งหรือไม่", message:"เรื่องนี้ยังไม่ได้ส่งให้ทีมดูแล หากออกจากหน้านี้ ข้อมูลที่กรอกไว้จะหายไป", cancel:"เขียนต่อ", confirm:"ทิ้งร่าง" },
+  reply: { title:"ทิ้งร่างคำตอบหรือไม่", message:"หากออกจากหน้านี้ ข้อความที่ยังไม่ได้ส่งจะหายไป", cancel:"เขียนต่อ", confirm:"ทิ้งร่าง" },
+};
+
 export default function ResidentPlatform({ theme = "horizon", onThemeChange, workspace, onRefresh, onLogout, renderModulePreview }) {
   const routeToken = parseResidentQrToken(window.location.pathname);
   // Read the attendance token once. RoundCheckIn clears it (and the URL) after
   // the first check-in so switching tabs or reloading never re-submits an
   // expired, rotating QR token.
   const [roundToken, setRoundToken] = useState(() => parseRoundToken(window.location.pathname));
+  const [mailboxThread,setMailboxThread] = useState(() => mailboxEnabled ? new URLSearchParams(location.search).get("mailboxThread") : null);
+  const [mailboxSource,setMailboxSource] = useState("");
+  const [mailSupport,setMailSupport] = useState(null);
+  useEffect(() => {
+    if (!mailboxEnabled || workspace.user.role !== "admin") return;
+    let live = true;
+    mailboxRequest("access").then(v => { if(live)setMailSupport(v.support); }).catch(() => { if(live)setMailSupport(false); });
+    return () => { live=false; };
+  },[mailboxEnabled,workspace.user.id,workspace.user.role]);
   const [monthlyNotice, setMonthlyNotice] = useState(() => new URLSearchParams(location.search).get("monthlyNotice"));
-  const initialTab = new URLSearchParams(location.search).has("fridayControl") ? "conference" : monthlyNotice ? "monthly-notice" :
+  const [pushJob,setPushJob] = useState(() => new URLSearchParams(location.search).get("pushEvent"));
+  const [calendarTarget,setCalendarTarget] = useState(null);
+  const initialTab = new URLSearchParams(location.search).has("fridayControl") ? "conference" : pushJob ? "push-event" : mailboxThread ? "mailbox" : monthlyNotice ? "monthly-notice" :
     workspace.user.role !== "admin" && roundToken ? "attendance" : workspace.user.role === "staff" && routeToken ? "scan" : "home";
   const [currentConference, setCurrentConference] = useState(null);
   const [conferenceRefresh, setConferenceRefresh] = useState(0);
@@ -887,12 +919,13 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
   }
   const [selectedRequest, setSelectedRequest] = useState(null);
   const exitState = useRef("");
-  const continueButton = useRef(null);
   const [pendingExit, setPendingExit] = useState(null);
-  function leaveAssessment(next) {
+  function guardExit(next) {
     if (exitState.current === "saving") return;
-    if (exitState.current === "edited") setPendingExit(() => next);
-    else next();
+    const prompt = exitPrompts[exitState.current];
+    if (!prompt) return next();
+    setMenuOpen(false);
+    setPendingExit({ prompt, next });
   }
   const [historyFocus, setHistoryFocus] = useState("completed");
   const [presentCase, setPresentCase] = useState(null);
@@ -944,6 +977,7 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
     nav.push(["attendance", "เช็คชื่อประชุม"]);
   nav.push(["cases", "New admissions"], ["conference", "ประชุมวันศุกร์"]);
   nav.push(["calendar", "ปฏิทินกิจกรรม"], ["notifications", "การแจ้งเตือน"]);
+  if (mailboxEnabled && (workspace.user.role !== "admin" || mailSupport)) nav.push(["mailbox",mailSupport ? "กล่องร่วมทีมดูแล" : "แจ้งปัญหา / ติดต่อ Admin"]);
   // Counts that need action are badges, not part of the label.
   if (workspace.user.role !== "resident") nav.push(["monthly", "ประเมินรายเดือน"]);
   if (workspace.user.role === "admin") nav.push(["elective", "ประเมิน Elective ภายนอก"]);
@@ -982,6 +1016,8 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
     qr: "QR ของฉัน",
     history: historyTitle,
     notifications: "การแจ้งเตือน",
+    "push-event": "การแจ้งเตือน",
+    mailbox: mailSupport ? "กล่องร่วมทีมดูแล" : "แจ้งปัญหา / ติดต่อ Admin",
     export: "Export ข้อมูลการประเมิน",
     admin: "จัดการระบบ Resident",
     attendance: "เช็คชื่อ MM & Grand Round",
@@ -1003,7 +1039,16 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
       setReadError("บันทึกสถานะอ่านแล้วไม่สำเร็จ กรุณาลองอีกครั้ง");
     }
   }, [workspace.user.id]);
+  function selectMailboxThread(id) {
+    const url = new URL(window.location.href);
+    if (id) url.searchParams.set("mailboxThread",id); else url.searchParams.delete("mailboxThread");
+    window.history.replaceState(window.history.state,"",url);
+    setMailboxThread(id); setMailboxSource("");
+  }
   function openInboxItem(item) {
+    if (mailboxEnabled && item.mailboxThreadId) {
+      goTo("mailbox"); selectMailboxThread(item.mailboxThreadId); return;
+    }
     if (item.monthlyNoticeId) {
       const url = new URL(window.location.href);
       url.searchParams.set("monthlyNotice", item.monthlyNoticeId);
@@ -1021,9 +1066,36 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
     }
   }
   function goTo(id, startAttendanceScan = false) {
-    leaveAssessment(() => openPage(id, startAttendanceScan));
+    // QR and a repeat tap keep the same draft mounted.
+    if ((page === "request" && (id === "qr" || id === "request")) ||
+        (page === "mailbox" && id === "mailbox" && !mailboxThread)) {
+      return openPage(id, startAttendanceScan);
+    }
+    guardExit(() => openPage(id, startAttendanceScan));
+  }
+  function resolvePush(target) {
+    if (target.kind==="friday_qr") {
+      openPage("attendance",false);
+    } else if (["grand_7","grand_3"].includes(target.kind)) {
+      openPage("calendar",false); setCalendarTarget(target);
+    } else if (["epa_request","epa_reminder"].includes(target.kind)) {
+      const request=workspace.requests.find(r=>r.id===target.request && r.staff_id===workspace.user.id && r.status==="pending");
+      if (!request || !workspace.templates.some(t=>t.id===request.template_id)) return false;
+      openPage("pending",false); setSelectedRequest(request); setInboxDestination({requestId:request.id});
+    } else if (target.kind==="epa_result") {
+      if (!workspace.assessments.some(a=>a.id===target.assessment && a.resident_id===workspace.user.id)) return false;
+      openPage("history",false); setHistoryFocus("completed"); setInboxDestination({assessmentId:target.assessment});
+    } else return false;
+    return true;
   }
   function openPage(id, startAttendanceScan) {
+    if (pushJob) {
+      const url=new URL(location.href); url.searchParams.delete("pushEvent");
+      window.history.replaceState(window.history.state,"",url); setPushJob(null);
+    }
+    setCalendarTarget(null);
+    if (mailboxThread) selectMailboxThread(null);
+    setMailboxSource("");
     if (monthlyNotice) {
       const url = new URL(window.location.href);
       url.searchParams.delete("monthlyNotice");
@@ -1134,7 +1206,7 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
             <span className="role-chip" aria-label={roleLabel[workspace.user.role]} title={roleLabel[workspace.user.role]}>
               {mobileMenu ? roleLabel[workspace.user.role].slice(0, 1) : roleLabel[workspace.user.role]}
             </span>
-            <button className="text-button corner-logout" type="button" onClick={() => leaveAssessment(onLogout)} aria-label="ออกจากระบบ" title="ออกจากระบบ">
+            <button className="text-button corner-logout" type="button" onClick={() => guardExit(onLogout)} aria-label="ออกจากระบบ" title="ออกจากระบบ">
               {mobileMenu ? <LogoutIcon size={20} /> : "ออกจากระบบ"}
             </button>
           </div>
@@ -1143,7 +1215,7 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
         {tab !== "myspace" && tab !== "cases" && <div className="page-heading">
           <div>
             <h1>{titles[tab]}</h1>
-            {tab !== "notifications" && <p>
+            {tab !== "notifications" && tab !== "push-event" && <p>
               {workspace.user.name}
               {workspace.user.pgy ? ` · PGY ${workspace.user.pgy}` : ""}
             </p>}
@@ -1151,6 +1223,13 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
         </div>}
         {tab === "home" ? (
           <ResidentCornerHome theme={theme} workspace={workspace} onNavigate={navigate} onOpenPendingRequests={() => goTo("pending-requests")} onOpenRequest={openScannedRequest} adminFollowupCount={worklist.count} personalUnreadCount={unreadCount} />
+        ) : tab === "push-event" ? (
+          <PushDestination job={pushJob} userId={workspace.user.id} onResolve={resolvePush} onOpenInbox={() => navigate("notifications")}/>
+        ) : tab === "mailbox" && mailboxEnabled ? (
+          workspace.user.role==="admin" && mailSupport===null ? <p role="status">กำลังเปิดกล่องร่วม…</p> :
+          <SupportMailbox user={workspace.user} access={Boolean(mailSupport)} threadId={mailboxThread} source={mailboxSource}
+            startNew={Boolean(mailboxSource)} onSelect={selectMailboxThread} onRead={readNotification}
+            exitState={exitState} guardExit={guardExit}/>
         ) : tab === "shortcuts" && canCustomize ? (
           <ShortcutSettings role={workspace.user.role} nav={nav} current={quickNav}
             onSave={async ids => {
@@ -1160,7 +1239,7 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
         ) : tab === "appearance" ? (
           <AppearanceSettings theme={theme} onThemeChange={onThemeChange} />
         ) : tab === "calendar" ? (
-          <ResidentCalendar key={workspace.user.id} user={workspace.user} onNavigate={navigate} />
+          <ResidentCalendar key={workspace.user.id} user={workspace.user} onNavigate={navigate} initialEvent={calendarTarget} />
         ) : tab === "schedule" ? (
           <ResidentSchedule user={workspace.user} onNavigate={navigate} />
         ) : ["videos", "accounts"].includes(tab) ? (
@@ -1183,7 +1262,7 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
           <section className="resident-panel"><h2>ผลรายเดือน</h2><p>ไม่พบรายการที่เปิดได้</p></section>
         ) : tab === "myspace" && workspace.user.role === "resident" ? (
           <ResidentMySpace key={monthlyNotice || "myspace"} monthlyNotice={monthlyNotice} onReadNotice={readNotification}
-            onLeaveNotice={() => goTo("myspace")} noticeReadError={readError}
+            noticeReadError={readError}
             onNavigate={navigate}
             workspace={workspace}
             onOpenHistory={() => goTo("history")}
@@ -1233,7 +1312,7 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
             onReloadRoster={refreshFollowup} initialAccount={linkedAccount} />
         ) : tab === "request" ? (
           <>
-            {!fromMySpace && <ResidentRequestForm onOpenQr={() => setShowQr(true)} workspace={workspace} onSaved={onRefresh} />}
+            {!fromMySpace && <ResidentRequestForm onOpenQr={() => setShowQr(true)} workspace={workspace} onSaved={onRefresh} exitState={exitState} />}
             <ResidentRequestHistory workspace={workspace} onRefresh={onRefresh}
               key={page} initialPending={page === "pending-requests"} onBackToMySpace={fromMySpace ? returnToMySpace : undefined} />
           </>
@@ -1249,7 +1328,7 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
                 await onRefresh();
               }}
               exitState={exitState}
-              onCancel={() => leaveAssessment(() => inboxDestination?.requestId === selectedRequest.id ? openPage("notifications", false) : setSelectedRequest(null))}
+              onCancel={() => guardExit(() => inboxDestination?.requestId === selectedRequest.id ? openPage("notifications", false) : setSelectedRequest(null))}
             />
           ) : (
             <>
@@ -1272,14 +1351,15 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
                 <summary>แจ้งเตือนการประเมินของฉัน{unreadCount > 0 && ` · ยังไม่อ่าน ${unreadCount}`}</summary>
                 {personalInboxOpen && personalInbox}
               </details>}
-            </> : <>
-              {personalInbox}
-              <details className="resident-panel inbox-preferences">
-                <summary>ตั้งค่าช่องทางแจ้งเตือน</summary>
+            </> : personalInbox}
+            <MonthlyPushSettings key={workspace.user.id} user={workspace.user}/>
+            <div className="notification-other-channels">
+              {!isAdmin && <details className="resident-panel inbox-preferences">
+                <summary>{workspace.user.role==="staff"?"ในเว็บและอีเมล":"การแจ้งเตือนในเว็บ"}</summary>
                 <NotificationPreferences user={workspace.user} />
-              </details>
-            </>}
-            <HomeScreenBadgeSettings badge={deviceBadge} />
+              </details>}
+              <HomeScreenBadgeSettings badge={deviceBadge} />
+            </div>
           </div>
         ) : (
           <AssessmentHistory
@@ -1292,20 +1372,20 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
         )}
       </main>
       <footer>
+        {mailboxEnabled && workspace.user.role!=="admin" && Object.hasOwn(mailboxPages,tab) && <button className="text-button mb-report-link" onClick={() => guardExit(() => {
+          const source=tab; openPage("mailbox",false); setMailboxSource(source);
+        })}><MailIcon aria-hidden="true"/>แจ้งปัญหาหน้านี้</button>}
         ข้อมูลการประเมินใช้เพื่อการศึกษาและการพัฒนาวิชาชีพ
         ห้ามบันทึกข้อมูลระบุตัวผู้ป่วย
       </footer>
       </div>
-      {pendingExit && <CaseModal title="ออกจากใบประเมินที่ยังไม่ได้ลงนาม?" role="alertdialog"
-        initialFocusRef={continueButton} onClose={() => setPendingExit(null)}>
-        <p>คะแนนและความเห็นที่กรอกจะหายถ้าออกจากใบนี้</p>
-        <div className="button-row">
-          <button type="button" className="primary-button" ref={continueButton} onClick={() => setPendingExit(null)}>ประเมินต่อ</button>
-          <button type="button" className="secondary-button" onClick={() => {
-            exitState.current = ""; setPendingExit(null); pendingExit();
-          }}>ออกและทิ้งที่กรอก</button>
-        </div>
-      </CaseModal>}
+      {pendingExit && <ActionDialog title={pendingExit.prompt.title} danger
+        cancel={pendingExit.prompt.cancel} confirm={pendingExit.prompt.confirm}
+        onCancel={() => setPendingExit(null)} onConfirm={() => {
+          exitState.current = ""; setPendingExit(null); pendingExit.next();
+        }}>
+        <p>{pendingExit.prompt.message}</p>
+      </ActionDialog>}
       {showQr && <CaseModal title="QR ของฉัน" onClose={() => setShowQr(false)}>
         <ResidentQrCard user={workspace.user} compact />
       </CaseModal>}

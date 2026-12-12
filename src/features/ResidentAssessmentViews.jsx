@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { QrIcon } from "../components/Icons";
+import { ActionDialog, useDraftGuard } from "./ActionDialog";
 import { flushSync } from "react-dom";
 import {
   cancelAssessmentRequest,
@@ -315,7 +316,7 @@ export function StaffAvailabilityCard({ workspace, onSaved }) {
   );
 }
 
-export function ResidentRequestForm({ workspace, onSaved, onOpenQr }) {
+export function ResidentRequestForm({ workspace, onSaved, onOpenQr, exitState }) {
   const { templates, registeredStaff, requests, user } = workspace;
   const [templateId, setTemplateId] = useState(templates[0]?.id || "");
   const [staffId, setStaffId] = useState("");
@@ -329,6 +330,19 @@ export function ResidentRequestForm({ workspace, onSaved, onOpenQr }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [nextTemplate, setNextTemplate] = useState("");
+  const [saved, setSaved] = useState({ staffId, date });
+  const hasSelfAssessment = Boolean(selfOutcome || selfComment.trim() || Object.keys(scores).length || Object.values(comments).some(v => v.trim()));
+  const dirty = Boolean(hasSelfAssessment || activity.trim() || context.trim() || staffId !== saved.staffId || date !== saved.date);
+  useDraftGuard(exitState, "request", dirty, busy);
+  function changeTemplate(id) {
+    setTemplateId(id);
+    setScores({});
+    setComments({});
+    setSelfOutcome("");
+    setSelfComment("");
+    setNextTemplate("");
+  }
   const template = templates.find((item) => item.id === templateId);
   const today = bangkokDate();
   const past = requests.filter(
@@ -359,6 +373,7 @@ export function ResidentRequestForm({ workspace, onSaved, onOpenQr }) {
       previous.previous_staff_name);
   async function submit(event) {
     event.preventDefault();
+    if (busy || nextTemplate) return;
     if (blocked) return setError(rules.reasons[0].text);
     if (!template || !registeredStaff.some((person) => person.user_id === staffId) || !activity.trim())
       return setError("กรุณาเลือกแบบประเมิน Staff และชื่อกิจกรรม");
@@ -392,6 +407,7 @@ export function ResidentRequestForm({ workspace, onSaved, onOpenQr }) {
           ? "ส่งแบบประเมินและอีเมลแจ้ง Staff แล้ว"
           : "ส่งแบบประเมินและ notification ในระบบแล้ว กรุณาตรวจสอบการแจ้งอีเมลกับ Admin",
       );
+      setSaved({ staffId, date });
       setActivity("");
       setContext("");
       setScores({});
@@ -433,10 +449,8 @@ export function ResidentRequestForm({ workspace, onSaved, onOpenQr }) {
           }))}
           onChange={(id) => {
             if (id === templateId) return;
-            setTemplateId(id);
-            setScores({});
-            setComments({});
-            setSelfOutcome("");
+            if (hasSelfAssessment) setNextTemplate(id);
+            else changeTemplate(id);
           }}
         />
         <AssessmentSearchSelect
@@ -541,6 +555,11 @@ export function ResidentRequestForm({ workspace, onSaved, onOpenQr }) {
       )}
       {error && <p className="form-error">{error}</p>}
       {message && <p className="form-success">{message}</p>}
+      {nextTemplate && <ActionDialog title="เปลี่ยนแบบประเมินหรือไม่" danger
+        cancel="ใช้แบบเดิม" confirm="เปลี่ยนแบบประเมิน"
+        onCancel={() => setNextTemplate("")} onConfirm={() => changeTemplate(nextTemplate)}>
+        <p>คะแนนและความเห็นที่ประเมินตนเองไว้จะหายไป ข้อมูลกิจกรรมและผู้ประเมินจะยังอยู่</p>
+      </ActionDialog>}
       <button
         className="primary-button"
         disabled={busy || pending || blocked || !registeredStaff.length}
@@ -573,17 +592,9 @@ export function StaffEvaluationForm({
   const [error, setError] = useState("");
   const [showMissing, setShowMissing] = useState(false);
   const [missingTick, setMissingTick] = useState(0);
+  const [reviewing, setReviewing] = useState(false);
   const dirty = Boolean(outcome || comment || Object.keys(scores).length || Object.values(comments).some(Boolean));
-  useLayoutEffect(() => {
-    if (exitState) exitState.current = busy ? "saving" : dirty ? "edited" : "";
-    return () => { if (exitState) exitState.current = ""; };
-  }, [exitState, dirty, busy]);
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = event => { event.preventDefault(); event.returnValue = ""; };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+  useDraftGuard(exitState, "edited", dirty, busy);
   const template = templates.find((item) => item.id === request.template_id);
   const resident = profiles.find((item) => item.id === request.resident_id);
   // The error line sits below the fold once the sign button is sticky, so bring the first empty row into view.
@@ -591,15 +602,20 @@ export function StaffEvaluationForm({
     if (!missingTick) return;
     document.querySelector('.criterion-row[data-unanswered="true"]')?.scrollIntoView({ block: "center" });
   }, [missingTick]);
-  async function submit(event) {
+  function submit(event) {
     event.preventDefault();
+    if (busy || reviewing) return;
     if (template.criteria.some((criterion) => !scores[criterion.id])) {
       setShowMissing(true);
       setMissingTick((tick) => tick + 1);
       return setError("กรุณาเลือกระดับทุกข้อก่อนลงนาม");
     }
-    setBusy(true);
     setError("");
+    setReviewing(true);
+  }
+  async function sign() {
+    if (!reviewing || busy) return;
+    setBusy(true);
     try {
       await completeAssessmentRequest({
         requestId: request.id,
@@ -615,6 +631,7 @@ export function StaffEvaluationForm({
       if (exitState) exitState.current = "";
       await onSaved();
     } catch (nextError) {
+      setReviewing(false);
       setError(/REQUEST_EDIT_CONFLICT/.test(nextError?.message)
         ? "Resident แก้รายละเอียดคำขอแล้ว กรุณาโหลดรายการล่าสุดและตรวจข้อมูลก่อนลงนาม"
         : nextError.message || "บันทึกผลประเมินไม่สำเร็จ");
@@ -697,13 +714,24 @@ export function StaffEvaluationForm({
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="button-row assessment-actions">
-        <button className="primary-button" disabled={busy}>
+        <button className="primary-button" disabled={busy} aria-haspopup="dialog">
           {busy ? "กำลังบันทึก…" : "ลงนามและบันทึกผล"}
         </button>
         <button className="secondary-button" type="button" onClick={onCancel}>
           กลับ
         </button>
       </div>
+      {reviewing && <ActionDialog title="ตรวจผลก่อนลงนาม" cancel="กลับไปตรวจ" confirm="ยืนยันลงนาม"
+        onCancel={() => setReviewing(false)} onConfirm={sign} busy={busy}
+        details={[
+          ["Resident", resident?.name],
+          ["แบบประเมิน", template.template_code + " · " + template.title],
+          ["กิจกรรม", request.procedure_or_activity],
+          ["วันที่ทำกิจกรรม", dateLabel(request.assessment_date)],
+          ["ผลสรุปของ Staff", outcome],
+        ]}>
+        <p>เมื่อลงนามแล้ว ระบบจะบันทึกผลและแจ้งให้ Resident ทราบ</p>
+      </ActionDialog>}
     </form>
   );
 }
@@ -919,7 +947,7 @@ export function AssessmentHistory({
     const template = templates.find((item) => item.id === selected.template_id) || selected.resident_template_definitions;
     const request = byAssessment.get(selected.id);
     return (
-      <section className="resident-panel">
+      <section className="resident-panel assessment-result-detail">
         <button
           className="secondary-button"
           type="button"
@@ -953,7 +981,7 @@ export function AssessmentHistory({
             {request.self_comment && <p>{request.self_comment}</p>}
           </div>
         )}
-        <div className="resident-table-wrap">
+        <div className="resident-table-wrap assessment-result-scores">
           <table>
             <thead>
               <tr>
@@ -987,12 +1015,14 @@ export function AssessmentHistory({
                     <td>{criterion.criterion_text}</td>
                     {request?.self_submitted_at && (
                       <td>
-                        {self?.score || "—"}
+                        <span className="result-score-label" aria-hidden="true">Resident </span>
+                        <strong>{self?.score || "—"}</strong>
                         {self?.comment && <p>{self.comment}</p>}
                       </td>
                     )}
                     <td>
-                      {staff?.score || "—"}
+                      <span className="result-score-label" aria-hidden="true">Staff </span>
+                      <strong>{staff?.score || "—"}</strong>
                       {staff?.comment && <p>{staff.comment}</p>}
                     </td>
                   </tr>

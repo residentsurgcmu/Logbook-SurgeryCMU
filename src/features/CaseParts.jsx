@@ -9,7 +9,7 @@ export const thaiDateTime = (value) =>
   value ? new Intl.DateTimeFormat("th-TH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" }).format(new Date(value)) : "—";
 export const personName = (people, id) => people.find((person) => person.user_id === id)?.full_name || "ไม่ทราบชื่อ";
 
-export function CaseModal({ title, onClose, closeDisabled = false, className = "", initialFocusRef, role, children }) {
+export function CaseModal({ title, onClose, closeDisabled = false, closeLabel = "ปิด", className = "", initialFocusRef, role, describedBy, children }) {
   const ref = useRef(null);
   useLayoutEffect(() => {
     const dialog = ref.current;
@@ -25,12 +25,21 @@ export function CaseModal({ title, onClose, closeDisabled = false, className = "
     };
   }, []);
   return (
-    <dialog ref={ref} role={role} className={`case-modal ${className}`.trim()} aria-label={title}
+    <dialog ref={ref} role={role} className={`case-modal ${className}`.trim()} aria-label={title} aria-describedby={describedBy}
       onCancel={event => { if (event.target !== event.currentTarget) return; event.preventDefault(); if (!closeDisabled) onClose(); }}
       onKeyDown={event => {
         const dialog = event.currentTarget;
         if (event.target.closest("dialog") !== dialog) return;
-        if (event.key === "Escape") event.stopPropagation();
+        if (event.key === "Escape") {
+          event.stopPropagation();
+          // Repeated native dialog cancellations can be non-cancelable.
+          // Keep the form mounted when Escape returns from its discard prompt.
+          if (!event.isComposing && !event.defaultPrevented) {
+            event.preventDefault();
+            if (!closeDisabled && !event.repeat) onClose();
+          }
+          return;
+        }
         if (event.key !== "Tab") return;
         const stops = [...dialog.querySelectorAll("a[href],button,input,select,textarea,summary,[tabindex]")]
           .filter(el => el.tabIndex >= 0 && !el.matches(":disabled") && el.getClientRects().length &&
@@ -49,7 +58,7 @@ export function CaseModal({ title, onClose, closeDisabled = false, className = "
       }}>
       <div className="case-modal-head">
         <h2>{title}</h2>
-        <button type="button" className="icon-button" onClick={onClose} disabled={closeDisabled} aria-label="ปิด"><XIcon /></button>
+        <button type="button" className="icon-button" onClick={onClose} disabled={closeDisabled} aria-label={closeLabel}><XIcon /></button>
       </div>
       <div className="case-modal-body">{children}</div>
     </dialog>

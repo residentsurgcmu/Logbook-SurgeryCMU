@@ -84,6 +84,8 @@
   /* a focused field must not end up under the bar + bottom nav */
   html:has(.assessment-actions) { scroll-padding-bottom: calc(var(--action-bar-bottom) + var(--action-bar-height)); }
   .assessment-actions button { width: 100%; min-height: var(--touch-min); }
+  .assessment-form .section-heading h2, .assessment-actions button { text-wrap: balance; }
+  .assessment-form .assessment-actions .primary-button { padding-inline: .4rem; }
 
   /* --- Staff queue: cards instead of a sideways-scrolling table --- */
   .queue-table { display: none; }
@@ -110,4 +112,35 @@
     margin: 4px 0; padding: 0; border-left: 0; background: none;
     color: var(--text-muted); font-size: 13px;
   }
+}
+
+/* A result can be opened directly on a phone from the inbox or Push. */
+.assessment-result-detail {
+  container: assessment-result / inline-size;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.assessment-result-detail > .secondary-button { margin-block-end: 1rem; }
+.assessment-result-detail .assessment-result-scores { margin-block: 1rem; }
+.assessment-result-scores table { min-width: 0; table-layout: fixed; font-size: .95rem; }
+.assessment-result-scores th:first-child { width: 46%; }
+.assessment-result-scores .result-score-label { display: none; }
+@container assessment-result (max-width: 36rem) {
+  .assessment-result-scores thead {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap;
+  }
+  .assessment-result-scores :is(table, tbody) { display: block; }
+  .assessment-result-scores tbody tr {
+    display: flex; flex-wrap: wrap; gap: .4rem .75rem; padding: .75rem 0;
+    border-block-end: 1px solid var(--resident-line);
+  }
+  .assessment-result-scores tbody tr:first-child { border-block-start: 1px solid var(--resident-line); }
+  .assessment-result-scores tr td { flex: 1 1 7rem; min-width: 0; border: 0; padding: 0; }
+  .assessment-result-scores td:first-child { flex-basis: 100%; font-weight: 600; }
+  .assessment-result-scores td:not(:first-child) {
+    background: var(--resident-soft); border-radius: .5rem; padding: .5rem .75rem;
+  }
+  .assessment-result-scores td .result-score-label { display: inline; margin-inline-end: .35rem; }
+  .assessment-result-scores td p { margin-block: .3rem 0; }
 }
