@@ -1,3 +1,4 @@
+import Chan from "./Chan";
 import MonthlyEvaluation from "./MonthlyEvaluation";
 import { UpcomingCalendar } from "./ResidentCalendar";
 import React, { useId, useMemo, useState } from "react";
@@ -184,6 +185,7 @@ function ResidentMySpaceAccount({ monthlyNotice, onReadNotice, noticeReadError, 
       {tab === "overview" && <div className="ms-heading-actions">
         {!plain && <button type="button" className="primary-button" onClick={onOpenRequest}>ส่งแบบประเมิน</button>}
         <button type="button" className="secondary-button" onClick={() => setDraft(preferences)}><SettingsIcon size={18} /> จัดหน้า</button>
+        <Chan account={accountId} />
       </div>}
     </div>
     {storageFailed && <p role="status" className="ms-note">ใช้รูปแบบนี้ได้ในหน้านี้ แต่เบราว์เซอร์ไม่อนุญาตให้บันทึกการตั้งค่า</p>}

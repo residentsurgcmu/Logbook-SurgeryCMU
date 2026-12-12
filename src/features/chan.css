@@ -1,0 +1,50 @@
+.ms-heading-actions button.ms-chan-open {
+  background:var(--brand-soft);
+  border:1px solid var(--line);
+  border-radius:10px;
+  color:var(--resident-green);
+  font:inherit;
+  font-weight:700;
+  padding:.45rem .9rem;
+  cursor:pointer;
+}
+.ms-chan-open span { font-family:Georgia,serif; letter-spacing:.09em; white-space:nowrap; }
+.ms-chan-open:focus-visible { outline:3px solid var(--focus); outline-offset:3px; }
+@container myspace (width < 26rem) {
+  .ms-page-heading .ms-heading-actions > button { padding-inline:.5rem; gap:.3rem; }
+  .ms-heading-actions .ms-chan-open span { letter-spacing:.03em; }
+}
+@container myspace (width < 21rem) {
+  .ms-heading-actions .ms-chan-open svg { display:none; }
+}
+dialog.rc-chan-dialog {
+  box-sizing:border-box;
+  position:fixed;
+  inset:0;
+  margin:0;
+  padding:env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  width:100%;
+  height:100%;
+  height:100dvh;
+  max-width:none;
+  max-height:none;
+  overflow:hidden;
+  overscroll-behavior:contain;
+  border:0;
+  border-radius:0;
+  color:#fff;
+  background:#193631;
+}
+.rc-chan-dialog::backdrop { background:#193631; }
+.rc-chan-dialog iframe { display:block; width:100%; height:100%; border:0; }
+.rc-chan-status {
+  position:absolute;
+  inset:0;
+  background:#193631;
+  display:grid;
+  justify-items:center;
+  align-content:center;
+  gap:1rem;
+  text-align:center;
+}
+.rc-chan-status button { min-height:44px; padding:.6rem 1rem; color:#193631; background:#edf3e1; border:0; border-radius:10px; font:inherit; cursor:pointer; }
