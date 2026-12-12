@@ -1,4 +1,5 @@
 import RoundHistory, { useRoundHistory } from "./RoundHistory";
+import { ActionDialog } from "./ActionDialog";
 import { academicYearStart } from "../residentAssessmentRules";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
@@ -69,6 +70,7 @@ async function exportAttendance(format, attendance, session) {
 }
 
 export function RoundAdmin({ user }) {
+  const [decision, setDecision] = useState(null);
   const [data, setData] = useState({ sessions: [], attendance: [], cmeQr: [] });
   const [selectedId, setSelectedId] = useState("");
   const [qrs, setQrs] = useState([]);
@@ -212,19 +214,28 @@ export function RoundAdmin({ user }) {
     catch (nextError) { setError(roundScheduleErrorMessage(nextError) || "แก้ไขตารางสแกนไม่สำเร็จ"); }
     finally { setBusy(""); }
   }
-  async function stop(session) {
-    if (!window.confirm(`ปิดรอบสแกน QR ของวันที่ ${thaiDate(session.meeting_date)} (${thaiHM(session.starts_at)}–${thaiHM(session.ends_at)} น.)? ปิดแล้วจะแก้ไขรอบนี้หรือเปิดสแกนต่อไม่ได้อีก (ถ้าตั้งผิด ให้เลือก "ยกเลิกรอบนี้" แทน)`)) return;
-    setBusy("close"); setError("");
-    try { await closeRound(session.id); setQrs((rows) => rows.filter(({ session_id }) => session_id !== session.id)); await refresh(); }
-    catch (nextError) { setError(nextError.message || "ปิดการเช็คชื่อไม่สำเร็จ"); }
-    finally { setBusy(""); }
-  }
-  async function cancel(session) {
-    if (!window.confirm(`ยกเลิกรอบของวันที่ ${thaiDate(session.meeting_date)} (${thaiHM(session.starts_at)}–${thaiHM(session.ends_at)} น.)? รอบนี้จะหยุดรับสแกนทันทีและหายจากรายการ แล้วตั้งรอบใหม่ในช่วงเวลาเดิมได้`)) return;
-    setBusy("cancel"); setError("");
-    try { await cancelRoundSession(session.id); setQrs((rows) => rows.filter(({ session_id }) => session_id !== session.id)); if (selectedId === session.id) setSelectedId(""); await refresh(); }
-    catch (nextError) { setError(roundScheduleErrorMessage(nextError) || "ยกเลิกรอบไม่สำเร็จ"); }
-    finally { setBusy(""); }
+  const closing = decision?.action === "close";
+  const target = decision?.session;
+  // The list refreshes in the background. Never apply a stale confirmation
+  // to a rescheduled session or cancel one with new attendees.
+  const current = target && reportSessions.find(s => s.id === target.id);
+  const canConfirm = current && current.meeting_date === target.meeting_date &&
+    current.starts_at === target.starts_at && current.ends_at === target.ends_at &&
+    current.conference_name === target.conference_name &&
+    (closing ? ["upcoming", "live"].includes(roundSessionStatus(current, nowMs)) : !attendanceCount.get(current.id));
+  async function confirmRound() {
+    if (busy || !canConfirm) return;
+    setBusy(decision.action); setError("");
+    try {
+      if (closing) await closeRound(target.id);
+      else await cancelRoundSession(target.id);
+      setQrs(rows => rows.filter(row => row.session_id !== target.id));
+      if (!closing && selectedId === target.id) setSelectedId("");
+      setDecision(null);
+      await refresh();
+    } catch (e) {
+      setDecision({ ...decision, error: closing ? e.message || "ปิดรับสแกนไม่สำเร็จ" : roundScheduleErrorMessage(e) || "ยกเลิกรอบไม่สำเร็จ" });
+    } finally { setBusy(""); }
   }
   async function runExport(format) {
     if (!selected) return;
@@ -290,7 +301,17 @@ export function RoundAdmin({ user }) {
       attendeeRows={data.cmeQr} refresh={refresh} />
     {error && <p className="form-error" role="alert">{error}</p>}
   </>;
-  return <>{adminNav}<div className="round-layout">
+  return <>{adminNav}
+  {target && <ActionDialog title={closing ? "ปิดรับสแกนก่อนกำหนดหรือไม่" : "ยกเลิกรอบประชุมนี้หรือไม่"}
+    details={[["การประชุม",roundTitle(target)],["วันที่",thaiDate(target.meeting_date)],
+      ["เวลารับสแกน",`${thaiHM(target.starts_at)}–${thaiHM(target.ends_at)} น.`]]}
+    danger cancel="กลับไปตรวจ" confirm={closing ? "ปิดรับสแกน" : "ยกเลิกรอบนี้"} busy={Boolean(busy)}
+    error={canConfirm || busy ? decision.error : "ข้อมูลรอบนี้เปลี่ยนไป กรุณากลับไปตรวจอีกครั้ง"}
+    confirmDisabled={!canConfirm} onCancel={()=>setDecision(null)} onConfirm={confirmRound}>
+    <p>{closing ? "เมื่อปิดแล้ว จะไม่สามารถแก้ไขรอบนี้หรือเปิดรับสแกนอีกครั้งได้" :
+      "ระบบจะหยุดรับสแกนและนำรอบนี้ออกจากรายการ คุณสามารถตั้งรอบใหม่ในช่วงเวลาเดิมได้"}</p>
+  </ActionDialog>}
+  <div className="round-layout">
     <section className="resident-panel round-admin-panel">
       <h2>{namedConference ? "Conference ย่อย · เช็คชื่อเข้าประชุม" : "MM & Grand Round · เช็คชื่อเข้าประชุม"}</h2>
       <p>ตั้งวันที่และเวลาเริ่ม–จบประชุมครั้งเดียว ระบบเตรียม QR และผังที่นั่งให้พร้อม เปิดรับสแกนเมื่อเริ่มและหยุดเมื่อจบอัตโนมัติ ผู้มาสายยังสแกนได้ตลอดรอบ</p>
@@ -323,10 +344,10 @@ export function RoundAdmin({ user }) {
           {status === "ended" && <p role="status" className="round-status">จบรอบตามเวลาแล้ว · ระบบหยุดรับสแกนอัตโนมัติ ไม่ต้องกดปิดซ้ำ</p>}
           {status === "closed" && <p role="status" className="round-status">ปิดรอบแล้ว · {attendanceCount.get(session.id) || 0} คนเช็คชื่อ</p>}
           <div className="round-session-actions">
-            {acceptsScans && <details><summary>กรณีพิเศษ</summary><button className="secondary-button" type="button" disabled={Boolean(busy)} onClick={() => stop(session)}>จบประชุมและปิดรับก่อนกำหนด</button></details>}
+            {acceptsScans && <details><summary>กรณีพิเศษ</summary><button className="secondary-button" type="button" disabled={Boolean(busy)} onClick={() => setDecision({ session, action:"close" })}>จบประชุมและปิดรับก่อนกำหนด</button></details>}
 
             {(status === "ended" || status === "closed") && <button type="button" className="link-button" onClick={() => setSelectedId(session.id)}>ดูรายชื่อ</button>}
-            {!attendanceCount.get(session.id) && <button className="danger-button" type="button" disabled={Boolean(busy)} onClick={() => cancel(session)}>{busy === "cancel" ? "กำลังยกเลิก…" : "ยกเลิกรอบนี้"}</button>}
+            {!attendanceCount.get(session.id) && <button className="danger-button" type="button" disabled={Boolean(busy)} onClick={() => setDecision({ session, action:"cancel" })}>{busy === "cancel" ? "กำลังยกเลิก…" : "ยกเลิกรอบนี้"}</button>}
           </div>
           {seatConfigs && status !== "cancelled" && <SeatAdminPanel key={`${session.id}:${seatConfigs[session.id]?.on_time_at || ""}`} session={session} config={seatConfigs[session.id] || null} canConfigure={status !== "closed"} onChanged={refresh} />}
         </section>;

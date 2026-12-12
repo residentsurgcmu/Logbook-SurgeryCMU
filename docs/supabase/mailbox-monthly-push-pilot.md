@@ -34,7 +34,13 @@ The list starts empty. Confirm the department’s support contacts and login fal
 
 New topics start off. A Resident opening the master switch sees monthly results preselected, Staff sees new requests, and an Admin sees the 3-day calendar reminder. Master opt-out revokes this installation. Changing topic choices retires disabled queued jobs. Notifications contain fixed copy, with no names, case information, grades or QR tokens. The Edge worker and environment keys retain their original monthly-pilot identifiers.
 
-To pause dispatch, set `RC_MONTHLY_PUSH_ENABLED=false` and unschedule `rc-monthly-web-push` with `cron.unschedule`. Remove the frontend public key to hide new enrolment. The monthly results and bell remain available.
+## Resident CMU deployment
+
+The official Vercel origin paired with the Resident CMU project enables the support inbox and supplies the public VAPID key. Other origins require explicit configuration. Set `VITE_RC_SUPPORT_MAILBOX=false` or set `VITE_RC_MONTHLY_PUSH_PUBLIC_KEY` to an empty string in a build to disable the corresponding interface. Only designated accounts in the support team can read the shared inbox. The signed-out route keeps the existing login assistance.
+
+This project uses `supabase/manual/monthly-web-push-vault.sql` in place of the Edge environment secret setup above. Run it once in the Resident CMU project only. Deploy the worker with its own authentication and leave the Edge enable flag and dispatch secret unset for this mode. An initial authenticated dispatch with an empty queue creates the VAPID pair inside the worker and saves it to Vault. Only the publicKey field is used for the browser build. Subsequent calls reuse the same pair. Apply the schedule script after the empty-queue check succeeds.
+
+To pause dispatch, set `RC_MONTHLY_PUSH_ENABLED=false` and unschedule `rc-monthly-web-push` with `cron.unschedule`. The monthly results and bell remain available.
 
 ## Acceptance on actual devices
 

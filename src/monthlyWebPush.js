@@ -1,6 +1,6 @@
 import { supabase } from "./supabase";
+import { pushPublicKey as publicKey } from "./communicationConfig";
 
-const publicKey=(import.meta.env.VITE_RC_MONTHLY_PUSH_PUBLIC_KEY || "").trim();
 const store=()=>globalThis.rcPushBinding;
 const script="/rc-monthly-push.js";
 const enabledMarker="rc-monthly-push-device";

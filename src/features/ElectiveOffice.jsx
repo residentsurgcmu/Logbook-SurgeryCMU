@@ -2,19 +2,31 @@ import MonthlyPdfButton from "./MonthlyPdfButton";
 import React, { useEffect, useRef, useState } from "react";
 import { electiveDates, electiveMonth, electiveMessage, electiveStages } from "../electiveFeedback";
 import { MonthlyDecisionFields, MonthlySignedSummary } from "./MonthlySheetFields";
+import { ActionDialog } from "./ActionDialog";
 import "./electiveFeedback.css";
 
 const blank = { resident: "", institution: "", start: "", end: "", month: "", evaluator: "", email: "" };
 const eventLabels = { invite: "ออกคำเชิญ", resend: "ออกลิงก์ใหม่", submit: "ส่งใบประเมิน", return: "ขอให้แก้ไข",
   accept: "ตรวจรับ", publish: "ประกาศ", revoke: "ถอนคำเชิญ" };
 
-function InvitationEditor({ residents, submit, busy }) {
+function InvitationEditor({ residents, submit, busy, error }) {
   const [draft, setDraft] = useState(blank);
   const [id, setId] = useState(() => crypto.randomUUID());
+  const [review, setReview] = useState(null);
+  const [failed, setFailed] = useState(false);
   const controls = key => ({ value: draft[key], onChange: e => setDraft({ ...draft, [key]: e.target.value }), required: true });
-  return <details className="ef-new"><summary>ออกคำเชิญใหม่</summary><form className="ef-fields" onSubmit={async e => {
+  async function send() {
+    if (busy || !review) return;
+    setFailed(false);
+    if (await submit(id, review)) {
+      setReview(null); setDraft(blank); setId(crypto.randomUUID());
+    } else setFailed(true);
+  }
+  return <details className="ef-new"><summary>ออกคำเชิญใหม่</summary><form className="ef-fields" onSubmit={e => {
     e.preventDefault();
-    if (await submit(id, { ...draft, month: draft.month || draft.end.slice(0,7) })) { setDraft(blank); setId(crypto.randomUUID()); }
+    if (busy || review) return;
+    setFailed(false);
+    setReview({ ...draft, month: draft.month || draft.end.slice(0,7) });
   }}>
     <label className="ef-wide">Resident<select {...controls("resident")}><option value="">เลือก Resident</option>
       {residents.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
@@ -25,8 +37,18 @@ function InvitationEditor({ residents, submit, busy }) {
       value={draft.month || draft.end.slice(0,7)} /></label>
     <label>ชื่ออาจารย์ผู้ประเมิน<input maxLength={160} {...controls("evaluator")}/></label>
     <label>อีเมลที่ยืนยันกับสถาบัน<input type="email" autoCapitalize="none" maxLength={254} {...controls("email")}/></label>
-    <button className="primary-button ef-wide" disabled={busy}>ส่งคำเชิญทางอีเมล</button>
-  </form></details>;
+    <button className="primary-button ef-wide" aria-haspopup="dialog"
+      disabled={busy || !draft.evaluator.trim() || !draft.institution.trim()}>ส่งคำเชิญทางอีเมล</button>
+  </form>
+  {review && <ActionDialog title="ตรวจผู้รับคำเชิญ" cancel="กลับไปแก้ไข" confirm="ส่งคำเชิญ"
+    onCancel={()=>setReview(null)} onConfirm={send} busy={busy} pending="กำลังส่ง…" error={failed && error}
+    details={[
+      ["อาจารย์ผู้ประเมิน",review.evaluator], ["อีเมลผู้รับ",review.email], ["สถาบัน",review.institution],
+      ["Resident",residents.find(r=>r.id===review.resident)?.name], ["ช่วงฝึก",electiveDates(review.start,review.end)],
+      ["เดือนที่ประเมิน",electiveMonth(review.month)],
+    ]}>
+    <p>ระบบจะส่งลิงก์สำหรับประเมิน Resident รายนี้ไปยังอีเมลข้างต้น</p>
+  </ActionDialog>}</details>;
 }
 
 function History({ row, api }) {
@@ -111,7 +133,7 @@ export function ElectiveOffice({ api }) {
   }
   return <section className="resident-panel ef-panel ef-stack">
     <div><h2>ใบประเมิน Elective ภายนอก</h2><p>Admin ส่งคำเชิญให้กรอกใบประเมินประจำเดือน ตรวจรับ และประกาศผลให้ Resident</p></div>
-    <InvitationEditor residents={data?.residents || []} busy={busy || !data} submit={(id,draft) =>
+    <InvitationEditor residents={data?.residents || []} busy={busy || !data} error={error} submit={(id,draft) =>
       run(async () => { const result = await api.issue("invite",id,draft); setBucket("open"); setPage(0); return result; }, "ส่งคำเชิญทางอีเมลแล้ว")}/>
     <div className="ef-actions"><button type="button" aria-pressed={bucket === "open"} onClick={() => { setBucket("open"); setPage(0); }}>กำลังดำเนินการ</button>
       <button type="button" aria-pressed={bucket === "closed"} onClick={() => { setBucket("closed"); setPage(0); }}>ปิดงานแล้ว</button>

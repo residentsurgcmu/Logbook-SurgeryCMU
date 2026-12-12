@@ -4,6 +4,7 @@ import {setCalendarEvent} from "./support/pushScenario.mjs";
 import {createRequire} from "node:module";
 import {mkdir} from "node:fs/promises";
 import {communicationsDb} from "./support/communicationsDb.mjs";
+import {checkActionDialogs} from "./support/actionDialogs.mjs";
 const {chromium}=createRequire(import.meta.url)("playwright");
 const origin=process.env.RC_TEST_ORIGIN || "http://127.0.0.1:5192";
 const apiHost="aaaaaaaaaaaaaaaaaaaa.supabase.co",shots=process.env.RC_SCREENSHOT_DIR;
@@ -37,7 +38,7 @@ async function context(actor,width,height){
     if(u.origin===origin && u.pathname==="/fixture/inbox")return route.fulfill({json:await f.call(actor,"select * from public.resident_notifications where recipient_id=$1 order by created_at desc,id desc",[actor.id])});
     if(u.origin===origin && u.pathname==="/fixture/assessment"){
       const {rows}=await f.db.query("select * from public.resident_assessment_requests where staff_id=$1 or resident_id=$1",[actor.id]);
-      const template={id:"epa-fixture",template_code:"EPA-1",template_type:"EPA",title:"การประเมินผู้ป่วยบาดเจ็บ",score_options:["L1","L2","L3","L4","L5"],
+      const template={id:"epa-fixture",template_code:"EPA-1",template_type:"EPA",title:"การประเมินผู้ป่วยบาดเจ็บ",score_options:["L1","L2","L3","L4","L5"],outcome_options:["ผ่าน","ไม่ผ่าน"],
         criteria:[{id:"criterion",criterion_code:"1",criterion_text:"ประเมินผู้ป่วยเบื้องต้น"}]};
       return route.fulfill({json:{profiles:[people.a,people.staff],templates:[template],
         epaProgress:[{template_id:template.id,template_code:template.template_code,met:false,attempts_used:0,attempts_cap:3,attempts_this_year:0}],
@@ -50,6 +51,9 @@ async function context(actor,width,height){
     const endpoint=u.pathname.split("/").pop(),p=req.postDataJSON()||{};
     try{
       if(endpoint==="rc_mailbox")return route.fulfill({json:await f.mailbox(actor,p.p_action,p.p_thread,p.p_data)});
+      if(endpoint==="rc_monthly_workspace")return route.fulfill({json:await f.scalar(actor,"select public.rc_monthly_workspace()")});
+      if(endpoint==="rc_monthly_record" && p.p_action==="publish")return route.fulfill({json:await f.monthly(actor,p.p_round,"publish",p.p_data)});
+      if(endpoint==="rc_elective_office")return route.fulfill({json:{invites:[],residents:[people.a]}});
       if(endpoint==="rc_monthly_push_device")return route.fulfill({json:await f.device(actor,p.p_action,p.p_id,p.p_sub)});
       if(endpoint==="rc_push_topics")return route.fulfill({json:await f.scalar(actor,"select public.rc_push_topics($1,$2)",[p.p_id,p.p_topics])});
       if(endpoint==="rc_push_open")return route.fulfill({contentType:"application/json",body:JSON.stringify(await f.scalar(actor,"select public.rc_push_open($1)",[p.p_job]))});
@@ -173,6 +177,9 @@ try{
       assert.ok(await focused(trigger));
       const draft="รอเช็กตารางอีกครั้ง";
       await reply.fill(draft);
+      await box.page.locator(".mb-back").click();
+      await btn(box.page.getByRole("alertdialog"),"เขียนต่อ").click();
+      assert.equal(await reply.inputValue(),draft);
       for (const cancel of [
         ()=>box.page.keyboard.press("Escape"), ()=>btn(prompt,"ยกเลิกการปิดเรื่อง").click(),
         ()=>box.page.mouse.click(3,3), ()=>btn(prompt,"กลับไปเขียนต่อ").click()
@@ -305,6 +312,7 @@ try{
       assert.equal(await f.scalar(people.a,"select (public.rc_monthly_notice_result($1)->>'acknowledged_at')",[notice]),null);
       await checkMonthlyNavigation(a.page,round,notice,width);
       await f.device(people.a,"remove",installation.id);
+      await checkActionDialogs({context,nav,snap,btn,f,origin,width,height});
       console.log("PASS",width,height,"Mailbox / active & closed scan / per-type and master Push / exact Grand Round and monthly result");
     }finally{await a.ctx.close();await box.ctx.close();}
   }

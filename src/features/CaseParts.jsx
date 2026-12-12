@@ -30,7 +30,16 @@ export function CaseModal({ title, onClose, closeDisabled = false, closeLabel = 
       onKeyDown={event => {
         const dialog = event.currentTarget;
         if (event.target.closest("dialog") !== dialog) return;
-        if (event.key === "Escape") event.stopPropagation();
+        if (event.key === "Escape") {
+          event.stopPropagation();
+          // Repeated native dialog cancellations can be non-cancelable.
+          // Keep the form mounted when Escape returns from its discard prompt.
+          if (!event.isComposing && !event.defaultPrevented) {
+            event.preventDefault();
+            if (!closeDisabled && !event.repeat) onClose();
+          }
+          return;
+        }
         if (event.key !== "Tab") return;
         const stops = [...dialog.querySelectorAll("a[href],button,input,select,textarea,summary,[tabindex]")]
           .filter(el => el.tabIndex >= 0 && !el.matches(":disabled") && el.getClientRects().length &&

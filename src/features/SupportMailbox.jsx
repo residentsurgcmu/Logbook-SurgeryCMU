@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useId, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { MailIcon } from "../components/Icons";
-import { CaseModal } from "./CaseParts";
+import { ActionDialog, useDraftGuard } from "./ActionDialog";
 import { mailboxRequest, mailboxCategories, mailboxPages, mailboxStates, mailboxError } from "../mailbox";
 import "./supportMailbox.css";
 
@@ -37,11 +37,12 @@ function MailboxList({ support, request, open, compose }) {
   </section>;
 }
 
-function Compose({source,request,open,back}) {
+function Compose({source,request,open,back,exitState}) {
   const [page,setPage]=useState(Object.hasOwn(mailboxPages,source)?source:"");
   const [category,setCategory]=useState(""), [subject,setSubject]=useState(""), [body,setBody]=useState("");
   const [busy,setBusy]=useState(false), [error,setError]=useState("");
   const key=useRef(null);
+  useDraftGuard(exitState, "compose", Boolean(category || subject.trim() || body.trim()), busy);
   async function submit(e) {
     e.preventDefault();
     if(busy || !category || !subject.trim() || !body.trim())return;
@@ -60,29 +61,17 @@ function Compose({source,request,open,back}) {
 }
 
 function CloseConversationDialog({subject, hasDraft, busy, error, onCancel, onConfirm}) {
-  const cancel = useRef(null);
-  const description = useId();
-  return <CaseModal title="ต้องการปิดเรื่องนี้หรือไม่" role="alertdialog" className="mb-close-dialog"
-    describedBy={description} initialFocusRef={cancel} closeDisabled={busy}
-    closeLabel="ยกเลิกการปิดเรื่อง" onClose={()=>onCancel(false)}>
-    <div id={description}>
+  return <ActionDialog title="ต้องการปิดเรื่องนี้หรือไม่" busy={busy} pending="กำลังปิดเรื่อง…" error={error}
+    cancel={hasDraft ? "กลับไปเขียนต่อ" : "ยกเลิก"} confirm={hasDraft ? "ทิ้งร่างและปิดเรื่อง" : "ยืนยันปิดเรื่อง"}
+    danger={hasDraft} closeLabel="ยกเลิกการปิดเรื่อง" onDismiss={()=>onCancel(false)}
+    onCancel={()=>onCancel(hasDraft)} onConfirm={onConfirm}>
       <p className="mb-close-subject"><MailIcon/><strong>{subject}</strong></p>
       <p className="mb-close-prompt">เมื่อปิดเรื่องแล้ว ทั้งสองฝ่าย<span>ยังคงอ่านประวัติการสนทนาได้</span> <span>แต่จะไม่สามารถส่งข้อความเพิ่มเติมได้</span></p>
       {hasDraft && <p className="mb-draft-warning"><strong>มีคำตอบที่ยังไม่ได้ส่ง</strong>หากปิดเรื่อง ร่างคำตอบจะถูกลบ</p>}
-    </div>
-    {error && <p className="form-error" role="alert">{error}</p>}
-    <div className="mb-close-buttons">
-      <button type="button" ref={cancel} className="secondary-button" disabled={busy} onClick={()=>onCancel(hasDraft)}>
-        {hasDraft ? "กลับไปเขียนต่อ" : "ยกเลิก"}
-      </button>
-      <button type="button" className={hasDraft ? "danger-button" : "primary-button"} disabled={busy} onClick={onConfirm}>
-        {busy ? "กำลังปิดเรื่อง…" : hasDraft ? "ทิ้งร่างและปิดเรื่อง" : "ยืนยันปิดเรื่อง"}
-      </button>
-    </div>
-  </CaseModal>;
+  </ActionDialog>;
 }
 
-function Conversation({id,user,support,request,back,onRead}) {
+function Conversation({id,user,support,request,back,onRead,exitState}) {
   const [thread,setThread]=useState(null), [error,setError]=useState(""), [busy,setBusy]=useState(false), [body,setBody]=useState("");
   const [offset,setOffset]=useState(0), [confirmClose,setConfirmClose]=useState(false);
   const version=useRef(0), receipt=useRef(null), readRef=useRef(onRead), replyField=useRef(null);
@@ -112,6 +101,7 @@ function Conversation({id,user,support,request,back,onRead}) {
   }
   const mayReply=thread?.state!=="closed" && (!support || thread?.assignee===user.id);
   const mayClose=support && thread?.assignee===user.id && thread?.state==="claimed";
+  useDraftGuard(exitState, "reply", Boolean(mayReply && body.trim()), busy);
   return <section className="resident-panel rc-mailbox"><div className="mb-heading">
     <button className="text-button mb-back" onClick={back}>← {support?"กล่องร่วม":"เรื่องของฉัน"}</button>
     <button className="text-button" disabled={busy} onClick={load}>โหลดใหม่</button></div>
@@ -134,12 +124,12 @@ function Conversation({id,user,support,request,back,onRead}) {
         busy={busy} error={error} onCancel={dismissClose} onConfirm={()=>act("close")}/>}
     </>}</section>;
 }
-export default function SupportMailbox({user,access,threadId,source,startNew=false,onSelect,onRead,request=mailboxRequest}) {
+export default function SupportMailbox({user,access,threadId,source,startNew=false,onSelect,onRead,request=mailboxRequest,exitState,guardExit}) {
   const [composing,setComposing]=useState(startNew);
   useEffect(()=>{ window.scrollTo({top:0,behavior:"instant"}); },[threadId,composing]);
-  const back=()=>{setComposing(false);onSelect(null);};
+  const back=()=>guardExit(()=>{setComposing(false);onSelect(null);});
   if(user.role==="admin" && !access)return <section className="resident-panel"><p>เปิดเรื่องนี้ไม่ได้</p></section>;
-  if(threadId)return <Conversation key={threadId} id={threadId} user={user} support={access} request={request} onRead={onRead} back={back}/>;
-  if(composing && !access)return <Compose source={source} request={request} back={back} open={id=>{setComposing(false);onSelect(id);}}/>;
+  if(threadId)return <Conversation key={threadId} id={threadId} user={user} support={access} request={request} onRead={onRead} back={back} exitState={exitState}/>;
+  if(composing && !access)return <Compose source={source} request={request} back={back} exitState={exitState} open={id=>{setComposing(false);onSelect(id);}}/>;
   return <MailboxList support={access} request={request} open={onSelect} compose={()=>setComposing(true)}/>;
 }

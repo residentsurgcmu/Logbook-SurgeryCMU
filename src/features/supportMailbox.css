@@ -10,27 +10,7 @@
 .mb-heading,.mb-actions,.mb-context,.mb-toolbar,.mb-byline { display:flex; align-items:center; gap:.65rem; flex-wrap:wrap; }
 .mb-heading { justify-content:space-between; }
 .mb-heading h2,.mb-back { margin:0; }
-body:has(.mb-close-dialog[open]) { overflow:hidden; }
-.case-modal.mb-close-dialog {
-  width:min(26rem,calc(100% - 28px));
-  max-width:calc(100% - 28px);
-  max-height:calc(100dvh - 32px);
-  overscroll-behavior:contain;
-  --mb-pad:clamp(16px,5vw,22px);
-}
-.mb-close-dialog::backdrop { background:rgb(9 34 28 / .54); }
-.mb-close-dialog .case-modal-head {
-  padding:12px 12px 8px var(--mb-pad); border:0; gap:6px; flex:none;
-}
-.mb-close-dialog .case-modal-head h2 { font-size:1.2rem; line-height:1.35; text-wrap:balance; }
-.mb-close-dialog .case-modal-head .icon-button {
-  flex:none; width:44px; height:44px; border:0; background:transparent; box-shadow:none;
-}
-.mb-close-dialog .case-modal-body {
-  min-height:0; padding:0 var(--mb-pad) var(--mb-pad); overscroll-behavior:contain;
-}
-.mb-close-dialog p { margin:0; line-height:1.55; }
-.mb-close-dialog .mb-close-subject {
+.rc-confirm .mb-close-subject {
   display:flex; gap:.6rem; align-items:center; color:var(--brand); background:var(--brand-soft);
   padding:.65rem .8rem; border-radius:var(--radius-md); margin-bottom:.9rem;
 }
@@ -38,16 +18,11 @@ body:has(.mb-close-dialog[open]) { overflow:hidden; }
 .mb-close-subject strong { min-width:0; text-wrap:balance; }
 .mb-close-prompt { text-wrap:balance; }
 .mb-close-prompt span { display:inline-block; max-width:100%; }
-.mb-close-dialog .mb-draft-warning {
+.rc-confirm .mb-draft-warning {
   margin-top:.8rem; background:var(--warning-soft); color:var(--warning);
   font-size:.94rem; border-radius:var(--radius-md); padding:.65rem .8rem;
 }
 .mb-draft-warning strong { display:block; }
-.mb-close-dialog .form-error { margin-top:.75rem; }
-.mb-close-buttons { display:flex; gap:10px; flex-wrap:wrap; margin-top:1.25rem; }
-.mb-close-buttons button { flex:1 1 auto; min-height:46px; min-width:0; white-space:normal; overflow-wrap:anywhere; }
-.mb-close-buttons .danger-button { border-color:var(--danger); background:var(--danger); color:white; }
-.mb-close-buttons .danger-button:hover:not(:disabled) { background:#801818; }
 .rc-mailbox .mb-back { justify-self:start; padding-inline-start:0; }
 .rc-mailbox .mb-back,.rc-mailbox .mb-heading { margin-bottom:.5rem; }
 .rc-mailbox .mb-heading .mb-back { margin-bottom:0; }

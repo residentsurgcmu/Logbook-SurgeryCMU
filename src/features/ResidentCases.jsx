@@ -2,7 +2,8 @@ import { isCaseHn, sealPilotHn } from "../caseHnPilotCrypto";
 import CaseHnExport from "./CaseHnExport";
 import CaseHnPilot, { caseHnPilotEnabled, pinnedKeyId } from "./CaseHnPilot";
 import CasePhoto from "./CasePhoto";
-import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ActionButtons, useDraftGuard } from "./ActionDialog";
 import { admissionWeek, archiveRange, caseMatchesSearch, groupAdmissionWeeks } from "../admissionHistory";
 import { PencilIcon, PlusIcon } from "../components/Icons";
 import {
@@ -82,7 +83,30 @@ function orientationEditor(user, setMedia) {
   };
 }
 
-function CaseForm({ user, people, initial, onSaved, onReload, onClose }) {
+// Reuse the open dialog instead of stacking a second modal on top of it.
+function useCaseConfirmation() {
+  const [prompt, setPrompt] = useState(null);
+  const before = useRef(null);
+  const host = useRef(null);
+  const description = useId();
+  function ask(data) {
+    before.current = { focus: document.activeElement, top: host.current.parentElement.scrollTop };
+    setPrompt(data);
+  }
+  useLayoutEffect(() => {
+    if (prompt) {
+      host.current.parentElement.scrollTop = 0;
+    } else if (before.current) {
+      const { focus, top } = before.current;
+      before.current = null;
+      host.current.parentElement.scrollTop = top;
+      focus?.focus({ preventScroll: true });
+    }
+  }, [prompt]);
+  return { prompt, host, description, ask, dismiss: () => setPrompt(null) };
+}
+
+export function CaseForm({ user, people, initial, onSaved, onReload, onClose }) {
   const hnRequired = !initial;
   const [form, setForm] = useState(() => (initial ? caseToForm(initial) : emptyForm(user)));
   const [ageUnknown, setAgeUnknown] = useState(initial?.age_years === null);
@@ -102,6 +126,13 @@ function CaseForm({ user, people, initial, onSaved, onReload, onClose }) {
   const [savedCaptions, setSavedCaptions] = useState({});
   const [mediaBusy, setMediaBusy] = useState(false);
   const [mediaRevision, setMediaRevision] = useState(0);
+  const original = useRef(form);
+  const [hasHn, setHasHn] = useState(false);
+  const { prompt: discard, host: formHost, description, ask, dismiss } = useCaseConfirmation();
+  const dirty = hasHn || pending.length > 0 || ageUnknown !== (initial?.age_years === null) ||
+    Object.keys(form).some(key => form[key] !== original.current[key]) ||
+    existingMedia?.some(item => savedCaptions[item.id] != null && savedCaptions[item.id].trim() !== (item.caption || ""));
+  useDraftGuard(null, "case", dirty, busy || mediaBusy || retryLocked);
   useEffect(() => {
     if (!initial?.id) return;
     let alive = true;
@@ -149,13 +180,23 @@ function CaseForm({ user, people, initial, onSaved, onReload, onClose }) {
   );
   const set = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.value }));
 
-  function closeForm() {
-    if (!mediaBusy && (!hnRequired || !hnCloseLocked.current)) onClose();
+  function closeForm(reload = false) {
+    if (busy || mediaBusy || (hnRequired && hnCloseLocked.current)) return;
+    if (discard) return dismiss();
+    if (!dirty && !hnInput.current?.value) {
+      if (reload) onReload();
+      return onClose();
+    }
+    ask({ reload });
+  }
+  function confirmDiscard() {
+    if (discard.reload) onReload();
+    onClose();
   }
 
   async function submit(event) {
     event.preventDefault();
-    if (busy || mediaBusy) return;
+    if (busy || mediaBusy || discard) return;
     if (hnRequired && !retryPayload.current && !isCaseHn(hnInput.current?.value.trim())) {
       hnInput.current?.focus();
       return setError("กรุณากรอก HN ให้ครบ 7 หลัก");
@@ -177,6 +218,7 @@ function CaseForm({ user, people, initial, onSaved, onReload, onClose }) {
         if (!retryPayload.current) {
           const hn = hnInput.current.value.trim();
           hnInput.current.value = "";
+          setHasHn(false);
           const id = requestId.current ??= globalThis.crypto.randomUUID();
           const reserved = await hnPilotCreateAction("reserve", { p_case_id: id });
           const sealed = await sealPilotHn({
@@ -238,12 +280,12 @@ function CaseForm({ user, people, initial, onSaved, onReload, onClose }) {
       {error && <p className="form-error" role="alert">{error}</p>}
       {conflict && (
         <div className="button-row">
-          <button type="button" className="secondary-button" onClick={async () => { await onReload(); onClose(); }}>โหลดข้อมูลล่าสุดและปิด</button>
+          <button type="button" className="secondary-button" onClick={() => closeForm(true)}>โหลดข้อมูลล่าสุดและปิด</button>
         </div>
       )}
       <fieldset className="admission-fields" disabled={busy || retryLocked}>
         {hnRequired && <label className="admission-hn">HN ผู้ป่วย (จำเป็น)
-          <input ref={hnInput} inputMode="numeric" autoComplete="off" spellCheck={false} required
+          <input ref={hnInput} inputMode="numeric" autoComplete="off" spellCheck={false} required onInput={e => setHasHn(Boolean(e.currentTarget.value))}
             aria-describedby="case-create-hn-note" placeholder="ตัวเลข 7 หลัก" />
         </label>}
         <label className="admission-date">วันที่รับ<input type="date" value={form.admit_date} min={CASE_MIN_ADMIT_DATE} max={bangkokIsoDate()} onChange={set("admit_date")} required /></label>
@@ -316,20 +358,30 @@ function CaseForm({ user, people, initial, onSaved, onReload, onClose }) {
         )}
       </div>
       <div className="button-row case-actions">
-        <button type="button" className="secondary-button" onClick={closeForm} disabled={busy || retryLocked}>ยกเลิก</button>
+        <button type="button" className="secondary-button" onClick={() => closeForm()} disabled={busy || retryLocked || mediaBusy}>ยกเลิก</button>
         <button type="submit" className="primary-button" disabled={busy || mediaBusy}>{stage === "upload" ? "กำลังอัปโหลดภาพ…" : busy ? "กำลังบันทึก…" : "บันทึก"}</button>
       </div>
     </form>
   );
   return (
-    <CaseModal title={initial ? `แก้ไข ${initial.case_code}` : "เพิ่มเคส"} className={initial ? "admission-modal" : "admission-modal admission-create-form"}
-      closeDisabled={mediaBusy || (hnRequired && (busy || retryLocked))} onClose={closeForm}>
-      {fields}
+    <CaseModal title={discard ? "ทิ้งข้อมูลที่ยังไม่ได้บันทึกหรือไม่" : initial ? `แก้ไข ${initial.case_code}` : "เพิ่มเคส"}
+      className={discard ? "rc-confirm" : initial ? "admission-modal" : "admission-modal admission-create-form"}
+      role={discard ? "alertdialog" : undefined} describedBy={discard ? description : undefined}
+      closeLabel={discard ? "กลับไปกรอกเคส" : "ปิด"}
+      closeDisabled={mediaBusy || busy || retryLocked} onClose={() => closeForm()}>
+      {/* Keep the uncontrolled HN and selected files mounted, without copying them to storage. */}
+      <div ref={formHost} hidden={Boolean(discard)}>{fields}</div>
+      {discard && <>
+        <p id={description}>หากปิดฟอร์ม ข้อมูล{pending.length ? "และภาพที่เลือก" : ""}ที่ยังไม่ได้บันทึกจะหายไป</p>
+        <ActionButtons cancel="กรอกต่อ" confirm="ทิ้งข้อมูล" danger
+          onCancel={dismiss} onConfirm={confirmDiscard}/>
+      </>}
     </CaseModal>
   );
 }
 
-function CaseDetail({ user, people, row, notice, onEdit, onPresent, onChanged, onClose }) {
+export function CaseDetail({ user, people, row, notice, onEdit, onPresent, onChanged, onClose }) {
+  const { prompt: purge, host, description, ask, dismiss } = useCaseConfirmation();
   const [media, setMedia] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -370,12 +422,36 @@ function CaseDetail({ user, people, row, notice, onEdit, onPresent, onChanged, o
     });
   }
 
+  function removePermanently() {
+    if (!purge || user.role !== "admin" || busy || purge.caseId !== row.id) return;
+    const item = media?.[purge.number - 1];
+    if (!purge.wholeCase && (!item || item.id !== purge.imageId)) {
+      setError("รายการภาพเปลี่ยนไป กรุณากลับไปเลือกภาพอีกครั้ง");
+      return;
+    }
+    run(async () => {
+      if (!purge.wholeCase) {
+        await purgeCaseMedia(item.id);
+        dismiss();
+        await reloadMedia();
+        await onChanged();
+      } else {
+        await purgeAdmissionCase(row.id);
+        onClose();
+        await onChanged();
+      }
+    });
+  }
   const fields = [
     [row.treatment_type === "operative" ? "Note / Management เพิ่มเติม" : "Management", row.management],
     ["Operation", row.operation],
   ];
   return (
-    <>
+    <CaseModal title={purge ? purge.imageId ? "ลบภาพนี้ถาวรหรือไม่" : "ลบเคสนี้ถาวรหรือไม่" : `${row.case_code} · ${row.diagnosis}`}
+      role={purge ? "alertdialog" : undefined} className={purge ? "rc-confirm" : ""}
+      describedBy={purge ? description : undefined} closeDisabled={busy}
+      closeLabel={purge ? "ยกเลิกการลบ" : "ปิด"} onClose={purge ? dismiss : onClose}>
+      <div ref={host} hidden={Boolean(purge)}>
       <p className="case-muted">{caseSexLabel(row.sex)} {caseAgeLabel(row.age_years)} · {caseUnitLabel(row.unit_name)} · รับไว้ {thaiDate(row.admit_date)} · Owner: {personName(people, row.owner_id)}</p>
       {row.deleted_at && <p className="form-error" role="status">เคสนี้ถูกลบ (ซ่อนจากผู้ใช้อื่น) · Admin ลบถาวรได้จากปุ่มด้านล่าง</p>}
       <p><CaseTypeChip type={row.treatment_type} /> <small className="case-muted">แก้ล่าสุด {thaiDateTime(row.updated_at)} โดย {personName(people, row.updated_by)}</small></p>
@@ -401,7 +477,7 @@ function CaseDetail({ user, people, row, notice, onEdit, onPresent, onChanged, o
               <button type="button" className="danger-button" disabled={busy} onClick={() => { if (window.confirm("ลบเคสนี้? (ซ่อนจากทุกคนยกเว้น Admin)")) run(async () => { await softDeleteAdmissionCase(row.id, row.updated_at); await onChanged(); onClose(); }); }}>ลบเคส</button>
             )}
             {user.role === "admin" && (
-              <button type="button" className="danger-button" disabled={busy} onClick={() => { if (window.confirm("ลบถาวรพร้อมภาพและโน้ตทั้งหมด ไม่สามารถกู้คืนได้ ยืนยัน?")) run(async () => { await purgeAdmissionCase(row.id); await onChanged(); onClose(); }); }}>ลบถาวร</button>
+              <button type="button" className="danger-button" disabled={busy} onClick={() => { setError(""); ask({caseId:row.id,wholeCase:true}); }}>ลบถาวร</button>
             )}
           </div>
         </div>
@@ -422,7 +498,7 @@ function CaseDetail({ user, people, row, notice, onEdit, onPresent, onChanged, o
                 <CasePhoto src={item.url} label={item.caption || `ภาพ ${index + 1}`} onRefresh={reloadMedia} {...orientationEditor(user, setMedia)} photos={media} startIndex={index} />
                 <figcaption>{item.caption || `ภาพ ${index + 1}`}</figcaption>
                 {user.role === "admin" ? (
-                  <button type="button" className="danger-button case-media-delete" disabled={busy} onClick={() => { if (window.confirm("ลบภาพนี้ถาวร? ไฟล์จะถูกลบออกจากระบบและกู้คืนไม่ได้")) run(async () => { await purgeCaseMedia(item.id); await reloadMedia(); await onChanged(); }); }}>ลบถาวร</button>
+                  <button type="button" className="danger-button case-media-delete" disabled={busy} onClick={() => { setError(""); ask({caseId:row.id,imageId:item.id,number:index+1}); }}>ลบถาวร</button>
                 ) : canDeleteMedia(user, item) ? (
                   <button type="button" className="danger-button case-media-delete" disabled={busy} onClick={() => { if (window.confirm("ลบภาพนี้? (Admin ยังลบถาวรได้ภายหลัง)")) run(async () => { await deleteCaseMedia(item.id); await reloadMedia(); await onChanged(); }); }}>ลบ</button>
                 ) : null}
@@ -432,7 +508,18 @@ function CaseDetail({ user, people, row, notice, onEdit, onPresent, onChanged, o
           </div>
         </div>
       </div>
-    </>
+      </div>
+      {purge && <>
+        <div id={description}>
+          <p className="rc-confirm-details"><strong>เคส {row.case_code}</strong><span>วันที่รับ {thaiDate(row.admit_date)}</span></p>
+          <p>{purge.imageId ? `ระบบจะลบภาพที่ ${purge.number} ออกจากเคสนี้อย่างถาวร และจะไม่สามารถกู้คืนภาพได้` :
+            "ระบบจะลบเคสนี้พร้อมภาพและบันทึกทั้งหมดอย่างถาวร และจะไม่สามารถกู้คืนได้"}</p>
+        </div>
+        {error && <p role="alert" className="form-error">{error}</p>}
+        <ActionButtons cancel="กลับไปดูเคส" confirm={purge.imageId ? "ลบภาพถาวร" : "ลบเคสถาวร"} danger busy={busy}
+          pending="กำลังลบ…" onCancel={dismiss} onConfirm={removePermanently}/>
+      </>}
+    </CaseModal>
   );
 }
 
@@ -776,9 +863,7 @@ function ResidentCasesPage({ user, onPresent }) {
         </CaseModal>
       )}
       {dialog?.type === "detail" && current && (
-        <CaseModal title={`${current.case_code} · ${current.diagnosis}`} onClose={() => setDialog(null)}>
-          <CaseDetail user={user} people={people} row={current} notice={dialog.notice} onEdit={() => openCase("form", current)} onPresent={onPresent} onChanged={load} onClose={() => setDialog(null)} />
-        </CaseModal>
+        <CaseDetail key={current.id} user={user} people={people} row={current} notice={dialog.notice} onEdit={() => openCase("form", current)} onPresent={onPresent} onChanged={load} onClose={() => setDialog(null)} />
       )}
     </section>
   );

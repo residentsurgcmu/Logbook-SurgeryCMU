@@ -6,6 +6,7 @@ import { items } from '../monthlyAssessment';
 import { MonthlySignedSummary, MonthlySheetFields, MonthlyDocumentFields, MonthlyDecisionFields } from './MonthlySheetFields';
 
 import ResidentMonthlyResults from "./ResidentMonthlyResults";
+import { ActionDialog } from "./ActionDialog";
 
 const stages={collect:'เปิดรับใบคะแนน',review:'ทบทวนผลของหน่วย',sign:'รอลงนาม',notified:'แจ้งฝ่ายการศึกษาแล้ว',published:'ประกาศแล้ว'};
 function Choice({label,options,value,onChange,required=true}) {
@@ -46,6 +47,7 @@ export default function MonthlyEvaluation({role, evaluator, noticeId, onReadNoti
  const personal=role==='resident';
  const [data,setData]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[version,refresh]=useState(0);
  const [noticeRound, setNoticeRound] = useState(null);
+ const [publication,setPublication]=useState(null);
  useEffect(() => {
    let live = true;
    async function load() {
@@ -88,6 +90,7 @@ export default function MonthlyEvaluation({role, evaluator, noticeId, onReadNoti
    }
  }, [data, error, noticeId, onReadNotice]);
  async function run(id, action, payload = {}) {
+   if (busy) return false;
    setBusy(true);
    setError('');
    try {
@@ -110,6 +113,15 @@ export default function MonthlyEvaluation({role, evaluator, noticeId, onReadNoti
  if (personal) return <ResidentMonthlyResults rounds={data} error={error} busy={busy} noticeRound={noticeRound} onChangePeriod={onChangePeriod}
    onRetry={()=>refresh(v=>v+1)} onAcknowledge={(id,source)=>run(id,'ack',{source})} />;
  const rounds=data?.rounds;
+ const target=publication && rounds?.find(r=>r.id===publication.id && r.rev===publication.rev && r.stage==='notified' && r.coordinator);
+ async function publish() {
+   if (!target || busy) return;
+   const ok=await run(target.id,'publish');
+   if (ok) {
+     setData(previous=>({...previous,rounds:previous.rounds.map(r=>r.id===target.id?{...r,stage:'published'}:r)}));
+     setPublication(null);
+   }
+ }
  return <section className="ms-card rc-monthly"><h2>ประเมินรายเดือน</h2>{error&&<p role="alert">{error}</p>}
  <fieldset disabled={busy} style={{border:0,padding:0,minWidth:0}}>{role==='admin'&&data&&<Create people={data.people} run={run}/>}
  {!data&&!error&&<p>กำลังโหลด</p>}{rounds?.length===0&&<p>ยังไม่มีรอบสำหรับคุณ</p>}
@@ -125,6 +137,16 @@ export default function MonthlyEvaluation({role, evaluator, noticeId, onReadNoti
  {r.stage==='review'&&r.coordinator&&!r.facts.red&&<Review key={r.rev} r={r} run={run}/>}
  {r.stage==='sign'&&!r.mine&&!r.my_accept&&role==='staff'&&<MonthlySignatureButton round={r} kind="accept" busy={busy} serverError={error} submit={signature=>run(r.id,'accept',{signature})}/>}
  {r.stage==='sign'&&r.coordinator&&r.signed+r.accepted===r.required&&<button onClick={()=>run(r.id,'notify')}>ส่งเข้ากล่องฝ่ายการศึกษา</button>}
- {r.stage==='notified'&&r.coordinator&&<button onClick={()=>run(r.id,'publish')}>ประกาศผลใน My Space</button>}
- {r.coordinator&&['review','sign','notified'].includes(r.stage)&&<button onClick={()=>run(r.id,'reopen')}>เปิดรับใบอีกครั้งเป็นฉบับใหม่</button>}</article>)}</fieldset></section>;
+ {r.stage==='notified'&&r.coordinator&&<div className="rc-publish">
+   <button className="primary-button" aria-haspopup="dialog" disabled={!r.review?.outcome}
+     onClick={()=>{setError('');setPublication({id:r.id,rev:r.rev});}}>ประกาศผลใน My Space</button>
+ </div>}
+ {r.coordinator&&['review','sign','notified'].includes(r.stage)&&<button onClick={()=>run(r.id,'reopen')}>เปิดรับใบอีกครั้งเป็นฉบับใหม่</button>}</article>)}</fieldset>
+ {target && <ActionDialog title="ตรวจผลก่อนประกาศ" cancel="กลับไปตรวจ" confirm="ประกาศผล"
+   busy={busy} pending="กำลังประกาศ…" error={error} onCancel={()=>setPublication(null)} onConfirm={publish}
+   details={[["Resident", target.name],["หน่วย",target.unit],
+     ["เดือน",new Date(target.month).toLocaleDateString("th-TH",{month:"long",year:"numeric",timeZone:"Asia/Bangkok"})],
+     ["ผลประจำเดือน",target.review.outcome]]}>
+   <p>เมื่อประกาศแล้ว Resident จะได้รับแจ้งและเปิดดูผลรอบนี้ใน My Space ได้ทันที</p>
+ </ActionDialog>}</section>;
 }

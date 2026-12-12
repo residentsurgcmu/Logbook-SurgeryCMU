@@ -2,6 +2,8 @@ import MonthlyEvaluation from "./MonthlyEvaluation";
 import { ElectiveOffice } from "./ElectiveOffice";
 import { electiveApi } from "../electiveOfficeApi";
 import { CaseModal } from "./CaseParts";
+import { ActionDialog } from "./ActionDialog";
+import { mailboxEnabled } from "../communicationConfig";
 import { SCHEDULE_TITLE } from "../embedLinkRules";
 import ResidentCalendar from "./ResidentCalendar";
 import RelayLogo from "../components/RelayLogo";
@@ -235,7 +237,8 @@ function StaffDirectory({ staffDirectory, onInvite, busyEmail }) {
   );
 }
 
-function AdminAssessmentDeletion({ workspace, onRefresh }) {
+export function AdminAssessmentDeletion({ workspace, onRefresh }) {
+  const [reviewId, setReviewId] = useState(null);
   const residents = workspace.profiles.filter((profile) => profile.pgy);
   const [residentId, setResidentId] = useState(residents[0]?.id || "");
   const [password, setPassword] = useState("");
@@ -260,15 +263,9 @@ function AdminAssessmentDeletion({ workspace, onRefresh }) {
     [workspace.assessments, residentId],
   );
 
+  const review = assessments.find(row => row.id === reviewId);
   async function removeAssessment(assessment) {
-    const template = assessment.resident_template_definitions;
-    const description = `${template?.template_code || "EPA/PBA"} · ${assessment.procedure_or_activity || template?.title || "หัตถการที่เลือก"}`;
-    if (
-      !window.confirm(
-        `ยืนยันลบ ${description} ของ ${names.get(assessment.resident_id) || "Resident ที่เลือก"}? คะแนน ผลประเมิน และข้อมูลที่เชื่อมโยงจะถูกลบออกจากฐานข้อมูลและย้อนกลับไม่ได้`,
-      )
-    )
-      return;
+    if (!assessment || busyId || !password || assessment.resident_id !== residentId) return;
     setBusyId(assessment.id);
     setError("");
     setMessage("");
@@ -280,6 +277,7 @@ function AdminAssessmentDeletion({ workspace, onRefresh }) {
         password,
       );
       setPassword("");
+      setReviewId(null);
       setMessage("ลบหัตถการที่เลือกออกจากฐานข้อมูลแล้ว โดยไม่กระทบรายการอื่น");
       await onRefresh();
     } catch (nextError) {
@@ -353,7 +351,7 @@ function AdminAssessmentDeletion({ workspace, onRefresh }) {
                   <button
                     className="danger-button"
                     type="button"
-                    onClick={() => removeAssessment(assessment)}
+                    onClick={() => { setError(""); setReviewId(assessment.id); }}
                     disabled={!password || Boolean(busyId)}
                   >
                     {busyId === assessment.id ? "กำลังลบ…" : "ลบรายการนี้"}
@@ -378,6 +376,16 @@ function AdminAssessmentDeletion({ workspace, onRefresh }) {
           </tbody>
         </table>
       </div>
+      {review && <ActionDialog title="ลบผลประเมินนี้ถาวรหรือไม่" danger
+        details={[
+          ["Resident", names.get(review.resident_id)], ["แบบประเมิน", review.resident_template_definitions?.template_code || "EPA/PBA"],
+          ["กิจกรรม", review.procedure_or_activity || review.resident_template_definitions?.title],
+          ["วันที่", readableDate(review.assessment_date)], ["ผู้ประเมิน", names.get(review.evaluator_id)],
+        ]}
+        busy={Boolean(busyId)} pending="กำลังลบ…" cancel="กลับไปตรวจ" confirm="ลบผลถาวร"
+        onCancel={()=>setReviewId(null)} onConfirm={()=>removeAssessment(review)} error={error}>
+        <p>คะแนน ผลประเมิน และข้อมูลที่เชื่อมโยงจะถูกลบออกจากฐานข้อมูลและย้อนกลับไม่ได้</p>
+      </ActionDialog>}
     </section>
   );
 }
@@ -814,13 +822,19 @@ function ShortcutLabel({ label }) {
     : label}</span>;
 }
 
+const exitPrompts = {
+  edited: { title:"ออกจากใบประเมินที่ยังไม่ได้ลงนาม?", message:"หากออกจากใบประเมินนี้ คะแนนและความเห็นที่กรอกไว้จะหายไป", cancel:"ประเมินต่อ", confirm:"ออกและทิ้งที่กรอก" },
+  request: { title:"ทิ้งคำขอประเมินหรือไม่", message:"คำขอนี้ยังไม่ได้ส่งให้ Staff หากออกจากหน้านี้ ข้อมูลที่กรอกไว้จะหายไป", cancel:"กรอกต่อ", confirm:"ทิ้งคำขอ" },
+  compose: { title:"ทิ้งร่างเรื่องที่แจ้งหรือไม่", message:"เรื่องนี้ยังไม่ได้ส่งให้ทีมดูแล หากออกจากหน้านี้ ข้อมูลที่กรอกไว้จะหายไป", cancel:"เขียนต่อ", confirm:"ทิ้งร่าง" },
+  reply: { title:"ทิ้งร่างคำตอบหรือไม่", message:"หากออกจากหน้านี้ ข้อความที่ยังไม่ได้ส่งจะหายไป", cancel:"เขียนต่อ", confirm:"ทิ้งร่าง" },
+};
+
 export default function ResidentPlatform({ theme = "horizon", onThemeChange, workspace, onRefresh, onLogout, renderModulePreview }) {
   const routeToken = parseResidentQrToken(window.location.pathname);
   // Read the attendance token once. RoundCheckIn clears it (and the URL) after
   // the first check-in so switching tabs or reloading never re-submits an
   // expired, rotating QR token.
   const [roundToken, setRoundToken] = useState(() => parseRoundToken(window.location.pathname));
-  const mailboxEnabled = import.meta.env.VITE_RC_SUPPORT_MAILBOX === "true";
   const [mailboxThread,setMailboxThread] = useState(() => mailboxEnabled ? new URLSearchParams(location.search).get("mailboxThread") : null);
   const [mailboxSource,setMailboxSource] = useState("");
   const [mailSupport,setMailSupport] = useState(null);
@@ -905,12 +919,13 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
   }
   const [selectedRequest, setSelectedRequest] = useState(null);
   const exitState = useRef("");
-  const continueButton = useRef(null);
   const [pendingExit, setPendingExit] = useState(null);
-  function leaveAssessment(next) {
+  function guardExit(next) {
     if (exitState.current === "saving") return;
-    if (exitState.current === "edited") setPendingExit(() => next);
-    else next();
+    const prompt = exitPrompts[exitState.current];
+    if (!prompt) return next();
+    setMenuOpen(false);
+    setPendingExit({ prompt, next });
   }
   const [historyFocus, setHistoryFocus] = useState("completed");
   const [presentCase, setPresentCase] = useState(null);
@@ -1051,7 +1066,12 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
     }
   }
   function goTo(id, startAttendanceScan = false) {
-    leaveAssessment(() => openPage(id, startAttendanceScan));
+    // QR and a repeat tap keep the same draft mounted.
+    if ((page === "request" && (id === "qr" || id === "request")) ||
+        (page === "mailbox" && id === "mailbox" && !mailboxThread)) {
+      return openPage(id, startAttendanceScan);
+    }
+    guardExit(() => openPage(id, startAttendanceScan));
   }
   function resolvePush(target) {
     if (target.kind==="friday_qr") {
@@ -1186,7 +1206,7 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
             <span className="role-chip" aria-label={roleLabel[workspace.user.role]} title={roleLabel[workspace.user.role]}>
               {mobileMenu ? roleLabel[workspace.user.role].slice(0, 1) : roleLabel[workspace.user.role]}
             </span>
-            <button className="text-button corner-logout" type="button" onClick={() => leaveAssessment(onLogout)} aria-label="ออกจากระบบ" title="ออกจากระบบ">
+            <button className="text-button corner-logout" type="button" onClick={() => guardExit(onLogout)} aria-label="ออกจากระบบ" title="ออกจากระบบ">
               {mobileMenu ? <LogoutIcon size={20} /> : "ออกจากระบบ"}
             </button>
           </div>
@@ -1208,7 +1228,8 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
         ) : tab === "mailbox" && mailboxEnabled ? (
           workspace.user.role==="admin" && mailSupport===null ? <p role="status">กำลังเปิดกล่องร่วม…</p> :
           <SupportMailbox user={workspace.user} access={Boolean(mailSupport)} threadId={mailboxThread} source={mailboxSource}
-            startNew={Boolean(mailboxSource)} onSelect={selectMailboxThread} onRead={readNotification}/>
+            startNew={Boolean(mailboxSource)} onSelect={selectMailboxThread} onRead={readNotification}
+            exitState={exitState} guardExit={guardExit}/>
         ) : tab === "shortcuts" && canCustomize ? (
           <ShortcutSettings role={workspace.user.role} nav={nav} current={quickNav}
             onSave={async ids => {
@@ -1291,7 +1312,7 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
             onReloadRoster={refreshFollowup} initialAccount={linkedAccount} />
         ) : tab === "request" ? (
           <>
-            {!fromMySpace && <ResidentRequestForm onOpenQr={() => setShowQr(true)} workspace={workspace} onSaved={onRefresh} />}
+            {!fromMySpace && <ResidentRequestForm onOpenQr={() => setShowQr(true)} workspace={workspace} onSaved={onRefresh} exitState={exitState} />}
             <ResidentRequestHistory workspace={workspace} onRefresh={onRefresh}
               key={page} initialPending={page === "pending-requests"} onBackToMySpace={fromMySpace ? returnToMySpace : undefined} />
           </>
@@ -1307,7 +1328,7 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
                 await onRefresh();
               }}
               exitState={exitState}
-              onCancel={() => leaveAssessment(() => inboxDestination?.requestId === selectedRequest.id ? openPage("notifications", false) : setSelectedRequest(null))}
+              onCancel={() => guardExit(() => inboxDestination?.requestId === selectedRequest.id ? openPage("notifications", false) : setSelectedRequest(null))}
             />
           ) : (
             <>
@@ -1351,23 +1372,20 @@ export default function ResidentPlatform({ theme = "horizon", onThemeChange, wor
         )}
       </main>
       <footer>
-        {mailboxEnabled && workspace.user.role!=="admin" && Object.hasOwn(mailboxPages,tab) && <button className="text-button mb-report-link" onClick={() => leaveAssessment(() => {
+        {mailboxEnabled && workspace.user.role!=="admin" && Object.hasOwn(mailboxPages,tab) && <button className="text-button mb-report-link" onClick={() => guardExit(() => {
           const source=tab; openPage("mailbox",false); setMailboxSource(source);
         })}><MailIcon aria-hidden="true"/>แจ้งปัญหาหน้านี้</button>}
         ข้อมูลการประเมินใช้เพื่อการศึกษาและการพัฒนาวิชาชีพ
         ห้ามบันทึกข้อมูลระบุตัวผู้ป่วย
       </footer>
       </div>
-      {pendingExit && <CaseModal title="ออกจากใบประเมินที่ยังไม่ได้ลงนาม?" role="alertdialog"
-        initialFocusRef={continueButton} onClose={() => setPendingExit(null)}>
-        <p>คะแนนและความเห็นที่กรอกจะหายถ้าออกจากใบนี้</p>
-        <div className="button-row">
-          <button type="button" className="primary-button" ref={continueButton} onClick={() => setPendingExit(null)}>ประเมินต่อ</button>
-          <button type="button" className="secondary-button" onClick={() => {
-            exitState.current = ""; setPendingExit(null); pendingExit();
-          }}>ออกและทิ้งที่กรอก</button>
-        </div>
-      </CaseModal>}
+      {pendingExit && <ActionDialog title={pendingExit.prompt.title} danger
+        cancel={pendingExit.prompt.cancel} confirm={pendingExit.prompt.confirm}
+        onCancel={() => setPendingExit(null)} onConfirm={() => {
+          exitState.current = ""; setPendingExit(null); pendingExit.next();
+        }}>
+        <p>{pendingExit.prompt.message}</p>
+      </ActionDialog>}
       {showQr && <CaseModal title="QR ของฉัน" onClose={() => setShowQr(false)}>
         <ResidentQrCard user={workspace.user} compact />
       </CaseModal>}
