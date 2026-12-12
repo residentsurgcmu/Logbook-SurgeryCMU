@@ -11,6 +11,9 @@
 .mb-heading { justify-content:space-between; }
 .mb-heading h2,.mb-back,.rc-mailbox .mb-actions p { margin:0; }
 .rc-mailbox .mb-actions p { flex-basis:100%; }
+.mb-close-prompt { text-wrap:balance; }
+.mb-close-prompt strong { display:block; margin-bottom:.35rem; }
+.mb-close-prompt span { display:inline-block; max-width:100%; }
 .rc-mailbox .mb-back { justify-self:start; padding-inline-start:0; }
 .rc-mailbox .mb-back,.rc-mailbox .mb-heading { margin-bottom:.5rem; }
 .rc-mailbox .mb-heading .mb-back { margin-bottom:0; }

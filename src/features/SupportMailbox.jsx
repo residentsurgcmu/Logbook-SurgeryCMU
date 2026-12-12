@@ -96,8 +96,12 @@ function Conversation({id,user,support,request,back,onRead}) {
         <label>ตอบกลับ<textarea rows={3} value={body} maxLength={3000} required onChange={e=>{setBody(e.target.value);receipt.current=null;}}/></label>
         <small>{privacy}</small><button className="primary-button" disabled={busy || !body.trim()}>ส่งคำตอบ</button></form>}
       {support && thread.assignee===user.id && thread.state==="claimed" && <div className="mb-actions">{confirmClose?
-        <><p>ปิดเรื่องนี้เลยไหม เมื่อปิดแล้วทั้งสองฝ่ายยังอ่านได้ แต่ตอบเพิ่มไม่ได้</p>
-          <button className="secondary-button" onClick={()=>setConfirmClose(false)}>คุยต่อ</button><button className="primary-button" disabled={busy} onClick={()=>act("close")}>ยืนยันปิดเรื่อง</button></>:
+        <><p className="mb-close-prompt" role="status">
+            <strong>ต้องการปิดเรื่องนี้หรือไม่</strong>
+            เมื่อปิดเรื่องแล้ว ทั้งสองฝ่าย<span>ยังคงอ่านประวัติการสนทนาได้</span> <span>แต่จะไม่สามารถส่งข้อความเพิ่มเติมได้</span>
+          </p>
+          <button className="secondary-button" disabled={busy} onClick={()=>setConfirmClose(false)}>ยกเลิก</button>
+          <button className="primary-button" disabled={busy} onClick={()=>act("close")}>ยืนยันปิดเรื่อง</button></>:
         <button className="text-button" disabled={busy} onClick={()=>setConfirmClose(true)}>ปิดเรื่อง</button>}</div>}
     </>}</section>;
 }

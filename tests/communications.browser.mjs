@@ -154,7 +154,15 @@ try{
       await box.page.getByLabel("ตอบกลับ",{exact:true}).fill("ปรับตารางแล้วค่ะ ลองเปิดหน้าเวรวันนี้อีกครั้ง");
       await btn(box.page,"ส่งคำตอบ").click();await box.page.getByText("ปรับตารางแล้วค่ะ ลองเปิดหน้าเวรวันนี้อีกครั้ง",{exact:true}).waitFor();
       await snap(box.page,"support-"+width);
+      await btn(box.page,"ปิดเรื่อง").click();
+      const prompt=box.page.locator(".mb-close-prompt");
+      await prompt.getByText("ต้องการปิดเรื่องนี้หรือไม่",{exact:true}).waitFor();
+      assert.match(await prompt.textContent(),/อ่านประวัติการสนทนาได้.*ไม่สามารถส่งข้อความเพิ่มเติมได้/);
+      await btn(box.page.locator(".mb-actions"),"ยกเลิก").click();
+      assert.equal(await prompt.count(),0);
+      assert.ok(await box.page.getByLabel("ตอบกลับ",{exact:true}).isEditable());
       await btn(box.page,"ปิดเรื่อง").click();await btn(box.page,"ยืนยันปิดเรื่อง").click();await box.page.locator('b[data-state="closed"]').waitFor();
+      assert.equal(await box.page.getByLabel("ตอบกลับ",{exact:true}).count(),0);
       await a.page.getByRole("button",{name:/^เปิดการแจ้งเตือน/}).first().click();
       await a.page.getByRole("link",{name:"เปิดเรื่อง",exact:true}).first().click();
       await a.page.locator('b[data-state="closed"]').waitFor();await a.page.getByText("ปรับตารางแล้วค่ะ ลองเปิดหน้าเวรวันนี้อีกครั้ง",{exact:true}).waitFor();
