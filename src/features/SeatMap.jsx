@@ -7,6 +7,8 @@ import {
   listSeatRequests, reportUrgentDuty, requestSeatCorrection, reviewSeatRequest, staffReleaseSeat, staffSetSeat,
 } from "../seatMapApi";
 import { CorrectionDialog, DesktopRoom, HistoryTab, HoldDialog, ManageDialog, MiniRoom, PeopleTab, PersonalCard, RequestList, UrgentDialog, ZoneGrid } from "./SeatMapViews";
+import RoomEntry from "../roomView/RoomEntry";
+import { fits } from "../roomView/model";
 import SeatMap3DGate from "./SeatMap3DGate";
 
 const thaiDate = (iso) => new Intl.DateTimeFormat("th-TH", { dateStyle: "full", timeZone: "Asia/Bangkok" }).format(new Date(iso));
@@ -113,7 +115,7 @@ export function SeatMapPanel({ user, refreshKey = "", checkedInSessionId = "" })
   }
 
   async function onSeat(seat) {
-    if (!map) return;
+    if (!map || busy || map.session.id !== sessionId) return;
     if (canManageSeats(map) && (map.me.role === "admin" || manageSeats)) { setDialogError(""); setDialog({ type: "manage", seat }); return; }
     const cell = seatCell(seat, map);
     if (!canPickSeat(map, seat) || !(cell.state === "free" || cell.state === "myhold")) return;
@@ -141,7 +143,7 @@ export function SeatMapPanel({ user, refreshKey = "", checkedInSessionId = "" })
   const pendingRequests = requests.filter((request) => request.state === "pending" && request.user_id !== map?.me?.user_id).length;
   const tabs = map && canReviewRequests(map) ? [...TABS, ["requests", pendingRequests ? `คำขอรอตรวจ (${pendingRequests})` : "คำขอ"]] : TABS;
   const zoneName = zone === "M" ? MODERATOR_ZONE.name : [...ZONE_INFO, ...REAR_ZONE_INFO].find((item) => item.zone === zone)?.name;
-  return <section className="resident-panel seatmap" aria-labelledby="seatmap-title">
+  return <section className="resident-panel seatmap" data-room64={fits(map) || undefined} aria-labelledby="seatmap-title">
     <div className="seatmap-head">
       <h2 id="seatmap-title">ผังที่นั่งประชุม</h2>
       {sessions.length > 1
@@ -152,7 +154,7 @@ export function SeatMapPanel({ user, refreshKey = "", checkedInSessionId = "" })
     {error && <p className="form-error" role="alert">{error}</p>}
     {loadError && <p className="form-error" role="alert">{loadError}</p>}
     {notice && <p className="form-success" role="status">{notice}</p>}
-    {!map ? <p role="status">กำลังโหลดผังที่นั่ง…</p> : <>
+    {!map || map.session.id !== sessionId ? <p role="status">กำลังโหลดผังที่นั่ง…</p> : <>
       {map.session.ended && <p className="seatmap-ended" role="note">การประชุมนี้จบแล้ว · {ENDED_NOTE}</p>}
       <PersonalCard map={map} busy={busy}
         onRelease={() => act(() => releaseSeat(sessionId), "คืนที่นั่งแล้ว")}
@@ -165,6 +167,7 @@ export function SeatMapPanel({ user, refreshKey = "", checkedInSessionId = "" })
       </div>
       {tab === "map" && <>
         {map.me.role === "staff" && <div className="seatmap-viewswitch" role="group" aria-label="การเลือกที่นั่ง"><button type="button" aria-pressed={!manageSeats} onClick={() => setManageSeats(false)}>เลือกที่นั่งของฉัน</button><button type="button" aria-pressed={manageSeats} onClick={() => setManageSeats(true)}>จัดที่นั่งให้ Resident</button></div>}
+        <RoomEntry map={map} onSeat={onSeat} manage={manageSeats} busy={busy || !!loadError} paused={dialogOpen}>
         <div className="seatmap-viewswitch" role="group" aria-label="รูปแบบผัง">
           <button type="button" aria-pressed={view === "2d"} onClick={() => setView("2d")}>ผัง 2D</button>
           <button type="button" aria-pressed={view === "3d"} onClick={() => { setNote3d(""); setView("3d"); }}>ผัง 3D</button>
@@ -179,6 +182,7 @@ export function SeatMapPanel({ user, refreshKey = "", checkedInSessionId = "" })
             </div>
             <div className="seatmap-desktop-view"><DesktopRoom map={{...map,manage_seats:manageSeats}} onSeat={onSeat} /></div>
           </>}
+        </RoomEntry>
       </>}
       {tab === "people" && <PeopleTab map={map} query={query} onQuery={setQuery} status={status} onStatus={setStatus} />}
       {tab === "history" && <HistoryTab events={history} />}
