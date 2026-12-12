@@ -1,0 +1,8 @@
+{
+  "enabled": false,
+  "project": "SUPABASE_PROJECT_REF",
+  "region": "SUPABASE_REGION",
+  "rclone_config": "ABSOLUTE_PATH_TO_DEDICATED_RCLONE_CONFIG",
+  "folder_id": "CHECK_AGAINST_PRIVATE_RESIDENTCORNER_FOLDER",
+  "public_sha256": "CHECK_AGAINST_OFFLINE_PUBLIC_FILE_SHA256"
+}

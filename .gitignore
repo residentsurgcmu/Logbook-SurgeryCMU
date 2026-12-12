@@ -30,5 +30,22 @@ supabase/.temp/
 .vercel
 .env*
 
+# Never keep backup payloads, service profiles or key material in Git.
+*.rcb
+*.rcb.part
+*.rcb.receipt
+*.dump
+*.pem
+*.pgpass
+*.rclone.conf
+/tools/backup/*.conf
+/tools/backup/*.json
+!/tools/backup/pilot.example.json
+/tools/backup/receipts/
+/tools/backup/pgpass*
+/tools/backup/credentials
+/tools/backup/.venv/
+/tools/backup/__pycache__/
+
 # Generated standalone local review build
 preview-dist/
