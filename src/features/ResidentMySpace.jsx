@@ -8,7 +8,7 @@ import { SettingsIcon } from "../components/Icons";
 import AssessmentTopicIcon from "../components/AssessmentTopicIcon";
 import { academicYearStart, thaiDate } from "../residentAssessmentRules";
 import RoundHistory, { RoundHistorySummary, useRoundHistory } from "./RoundHistory";
-import { ManagedPersonalScores } from "./ManagedExams";
+import { PersonalExamTab } from "./ManagedExams";
 import MySpaceXrayRadar from "./MySpaceXrayRadar";
 import MySpaceLayoutSettings from "./MySpaceLayoutSettings";
 import ResidentStudioCard from "./ResidentStudioCard";
@@ -220,7 +220,7 @@ function ResidentMySpaceAccount({ monthlyNotice, onReadNotice, noticeReadError, 
           <details className="ms-rules"><summary>EPA ที่ยังส่งได้ปีนี้ ({data.epaAvailable ? `${data.plan.epaCanSend.length} แบบ` : "รอข้อมูล"})</summary>{!data.epaAvailable ? <p className="ms-empty">ยังโหลดความคืบหน้า EPA ไม่ได้</p> : data.plan.epaCanSend.length === 0 ? <p className="ms-empty">ไม่มีแบบ EPA ที่ต้องส่งเพิ่มในปีนี้</p> : <ul className="ms-plan-list">{data.plan.epaCanSend.map((item) => <li key={item.code}><TopicLabel item={item} /></li>)}</ul>}</details>
           <button type="button" className="ms-link ms-link-quiet" onClick={onOpenRequest}>ไปส่งแบบประเมิน →</button>
         </section></div></div></>}
-      {tab === "exams" && <ManagedPersonalScores key={workspace.user.id} userId={workspace.user.id} personalLayout />}
+      {tab === "exams" && <PersonalExamTab key={workspace.user.id} userId={workspace.user.id} />}
       {tab === "attendance" && <section className="ms-card"><h2>การเข้าร่วมประชุมของฉัน</h2><p className="ms-muted">ข้อมูลประกอบ ไม่ใช่คะแนน</p>
         <RoundHistory history={attendance} yearStart={yearStart} />
       </section>}

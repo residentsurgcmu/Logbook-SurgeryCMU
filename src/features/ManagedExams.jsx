@@ -1,3 +1,4 @@
+import { practiceRows } from "../examPractice.js";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { managedExamsApi as api, listAdminAccounts } from "../residentApi";
 import { groupManagedRows, managedAttempt, managedCellLabel, NO_PERSONAL_RESULTS } from "../managedExams.js";
@@ -91,7 +92,7 @@ function PersonalResultCards({ rows }) {
   </section>);
 }
 
-export function ManagedPublishedResults({ role, userId, initialYear = "", onYearChange, personalLayout = false }) {
+export function ManagedPublishedResults({ role, userId, initialYear = "", onYearChange, practice, personalLayout = false }) {
   const [loaded, setBundle] = useState(null), [error, setError] = useState(""), [reload, setReload] = useState(0), [year, setYear] = useState(initialYear), [pgy, setPgy] = useState(""), [resident, setResident] = useState(""), [exporting, setExporting] = useState(false);
   const owner = `${userId}/${role}/${reload}`, exportTask = useRef(null), identity = useRef("");
   identity.current = `${owner}/${year}/${pgy}/${resident}`;
@@ -102,10 +103,18 @@ export function ManagedPublishedResults({ role, userId, initialYear = "", onYear
   }, [role, userId, reload, year, pgy, resident]);
   useEffect(() => {
     const control = new AbortController(); setBundle(null); setError("");
+    if (practice) {
+      api.practice().then(data => {
+        if (control.signal.aborted) return;
+        if (!data.parts || (practice.admin ? !data.practice_revision : !data.enabled)) throw new Error("ชุดจำลองถูกปิดแล้ว");
+        setBundle({owner, data:{rows:practiceRows(data,practice.mode)}});
+      }).catch(e=>{if (!control.signal.aborted) setError(e.message);});
+      return () => control.abort();
+    }
     api.setActor(userId);
     api.read(role === "resident" ? "own" : "staff", { signal: control.signal }).then((data) => { if (!control.signal.aborted) setBundle({ owner, data }); }).catch((e) => { if (!control.signal.aborted && e.name !== "AbortError") setError(e.message); });
     return () => control.abort();
-  }, [role, userId, reload]);
+  }, [role, userId, reload, practice]);
   const rows = bundle?.rows || [], years = [...new Set(rows.map((r) => r.academic_year))].sort((a, b) => b - a);
   const residents = [...new Map(rows.map((r) => [r.resident_id, r.reference_name])).entries()];
   const visible = rows.filter((r) => (!year || r.academic_year === Number(year)) && (!pgy || r.pgy_at_exam === Number(pgy)) && (!resident || r.resident_id === resident));
@@ -119,6 +128,16 @@ export function ManagedPublishedResults({ role, userId, initialYear = "", onYear
     };
     setExporting(true); setError("");
     try {
+      if (practice) {
+        const data = await api.practice(); current();
+        if (!data.parts || (practice.admin ? !data.practice_revision : !data.enabled) ||
+            JSON.stringify(practiceRows(data,practice.mode)) !== JSON.stringify(rows)) throw new Error("ชุดจำลองเปลี่ยนแล้ว กรุณาเปิดใหม่");
+        const ExcelJS = await loadManagedExcel(); current();
+        const book = buildManagedResultsWorkbook(ExcelJS, {rows:visible});
+        book.worksheets[0].name = "ข้อมูลจำลอง";
+        await downloadManagedBook(book,"TEST-exam.xlsx",{signal:task.signal,assertCurrent:current});
+        return;
+      }
       // Re-authorise and re-read every pinned revision before export; never use half a cached read.
       const collected = [];
       for (const e of bundle.manifest.entries.filter((e) => !year || e.academic_year === Number(year))) {
@@ -134,8 +153,8 @@ export function ManagedPublishedResults({ role, userId, initialYear = "", onYear
       if (e.name !== "AbortError" && !task.signal.aborted && identity.current === startedIdentity) { setError(e.message); setBundle(null); }
     } finally { if (exportTask.current === task) { exportTask.current = null; setExporting(false); } }
   }
-  return <div className="rc04-area"><div className="button-row"><button className="secondary-button" onClick={() => setReload((n) => n + 1)}>โหลดผลใหม่</button><button className="secondary-button" disabled={!bundle || exporting || !visible.length} onClick={exportResults}>{exporting ? "กำลังสร้าง…" : "ส่งออกผลประกาศ Excel"}</button></div>
-    {error && <p role="alert" className="form-error">{error} กรุณาโหลดใหม่ทั้งชุด</p>}{!bundle && !error && <p role="status">กำลังโหลดผลประกาศทุกปี…</p>}
+  return <div className="rc04-area"><div className="button-row"><button className="secondary-button" onClick={() => setReload((n) => n + 1)}>โหลดผลใหม่</button><button className="secondary-button" disabled={!bundle || exporting || !visible.length} onClick={exportResults}>{exporting ? "กำลังสร้าง…" : practice ? "ส่งออกข้อมูลจำลอง Excel" : "ส่งออกผลประกาศ Excel"}</button></div>
+    {error && <p role="alert" className="form-error">{error} กรุณาโหลดใหม่ทั้งชุด</p>}{!bundle && !error && <p role="status">{practice?"กำลังโหลดข้อมูลจำลอง…":"กำลังโหลดผลประกาศทุกปี…"}</p>}
     {bundle && <><div className="rc04-grid"><label>ปีการศึกษา<select aria-label="ปีการศึกษา" value={year} onChange={(e) => { setYear(e.target.value); onYearChange?.(e.target.value); }}><option value="">ทุกปี (รวมประวัติ)</option>{years.map((y) => <option key={y}>{y}</option>)}</select></label>
       {role !== "resident" && <><label>PGY ณ วันสอบ<select value={pgy} onChange={(e) => setPgy(e.target.value)}><option value="">ทุกชั้นปี</option>{[1, 2, 3, 4].map((y) => <option key={y}>{y}</option>)}</select></label><label>ผู้สอบ<select value={resident} onChange={(e) => setResident(e.target.value)}><option value="">ทุกคน</option>{residents.map(([id, name]) => <option value={id} key={id}>{name}</option>)}</select></label></>}
     </div>{["staff", "admin"].includes(role) && <section className="ms-card"><h2>กราฟ X-ray Anatomy</h2>
@@ -147,10 +166,66 @@ export function ManagedPublishedResults({ role, userId, initialYear = "", onYear
       : personalLayout && role === "resident" ? <PersonalResultCards rows={visible} /> : <ResultTable rows={visible} />}</>}
   </div>;
 }
-export function ManagedPersonalScores({ userId, personalLayout = false }) {
+function usePractice(userId, active = true) {
+  const [state, set] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    if (!active) return;
+    api.practice().then(data => { if (alive) set(data); }).catch(() => { if (alive) set({error:true}); });
+    return () => { alive = false; };
+  }, [userId, active]);
+  return [state,set];
+}
+
+function PracticePanel({ data, update, admin = false }) {
+  const [mode,setMode] = useState("mixed"), [phone,setPhone] = useState(false);
+  const [busy,setBusy] = useState(false), [error,setError] = useState("");
+  if (!data) return <p role="status">กำลังโหลดตัวอย่าง…</p>;
+  if (!data.parts) return <p role="status">ยังเปิดชุดจำลองไม่ได้ กรุณาโหลดหน้าใหม่</p>;
+  async function toggle() {
+    if (busy) return;
+    setBusy(true); setError("");
+    try { update(await api.practice(!data.enabled)); }
+    catch { setError("ยังยืนยันสถานะไม่ได้ กรุณาโหลดหน้าใหม่"); }
+    finally { setBusy(false); }
+  }
+  return <div className="rc04-practice rc04-area">
+    <div className="rc04-practice-bar">
+      <div><strong>ข้อมูลจำลอง · My Space / ผลสอบ</strong>
+        <p>{admin ? "คุณยังอยู่ในบัญชี Admin · การเปลี่ยนตัวอย่างมีผลเฉพาะหน้าต่างนี้" : "สำหรับทดลองเท่านั้น · แยกจากประวัติผลสอบจริง"}</p></div>
+      {admin && <button className="secondary-button" aria-pressed={phone} onClick={()=>setPhone(!phone)}>{phone?"เต็มความกว้าง":"ขนาดมือถือ"}</button>}
+    </div>
+    {admin && <div className="rc04-practice-tools">
+      <label>ตัวอย่างที่แสดง<select value={mode} onChange={e=>setMode(e.target.value)}>
+        <option value="mixed">ครบ 4 สถานะ</option><option value="pass">ผ่านทุกส่วนที่ MPL</option>
+        <option value="fail">มีคะแนนศูนย์</option><option value="absent">ขาดสอบทั้งฉบับ</option>
+        <option value="empty">ยังไม่มีผลประกาศ</option>
+      </select></label>
+      <div><p role="status">บัญชีทดสอบ 1 บัญชี · {data.enabled?"เปิดชุด 4 สถานะอยู่":"ปิดอยู่"}</p>
+      <button className="secondary-button" disabled={busy} onClick={toggle}>{data.enabled?"ปิดชุดจำลองในบัญชีทดสอบ":"เปิดชุดจำลองในบัญชีทดสอบ"}</button></div>
+    </div>}
+    {error && <p role="alert">{error}</p>}
+    <div className={admin ? "ms-page" : undefined} style={{maxWidth:phone?390:undefined}}>
+      <ManagedPersonalScores key={mode} practice={{data,mode,admin}} personalLayout />
+    </div>
+  </div>;
+}
+
+export function PersonalExamTab({userId}) {
+  const [data] = usePractice(userId);
+  const [demo, setDemo] = useState(false);
+  const enabled = data?.enabled && data.parts && !data.practice_revision;
+  return <div className="rc04-area">
+    {enabled && <div className="button-row"><button className="secondary-button" onClick={()=>setDemo(!demo)}>
+      {demo?"กลับไปผลสอบจริง":"ทดลองดูผลสอบจำลอง"}</button></div>}
+    {enabled && demo ? <PracticePanel data={data} /> : <ManagedPersonalScores userId={userId} personalLayout />}
+  </div>;
+}
+
+export function ManagedPersonalScores({ userId, personalLayout = false, practice }) {
   const [open, setOpen] = useState(false), [year, setYear] = useState("");
   return <section className={`ms-card rc04-area${personalLayout ? " rc04-personal" : ""}`}><div className="ms-personal-heading"><h2>ผลการสอบของฉัน</h2><button className="secondary-button" aria-expanded={open} onClick={() => setOpen((x) => !x)}>{open ? "ซ่อนคะแนนสอบ" : "เปิดคะแนนสอบ"}</button></div><p className={personalLayout ? "ms-muted" : undefined}>คะแนนบนหน้าส่วนตัวเริ่มต้นเป็นซ่อน และซ่อนให้อีกครั้งเมื่อเปลี่ยนปี เปิดดูได้เมื่อพร้อม{year ? ` · ปีที่เลือก ${year}` : ""}</p>
-    {open && <ManagedPublishedResults role="resident" userId={userId} initialYear={year} personalLayout={personalLayout} onYearChange={(next) => { setYear(next); setOpen(false); }} />}
+    {open && <ManagedPublishedResults practice={practice} role="resident" userId={userId} initialYear={year} personalLayout={personalLayout} onYearChange={(next) => { setYear(next); setOpen(false); }} />}
   </section>;
 }
 
@@ -244,6 +319,7 @@ export default function ManagedExams({ user }) {
   const selection = useRef(0);
   useEffect(() => { api.setActor(user.id); }, [user.id]);
   useEffect(() => { let alive = true; if (user.role !== "admin") return; setError(""); api.list().then((list) => { if (alive) { setExams(list); setSelected((id) => list.some((e) => e.exam_id === id) ? id : list[0]?.exam_id || ""); } }).catch((e) => alive && setError(e.message)); return () => { alive = false; }; }, [user.id, user.role, tick]);
+  const [practice, setPractice] = usePractice(user.id, user.role === "admin");
   const exam = exams.find((e) => e.exam_id === selected), revision = exam?.working?.revision_id || exam?.published_revision_id;
   useEffect(() => {
     const generation = ++selection.current; setSnapshot(null); if (!selected || !revision) return;
@@ -251,11 +327,14 @@ export default function ManagedExams({ user }) {
     return () => { selection.current++; };
   }, [selected, revision, tick]);
   if (user.role !== "admin") return <ManagedPublishedResults key={user.id} role={user.role} userId={user.id} />;
-  return <div className="rc04-area"><p>หากปิดหรือรีเฟรชหน้าระหว่างบันทึกแล้วไม่แน่ใจผล ให้โหลดรายการใหม่และตรวจชื่อ วันสอบ และข้อมูลที่บันทึกก่อนสร้างหรือส่งรายการใหม่ ระบบไม่ได้เก็บคำขอไว้หลังปิดหน้า</p><div className="button-row"><button className="secondary-button" onClick={() => setTab("manage")}>จัดการฉบับร่าง</button><button className="secondary-button" onClick={() => setTab("published")}>ผลประกาศทุกปี</button></div>
-    {tab === "published" ? <ManagedPublishedResults key={user.id} role="admin" userId={user.id} /> : <><div className="button-row"><button className="primary-button" onClick={() => setCreating((x) => !x)}>{creating ? "ซ่อนแบบสร้าง" : "สร้างการสอบใหม่"}</button><button className="secondary-button" onClick={() => { setSnapshot(null); setTick((x) => x + 1); }}>โหลดใหม่</button></div>
+  return <div className="rc04-area"><p>หากปิดหรือรีเฟรชหน้าระหว่างบันทึกแล้วไม่แน่ใจผล ให้โหลดรายการใหม่และตรวจชื่อ วันสอบ และข้อมูลที่บันทึกก่อนสร้างหรือส่งรายการใหม่ ระบบไม่ได้เก็บคำขอไว้หลังปิดหน้า</p><div className="button-row"><button className="secondary-button" onClick={() => setTab("manage")}>จัดการฉบับร่าง</button><button className="secondary-button" onClick={() => setTab("published")}>ผลประกาศทุกปี</button><button className="secondary-button" aria-pressed={tab==="practice"} onClick={()=>setTab("practice")}>ดูแบบ Resident</button></div>
+    {tab === "practice" ? <PracticePanel admin data={practice} update={setPractice} /> : tab === "published" ? <ManagedPublishedResults key={user.id} role="admin" userId={user.id} /> : <><div className="button-row"><button className="primary-button" onClick={() => setCreating((x) => !x)}>{creating ? "ซ่อนแบบสร้าง" : "สร้างการสอบใหม่"}</button><button className="secondary-button" onClick={() => { setSnapshot(null); setTick((x) => x + 1); }}>โหลดใหม่</button></div>
       {creating && <CreateManagedExam onCreated={async (r) => { setSelected(r.exam_id); setCreating(false); setTick((x) => x + 1); }} />}
       {error && <p className="form-error" role="alert">{error}</p>}<label>การสอบ (รวมทุกปี)<select value={selected} onChange={(e) => { setError(""); setSelected(e.target.value); }}><option value="">เลือกการสอบ</option>{exams.map((e) => <option key={e.exam_id} value={e.exam_id}>{(e.working || e.published)?.academic_year} · {(e.working || e.published)?.title} · {e.working ? "มีฉบับร่าง" : "ประกาศแล้ว"}</option>)}</select></label>
-      {snapshot && <RevisionEditor key={`${user.id}/${snapshot.exam.revision_id}/${snapshot.exam.version}/${snapshot.reviewed}`} snapshot={snapshot} publishedId={exam.published_revision_id} onDone={async () => { setSnapshot(null); setTick((x) => x + 1); }} />}
+      {snapshot && practice && (practice?.practice_revision === revision ? <section className="rc04-callout"><h2>{snapshot.exam.title}</h2>
+        <p>ร่างทดสอบ 2 ส่วน · เพิ่มอีก 2 ส่วนเฉพาะในตัวอย่าง ระบบปิดการประกาศร่างนี้เป็นผลจริง</p>
+        <button className="secondary-button" onClick={()=>setTab("practice")}>เปิดชุดจำลอง 4 สถานะ</button>
+      </section> : <RevisionEditor key={`${user.id}/${snapshot.exam.revision_id}/${snapshot.exam.version}/${snapshot.reviewed}`} snapshot={snapshot} publishedId={exam.published_revision_id} onDone={async () => { setSnapshot(null); setTick((x) => x + 1); }} />)}
       {!exams.length && !error && <p>ยังไม่มีการสอบสำหรับนำเข้า Excel สร้างรายการใหม่เพื่อเริ่มต้น</p>}
     </>}
   </div>;
