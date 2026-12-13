@@ -21,6 +21,7 @@ try {
     const name = url.pathname.split("/").at(-1), args = route.request().postDataJSON(); calls.push({ name, args });
     let data;
     switch (name) {
+      case "rc04_exam_practice": case "rc04_set_practice_enabled": data={practice_revision:"practice",enabled:args.p_enabled??true,year:2569,date:"2026-09-01",pgy:1,parts:[["A","scored",0,100,60],["B","awaiting",null,100,60],["C","scored",60,100,60],["D","absent",null,100,60]]}; break;
       case "admin_list_accounts": data = current.roster.map((r) => ({ user_id: r.resident_id, full_name: r.reference_name, pgy: r.pgy_at_exam, role: "resident", active: true })); break;
       case "rc04_admin_list_exams": data = [{ exam_id: exam, published_revision_id: published ? rev : null, published: published ? { ...snapshot.exam, revision_id: rev } : null, working: current.exam.state === "working" ? { ...current.exam, revision_id: current.exam.revision_id } : null }]; break;
       case "rc04_admin_get_revision": data = current; break;
@@ -40,6 +41,32 @@ try {
   });
   await page.goto("http://127.0.0.1:5178/tests/rc04-browser.html");
   await page.getByRole("heading", { name: current.exam.title, exact: true }).waitFor();
+  const button = name => page.getByRole("button",{name,exact:true});
+  const start = calls.length;
+  await button("ดูแบบ Resident").click();
+  await button("ขนาดมือถือ").click();
+  assert.equal(await page.locator(".ms-exam-cell").count(),0);
+  await button("เปิดคะแนนสอบ").click();
+  await page.locator(".ms-exam-cell").last().waitFor();
+  assert.deepEqual(await page.locator(".ms-exam-cell span").allTextContents(),["ไม่ผ่าน","ยังไม่สอบ","ผ่าน","ขาดสอบ"]);
+  const file = page.waitForEvent("download");
+  await button("ส่งออกข้อมูลจำลอง Excel").click();
+  const sample = new ExcelJS.Workbook();
+  await sample.xlsx.load(await readFile(await (await file).path()));
+  assert.equal(sample.worksheets[0].rowCount,5);
+  assert.equal(sample.worksheets[0].getCell("F2").value,"DEMO");
+  for(const [mode,label] of [["pass","ผ่านทุกส่วน"],["fail","ไม่ผ่านอย่างน้อย 1 ส่วน"],["absent","ขาดสอบ"],["empty","ยังไม่มีผลสอบที่ประกาศสำหรับคุณ"]]){
+    await page.getByLabel("ตัวอย่างที่แสดง").selectOption(mode);
+    assert.equal(await page.locator(".ms-exam-cell").count(),0);
+    await button("เปิดคะแนนสอบ").click();
+    await page.getByText(label,{exact:true}).first().waitFor({timeout:3000});
+  }
+  await button("ปิดชุดจำลองในบัญชีทดสอบ").click();
+  await button("เปิดชุดจำลองในบัญชีทดสอบ").click();
+  await button("ปิดชุดจำลองในบัญชีทดสอบ").waitFor();
+  assert.ok(calls.slice(start).every(c=>c.name.includes("practice")));
+  await button("จัดการฉบับร่าง").click();
+  console.log("PASS 5 preview scenarios, private Excel and practice switch");
   const downloadWait = page.waitForEvent("download");
   await page.getByRole("button", { name: "1. ดาวน์โหลดแม่แบบ Excel" }).click();
   const download = await downloadWait, bytes = await readFile(await download.path()), workbook = new ExcelJS.Workbook(); await workbook.xlsx.load(bytes);

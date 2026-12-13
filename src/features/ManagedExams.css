@@ -24,3 +24,11 @@
 .rc04-result-status--fail { color: #991b1b; background: #fee2e2; }
 .rc04-result-status--pending { color: #854d0e; background: #fef3c7; }
 .rc04-result-status--neutral { color: #475569; background: #f1f5f9; }
+.rc04-practice { border:1px solid var(--line); border-radius:16px; padding:clamp(10px,2vw,22px); background:var(--surface); }
+.rc04-practice-bar,.rc04-practice-tools { display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; align-items:center; }
+.rc04-practice-bar { border-left:4px solid var(--brand); background:var(--brand-soft); padding:14px; border-radius:8px; }
+.rc04-practice p { margin:4px 0; font-size:.9rem; }
+.rc04-practice-tools { align-items:flex-end; }
+.rc04-practice-tools label { flex:1 1 210px; max-width:400px; min-width:0; }
+.rc04-practice .ms-page { padding-bottom:0; }
+.rc04-practice .ms-card { border:1px solid var(--line); padding:16px; border-radius:12px; min-width:0; }

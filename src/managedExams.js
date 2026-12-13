@@ -76,6 +76,14 @@ export function createManagedExamsApi(client) {
       if (operation === "publish_revision" && !data.published_revision_id) invalid();
       unresolved.delete(attempt.fingerprint); return data;
     },
+    async practice(enabled) {
+      const token = actorEpoch;
+      const result = enabled === undefined ? await rpc("exam_practice", {}) :
+        await rpc("set_practice_enabled", { p_enabled:enabled });
+      if (actorEpoch !== token) throw new DOMException("บัญชีเปลี่ยนแล้ว", "AbortError");
+      if (!object(result) || (result.parts && (!Array.isArray(result.parts) || result.parts.length !== 4))) invalid();
+      return result;
+    },
     async list() { const data = await rpc("admin_list_exams", { p_academic_year: null }); if (!Array.isArray(data)) invalid(); return data; },
     async get(examId, revisionId) {
       const data = await rpc("admin_get_revision", { p_exam_id: examId, p_revision_id: revisionId });

@@ -33,6 +33,7 @@ try {
     }
     if (url.pathname.endsWith("/list_resident_calendar_events")) return route.fulfill({ json: [] });
     if (url.pathname.endsWith("/my_resident_round_history")) return route.fulfill({ status: attendanceError ? 500 : 200, contentType: "application/json", body: JSON.stringify(attendanceError ? { message: "Synthetic attendance failure" } : [{ session_id: "fixture-meeting", checked_in_at: "2026-10-16T04:03:00Z", conference_name: "Upper GI Journal Club" }]) });
+    if (url.pathname.endsWith("/rc04_exam_practice")) return route.fulfill({json:examScenario==="practice"?{enabled:true,year:2569,date:"2026-09-01",pgy:1,parts:[["A","scored",0,100,60],["B","awaiting",null,100,60],["C","scored",60,100,60],["D","absent",null,100,60]]}:{}});
     if (url.pathname.endsWith("/rc04_open_read_set")) {
       ownReadCalls++;
       ok(route.request().postDataJSON().p_scope === "own", "My Space requests own scope only");
@@ -216,7 +217,19 @@ try {
   await page.getByRole("button", { name: "ลองใหม่", exact: true }).click();
   await page.getByText("ยังไม่มีผล X-ray Anatomy ที่ประกาศสำหรับคุณ", { exact: true }).waitFor();
   ok(await page.getByText("ยังไม่มีผลสอบที่ประกาศสำหรับคุณ").count() === 0, "other exams are not described as missing");
-  examScenario = "mixed";
+  examScenario="practice";
+  await open(390);
+  await section("ผลสอบ");
+  const beforePractice = ownReadCalls;
+  await page.getByText("ทดลองดูผลสอบจำลอง",{exact:true}).click();
+  await page.getByRole("button",{name:"เปิดคะแนนสอบ",exact:true}).click();
+  await page.locator(".ms-exam-cell").last().waitFor();
+  ok(await page.locator(".ms-exam-cell").count()===4,"test account gets four sample parts");
+  ok(ownReadCalls===beforePractice,"practice never loads official scores");
+  await fits("practice mobile");
+  await page.getByText("กลับไปผลสอบจริง",{exact:true}).click();
+  ok(await page.locator(".ms-exam-cell").count()===0,"official view starts hidden");
+  examScenario="mixed";
   await open(390);
   await page.evaluate(() => window.setMySpaceScenario("empty")); await section("ภาพรวม"); ok(await page.getByText("ตอนนี้ไม่มีแบบที่รอ Staff ประเมิน", { exact: true }).isVisible(), "empty state readable");
   await section("การประชุม");
