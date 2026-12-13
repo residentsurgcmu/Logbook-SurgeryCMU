@@ -1,4 +1,5 @@
 // RC04-API-2. Managed exams stay separate from the legacy score/absence rules.
+export const NO_PERSONAL_RESULTS = "ยังไม่มีผลสอบที่ประกาศสำหรับคุณ";
 export const STATE_LABELS = Object.freeze({ scored: "มีคะแนน", absent: "ขาดสอบ", awaiting: "ยังไม่สอบ", unknown: "ยังไม่มีข้อมูล" });
 export const OVERALL_LABELS = Object.freeze({ all_passed: "ผ่านทุกส่วน", failed_some: "ไม่ผ่านอย่างน้อย 1 ส่วน", incomplete: "ยังไม่ครบ", not_ready: "ข้อมูลยังไม่พร้อมประกาศ" });
 export function managedCellLabel(cell) {
@@ -133,5 +134,15 @@ export function groupManagedRows(rows) {
     if (!exam.residents.has(row.resident_id)) exam.residents.set(row.resident_id, { id: row.resident_id, name: row.reference_name, pgy: row.pgy_at_exam, overall: row.overall, cells: new Map() });
     exam.residents.get(row.resident_id).cells.set(row.part_id, row);
   }
-  return [...groups.values()].map((e) => ({ ...e, residents: [...e.residents.values()], parts: [...e.parts.values()].sort((a, b) => a.sort - b.sort) }));
+  return [...groups.values()].map((exam) => {
+    const parts = [...exam.parts.values()].sort((a, b) => a.sort - b.sort);
+    const residents = [...exam.residents.values()].map((resident) => {
+      const { overall, cells } = resident;
+      // A full absence is a display label only. Keep the published status and scores intact.
+      const absent = overall.status === "incomplete" && !overall.failed_part_ids.length &&
+        parts.length > 0 && parts.every((p) => cells.get(p.id)?.value_state === "absent");
+      return { ...resident, overallLabel: absent ? STATE_LABELS.absent : OVERALL_LABELS[overall.status] };
+    });
+    return { ...exam, residents, parts };
+  });
 }

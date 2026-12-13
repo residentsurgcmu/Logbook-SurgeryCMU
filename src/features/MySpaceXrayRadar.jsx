@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useState } from "react";
 import { managedExamsApi } from "../residentApi";
+import { NO_PERSONAL_RESULTS } from "../managedExams.js";
 import { buildMySpaceXray } from "../mySpaceXray";
 import { thaiDate } from "../residentAssessmentRules";
 
@@ -43,14 +44,14 @@ function OwnXrayResults({ userId }) {
     const control = new AbortController();
     setResult({ loading: true });
     managedExamsApi.read("own", { signal: control.signal }).then(({ rows }) => {
-      if (!control.signal.aborted) setResult({ radar: buildMySpaceXray(rows, userId) });
+      if (!control.signal.aborted) setResult({ radar: buildMySpaceXray(rows, userId), hasResults: rows.some((r) => r.resident_id === userId) });
     }).catch(() => { if (!control.signal.aborted) setResult({ error: true }); });
     return () => control.abort();
   }, [userId, reload]);
 
   if (result.loading) return <p className="ms-muted" role="status">กำลังโหลดผลสอบ…</p>;
   if (result.error) return <div><p className="ms-error" role="alert">โหลดผลสอบไม่สำเร็จ</p><button type="button" className="ms-link" onClick={() => setReload((value) => value + 1)}>ลองใหม่</button></div>;
-  if (!result.radar) return <p className="ms-empty">ยังไม่มีผล X-ray Anatomy ที่ประกาศสำหรับคุณ</p>;
+  if (!result.radar) return <p className="ms-empty" role="status">{result.hasResults ? "ยังไม่มีผล X-ray Anatomy ที่ประกาศสำหรับคุณ" : NO_PERSONAL_RESULTS}</p>;
   return <XrayRadarResult radar={result.radar} />;
 }
 

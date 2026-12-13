@@ -1,6 +1,6 @@
 // Project workbook code uses the existing ExcelJS dependency. No network or mutations.
 import { inspectManagedXlsx, XLSX_LIMITS } from "./managedExamZip.js";
-import { managedCellLabel, OVERALL_LABELS } from "./managedExams.js";
+import { groupManagedRows, managedCellLabel } from "./managedExams.js";
 export const SHEETS = ["คะแนน", "ส่วนสอบและเกณฑ์", "ข้อมูลรายการ"];
 const META = ["template_version", "exam_id", "revision_id", "version", "academic_year", "exam_date", "exam_type", "title"];
 const CRITERIA = ["part_id", "column_key", "ชื่อส่วนสอบ", "ลำดับ", "คะแนนเต็ม", "MPL PGY1", "MPL PGY2", "MPL PGY3", "MPL PGY4", "คอลัมน์คะแนน", "คอลัมน์สถานะ"];
@@ -98,6 +98,12 @@ export function buildManagedResultsWorkbook(ExcelJS, bundle) {
   const book = new ExcelJS.Workbook(), sheet = book.addWorksheet("ผลประกาศ");
   const partKey = (r, id) => `${r.exam_id}/${r.revision_id}/${id}`;
   const partNames = new Map(bundle.rows.map((r) => [partKey(r, r.part_id), r.part_name]));
+  const overallLabels = new Map();
+  for (const exam of groupManagedRows(bundle.rows)) {
+    for (const resident of exam.residents) {
+      for (const cell of resident.cells.values()) overallLabels.set(cell, resident.overallLabel);
+    }
+  }
   sheet.addRow(["exam_id", "revision_id", "ปีการศึกษา", "วันสอบ", "ชื่อการสอบ", "รหัสผู้สอบ", "ชื่ออ้างอิง", "PGY ณ วันสอบ", "ส่วนสอบ", "คะแนน", "เต็ม", "MPL", "สถานะ", "ผล", "ผลรวม", "ส่วนที่ไม่ผ่าน", "ส่วนที่ไม่ผ่าน (รหัส)"]);
   bundle.rows.forEach((r) => {
     const failedNames = r.overall.failed_part_ids.map((id) => {
@@ -105,7 +111,7 @@ export function buildManagedResultsWorkbook(ExcelJS, bundle) {
       if (typeof name !== "string" || !name.trim()) problem("ข้อมูลชื่อส่วนที่ไม่ผ่านไม่ครบ กรุณาโหลดผลใหม่ทั้งชุด");
       return name;
     }).join(", ");
-    const overall = `${OVERALL_LABELS[r.overall.status]}${failedNames ? ` · ส่วนที่ไม่ผ่าน: ${failedNames}` : ""}`;
+    const overall = `${overallLabels.get(r)}${failedNames ? ` · ส่วนที่ไม่ผ่าน: ${failedNames}` : ""}`;
     sheet.addRow([r.exam_id, r.revision_id, r.academic_year, r.exam_date, r.title, r.resident_id, r.reference_name, r.pgy_at_exam, r.part_name, r.score, r.max_score, r.mpl, r.value_state, managedCellLabel(r), overall, failedNames, r.overall.failed_part_ids.join(", ")]);
   });
   style(sheet, [38, 38, 14, 16, 30, 38, 30, 14, 24, 12, 12, 12, 16, 22, 48, 30, 40]);
