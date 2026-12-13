@@ -69,7 +69,10 @@ async function inflate(bytes, max) {
   for (const chunk of chunks) { result.set(chunk, offset); offset += chunk.length; }
   return result;
 }
-export async function inspectManagedXlsx(input, filename = "template.xlsx") {
+export const inspectManagedXlsx = (input, filename = "template.xlsx") => inspect(input, filename, false);
+// A separate reader may inspect cached arithmetic results. Import stays formula-free.
+export const inspectReviewXlsx = (input, filename) => inspect(input, filename, true);
+async function inspect(input, filename, review) {
   if (!/\.xlsx$/i.test(filename)) bad();
   const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
   if (bytes.byteLength < 22 || bytes.byteLength > XLSX_LIMITS.file) bad();
@@ -88,7 +91,7 @@ export async function inspectManagedXlsx(input, filename = "template.xlsx") {
     if (p + 46 + nameSize + extra + comment > end) bad();
     const nameBytes = bytes.subarray(p + 46, p + 46 + nameSize), name = decoder.decode(nameBytes);
     if (names.has(name.toLowerCase()) || /(^\/|\\|(^|\/)\.\.(\/|$)|\x00)/.test(name) || (flags & 1) || ![0, 8].includes(method)) bad();
-    if (/vba|externalLinks|activeX|embeddings|\.bin$/i.test(name)) bad();
+    if (/vba|externalLinks|activeX|embeddings|\.bin$/i.test(name) && !(review && /^xl\/printerSettings\/printerSettings\d+\.bin$/.test(name))) bad();
     names.add(name.toLowerCase()); total += expanded;
     if (expanded > XLSX_LIMITS.entry || total > XLSX_LIMITS.expanded || expanded > Math.max(1024, compressed * XLSX_LIMITS.ratio)) bad();
     if (local + 30 > start || view.getUint32(local, true) !== 0x04034b50 || view.getUint16(local + 8, true) !== method || view.getUint16(local + 6, true) !== flags) bad();
@@ -101,10 +104,10 @@ export async function inspectManagedXlsx(input, filename = "template.xlsx") {
     if (/\.(xml|rels)$/i.test(name)) {
       const xml = decoder.decode(content);
       if (/<!DOCTYPE|<!ENTITY|TargetMode\s*=\s*["']External|macroEnabled/i.test(xml)) bad();
-      // Reject formulas anywhere, including cached results. Never evaluate formulas.
+      // Import rejects formulas anywhere, including cached results.
       if (/^xl\/worksheets\/.*\.xml$/i.test(name)) {
         inspectWorksheetRanges(xml);
-        if (/<(?:\w+:)?f(?:\s|>|\/)/i.test(xml)) bad();
+        if (!review && /<(?:\w+:)?f(?:\s|>|\/)/i.test(xml)) bad();
         let cellCount = 0, rowCount = 0;
         for (const row of xml.matchAll(/<(?:\w+:)?row\b([^>]*)>/gi)) {
           const index = row[1].match(/\br=["']([0-9]+)["']/)?.[1];
@@ -118,7 +121,7 @@ export async function inspectManagedXlsx(input, filename = "template.xlsx") {
         }
         for (const col of xml.matchAll(/<(?:\w+:)?col\b([^>]*)>/gi)) {
           const max = col[1].match(/\bmax=["']([0-9]+)["']/)?.[1];
-          if (!max || Number(max) > 103) bad();
+          if (!max || Number(max) > (review ? 16384 : 103)) bad();
         }
       }
       files.set(name, xml);

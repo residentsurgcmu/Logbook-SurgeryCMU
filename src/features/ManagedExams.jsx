@@ -3,6 +3,7 @@ import { managedExamsApi as api, listAdminAccounts } from "../residentApi";
 import { groupManagedRows, managedAttempt, managedCellLabel, NO_PERSONAL_RESULTS } from "../managedExams.js";
 import { buildManagedTemplate, buildManagedResultsWorkbook, downloadManagedBook, loadManagedExcel, parseManagedTemplate, XLSX_LIMITS } from "../managedExamExcel.js";
 import "./ManagedExams.css";
+import { ExamReview } from "./ExamReview";
 import { XrayRadarResult } from "./MySpaceXrayRadar";
 import { buildMySpaceXray } from "../mySpaceXray";
 
@@ -181,7 +182,7 @@ function CreateManagedExam({ onCreated }) {
 
 function RevisionEditor({ snapshot, publishedId, onDone }) {
   const [preview, setPreview] = useState(null), [importInfo, setImportInfo] = useState(null), [reason, setReason] = useState(""), [checked, setChecked] = useState(false), [confirmedScope, setConfirmedScope] = useState(false), [ioBusy, setIoBusy] = useState(false), [error, setError] = useState("");
-  const [editing, setEditing] = useState(false), [diffPage, setDiffPage] = useState(0), [cellPage, setCellPage] = useState(0);
+  const [editing, setEditing] = useState(false), [diffPage, setDiffPage] = useState(0), [reviewOpen, setReviewOpen] = useState(false);
   const ioTask = useRef(null);
   useEffect(() => () => { ioTask.current?.abort(); ioTask.current = null; }, []);
   const action = useAction(async (r) => { setPreview(null); await onDone(r); });
@@ -215,6 +216,8 @@ function RevisionEditor({ snapshot, publishedId, onDone }) {
   const labels = (v) => `${readable(v.value_state)}${v.score !== null ? ` · ${v.score}` : ""} · ${managedCellLabel(v)}`;
   return <section className="resident-panel rc04-area"><h2>{snapshot.exam.title}</h2><p>ปีการศึกษา {snapshot.exam.academic_year} · {snapshot.exam.exam_date} · ฉบับ {snapshot.exam.revision_seq} · {working ? snapshot.reviewed ? "ตรวจแล้ว ยังไม่ประกาศ" : "ฉบับร่าง" : "ประกาศแล้ว"}</p>
     <p>ผู้สอบ {snapshot.roster.length} คน · มีคะแนน {counts.scored} · ขาดสอบ {counts.absent} · ยังไม่สอบ {counts.awaiting} · ไม่มีข้อมูล {counts.unknown} · เกณฑ์ขาด {counts.criteria_missing}</p>
+    <button className="secondary-button" disabled={locked || editing || Boolean(preview)} onClick={() => { setChecked(false); setReviewOpen(true); }}>ตรวจเทียบคะแนนเต็มจอ · {snapshot.roster.length} คน</button>
+    {reviewOpen && <ExamReview snapshot={snapshot} exit={() => setReviewOpen(false)} />}
     {working && <fieldset disabled={locked || editing}><div className="button-row"><button className="secondary-button" onClick={template}>1. ดาวน์โหลดแม่แบบ Excel</button><label>2. นำเข้าไฟล์ XLSX<input type="file" accept=".xlsx" onChange={upload} /></label></div>
       <p>ช่องว่างไม่ลบคะแนนเดิม ศูนย์คือคะแนนจริง หากแก้เป็นขาดสอบ/ยังไม่สอบให้ล้างช่องคะแนนและเลือกสถานะชัดเจน</p>
     </fieldset>}
@@ -234,10 +237,6 @@ function RevisionEditor({ snapshot, publishedId, onDone }) {
     </div>{snapshot.validation.blockers.length > 0 && <p>ยังประกาศไม่ได้ กรุณาตรวจช่องที่ยังไม่มีข้อมูล คะแนนเต็ม และ MPL ให้ครบก่อน</p>}</fieldset>}
     {!working && <fieldset disabled={locked}><label>เหตุผลเริ่มแก้ผลประกาศ<textarea maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} /></label><p>Resident และ Staff จะยังเห็นฉบับเดิม จนตรวจและประกาศฉบับแก้</p><button className="secondary-button" disabled={!reason.trim()} onClick={() => action.execute("begin_correction", { p_exam_id: snapshot.exam.exam_id, p_expected_published_revision_id: snapshot.exam.revision_id, p_reason: reason.trim() })}>เริ่มฉบับแก้</button></fieldset>}
     {error && <p role="alert" className="form-error">{error}</p>}{action.feedback}
-    <details><summary>ดูคะแนนและเกณฑ์ที่บันทึก ({snapshot.cells.length} ช่อง)</summary><PageControls page={cellPage} setPage={setCellPage} count={snapshot.cells.length} /><div className="resident-table-wrap"><table className="rc04-table"><thead><tr><th>ผู้สอบ</th><th>PGY ณ วันสอบ</th><th>ส่วนสอบ</th><th>คะแนน</th><th>เต็ม / MPL</th><th>ผล</th></tr></thead><tbody>{snapshot.cells.slice(cellPage * 100, (cellPage + 1) * 100).map((c) => {
-      const r = snapshot.roster.find((x) => x.resident_id === c.resident_id), p = snapshot.parts.find((x) => x.part_id === c.part_id);
-      return <tr key={`${c.resident_id}/${c.part_id}`}><td>{r?.reference_name}</td><td>{r?.pgy_at_exam}</td><td>{p?.name}</td><td>{c.score ?? "—"}</td><td>{p?.max_score} / {p?.mpl[String(r?.pgy_at_exam)] ?? "ยังไม่ตั้งเกณฑ์"}</td><td><ResultStatus cell={c} /></td></tr>;
-    })}</tbody></table></div></details>
   </section>;
 }
 export default function ManagedExams({ user }) {
@@ -256,7 +255,7 @@ export default function ManagedExams({ user }) {
     {tab === "published" ? <ManagedPublishedResults key={user.id} role="admin" userId={user.id} /> : <><div className="button-row"><button className="primary-button" onClick={() => setCreating((x) => !x)}>{creating ? "ซ่อนแบบสร้าง" : "สร้างการสอบใหม่"}</button><button className="secondary-button" onClick={() => { setSnapshot(null); setTick((x) => x + 1); }}>โหลดใหม่</button></div>
       {creating && <CreateManagedExam onCreated={async (r) => { setSelected(r.exam_id); setCreating(false); setTick((x) => x + 1); }} />}
       {error && <p className="form-error" role="alert">{error}</p>}<label>การสอบ (รวมทุกปี)<select value={selected} onChange={(e) => { setError(""); setSelected(e.target.value); }}><option value="">เลือกการสอบ</option>{exams.map((e) => <option key={e.exam_id} value={e.exam_id}>{(e.working || e.published)?.academic_year} · {(e.working || e.published)?.title} · {e.working ? "มีฉบับร่าง" : "ประกาศแล้ว"}</option>)}</select></label>
-      {snapshot && <RevisionEditor key={`${snapshot.exam.revision_id}/${snapshot.exam.version}/${snapshot.reviewed}`} snapshot={snapshot} publishedId={exam.published_revision_id} onDone={async () => { setSnapshot(null); setTick((x) => x + 1); }} />}
+      {snapshot && <RevisionEditor key={`${user.id}/${snapshot.exam.revision_id}/${snapshot.exam.version}/${snapshot.reviewed}`} snapshot={snapshot} publishedId={exam.published_revision_id} onDone={async () => { setSnapshot(null); setTick((x) => x + 1); }} />}
       {!exams.length && !error && <p>ยังไม่มีการสอบสำหรับนำเข้า Excel สร้างรายการใหม่เพื่อเริ่มต้น</p>}
     </>}
   </div>;
