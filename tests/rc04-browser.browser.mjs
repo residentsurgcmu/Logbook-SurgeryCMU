@@ -46,6 +46,15 @@ try {
   assert.equal(workbook.worksheets.length, 3);
   workbook.getWorksheet("คะแนน").getCell("D2").value = 0; workbook.getWorksheet("คะแนน").getCell("E2").value = null;
   const edited = Buffer.from(await workbook.xlsx.writeBuffer());
+  const beforeReview = calls.length;
+  await page.getByText("ตรวจเทียบคะแนนเต็มจอ", {exact:false}).click();
+  await page.locator('dialog input[type=file]').setInputFiles({ name:"review.xlsx", mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer:edited });
+  await page.locator(".er-info strong").waitFor({timeout:8000});
+  await page.getByRole("button",{name:"เทียบคู่",exact:true}).click();
+  assert.ok(await page.locator(".er-bad").count() >= 2);
+  await page.keyboard.press("Escape");
+  await page.locator("dialog input").first().waitFor({state:"detached"});
+  assert.equal(calls.length,beforeReview);
   await page.locator('input[type="file"]').setInputFiles({ name: "fixture.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer: edited });
   await page.getByRole("heading", { name: "3. ตรวจเทียบก่อนบันทึก" }).waitFor();
   assert.equal(await page.getByRole("button", { name: "บันทึกฉบับร่าง (ยังไม่ประกาศ)", exact: true }).isDisabled(), true);
