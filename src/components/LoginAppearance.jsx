@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import IntroFilm, { IntroButton } from "../features/guide/IntroFilm";
 import LoginArtwork from "./LoginArtwork";
 import RelayMark, { MOTION_KEY, MOTION_QUERY } from "./RelayMark";
 import { suturePose } from "../loginSuture.mjs";
@@ -10,7 +11,8 @@ function getStorage() {
   try { return window.localStorage; } catch { return null; }
 }
 
-export default function LoginAppearance({ children, theme, playLogo = false, label = "เข้าสู่ระบบ Resident Corner" }) {
+export default function LoginAppearance({ children, theme, introRole = null, playLogo = false, label = "เข้าสู่ระบบ Resident Corner" }) {
+  const [watching, setWatching] = useState(false);
   const [reduced, setReduced] = useState(() => window.matchMedia(MOTION_QUERY).matches);
   const [paused, setPaused] = useState(() => {
     try { return getStorage()?.getItem(MOTION_KEY) === "1"; } catch { return false; }
@@ -87,7 +89,12 @@ export default function LoginAppearance({ children, theme, playLogo = false, lab
         <RelayMark play={playLogo && !paused && !reduced} theme={theme} className="lg-identity-mark" width="56" height="56" alt="Resident Corner" />
         <div><strong>ภาควิชาศัลยศาสตร์</strong><small>คณะแพทยศาสตร์ มหาวิทยาลัยเชียงใหม่</small></div>
       </header>
-      <div className="lg-intro"><h1>Resident <span>Corner</span></h1><p>พื้นที่ทำงานและการเรียนรู้<br />ของแพทย์ประจำบ้านศัลยศาสตร์</p></div>
+      <div className="lg-intro">
+        <h1>Resident <span>Corner</span></h1>
+        <p>พื้นที่ทำงานและการเรียนรู้<br />ของแพทย์ประจำบ้านศัลยศาสตร์</p>
+        {introRole && <IntroButton role={introRole} onClick={() => setWatching(true)} />}
+      </div>
+      {introRole && watching && <IntroFilm role={introRole} onClose={() => setWatching(false)} />}
       <div className="lg-art" ref={artwork} aria-hidden="true">{theme && <LoginArtwork theme={theme} />}</div>
       <section className="lg-formarea" aria-label={label}>
         {children}

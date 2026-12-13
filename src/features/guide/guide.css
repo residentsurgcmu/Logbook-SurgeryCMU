@@ -1,0 +1,82 @@
+.corner-shell .app-sidebar .rc-help-trigger {
+  display:flex; align-items:center; gap:10px; flex:none; padding:10px 12px;
+  background:transparent; border:1px solid color-mix(in srgb,var(--nav-text) 30%,transparent);
+  color:var(--nav-text); font:inherit; font-weight:600; cursor:pointer; border-radius:10px; min-height:44px;
+}
+.corner-shell .app-sidebar .rc-help-trigger:hover { background:var(--nav-active) }
+.rc-guidance {
+  display:flex; align-items:center; flex-wrap:wrap; gap:12px; padding:16px; margin:0 0 16px;
+  border-radius:16px; background:var(--brand-soft); color:var(--text); border:1px solid var(--line);
+  scroll-margin-top:96px; line-height:1.55; text-align:left;
+}
+.rc-guidance > svg { color:var(--brand); flex:none }
+.rc-guidance-copy { flex:1 1 225px; min-width:0 }
+.rc-guidance-copy :is(strong,span) { display:block; text-wrap:pretty }
+.rc-guidance-copy span { font-size:15px; margin-top:3px }
+.rc-guide-actions { display:flex; gap:4px; flex-wrap:wrap }
+.rc-guidance button, .rc-help button {
+  display:inline-flex; justify-content:center; align-items:center; gap:8px; background:transparent;
+  border:0; min-height:44px; min-width:44px; padding:7px 12px; border-radius:10px; cursor:pointer;
+  color:var(--brand); font:inherit; font-size:15px; font-weight:600; line-height:1.5;
+}
+.rc-guidance button:hover { background:var(--surface) }
+.rc-guidance button.rc-guide-primary, .rc-help button.rc-guide-primary {
+  background:var(--brand); color:var(--on-brand); padding-inline:16px;
+}
+.rc-guidance .rc-guide-primary:hover, .rc-help .rc-guide-primary:hover { filter:brightness(1.1) }
+body:has(dialog.rc-help[open]) { overflow:hidden }
+dialog.rc-help {
+  --brand:#22543e; --on-brand:white;
+  position:fixed; inset:0; padding:0; margin:auto; border:0; border-radius:20px;
+  color:#16382c; background:#fdfef9; width:min(560px,95vw); max-width:95vw;
+  height:min(720px,92dvh); max-height:92dvh; overflow:hidden; text-align:left;
+  box-shadow:0 20px 80px #0c211d44;
+}
+dialog.rc-help[open] { display:grid; grid-template-rows:auto auto minmax(0,1fr) }
+.rc-help::backdrop { background:#091a18a8; backdrop-filter:blur(4px) }
+.rc-help :focus-visible { outline:2px solid #2d6b59; outline-offset:-3px }
+.rc-help-head, .rc-help-tools, .rc-help-results { padding-inline:clamp(14px,4vw,24px) }
+.rc-help-head { display:flex; align-items:center; justify-content:space-between; padding-block:12px 8px }
+.rc-help-head h2 { margin:0; font-size:22px }
+.rc-help-head button { padding:0; margin-right:-8px }
+.rc-help-tools { display:grid; gap:10px; padding-bottom:12px; border-bottom:1px solid #d8e1d6 }
+.rc-help-tools label {
+  display:flex; align-items:center; gap:10px; padding:0 12px; background:white;
+  color:#486954; border:1px solid #9caf9f; border-radius:12px;
+}
+.rc-help-tools label:focus-within { outline:2px solid var(--brand) }
+.rc-help-tools input {
+  font:inherit; color:#193c30; font-size:16px; min-width:0; flex:1; background:transparent;
+  min-height:46px; border:0; outline:0; padding:0;
+}
+.rc-help-tools input::placeholder { color:#596f63 }
+.rc-help .rc-help-video { background:#e6efdf; justify-content:flex-start; flex-wrap:wrap; text-align:left }
+.rc-help-video span { margin-left:auto; font-size:13px; font-weight:500 }
+.rc-help-results { overflow:auto; overscroll-behavior:contain; min-height:0; padding-block:4px 16px }
+.rc-help-results [role="status"] { padding-block:16px; text-align:center }
+.rc-help-results [role="status"] button { text-decoration:underline }
+.rc-help-item { border-bottom:1px solid #d8e1d6 }
+.rc-help button.rc-help-topic { justify-content:space-between; text-align:left; width:100%; padding:14px 8px }
+.rc-help-topic strong { font-size:16px; color:#18382b; display:block }
+.rc-help-topic small { font-size:14px; color:#526459; display:block; font-weight:400; margin-top:3px }
+.rc-help-topic span[aria-hidden] { font-size:22px; width:22px; flex:none; text-align:center; font-weight:400 }
+.rc-help button:not(.rc-guide-primary):hover { background:#ebf2e7 }
+.rc-help-detail { padding:0 12px 18px; font-size:15px; line-height:1.65 }
+.rc-help-detail ol { margin:0 0 14px; padding-left:22px }
+.rc-help-detail li + li { margin-top:6px }
+.rc-help-detail li::marker { color:var(--brand); font-weight:700 }
+@media (max-width:520px) {
+  .rc-guidance { padding:12px; gap:8px }
+  .rc-guidance > svg { display:none }
+  .rc-guide-actions button { padding-inline:9px }
+  .rc-help .rc-help-video { gap:5px; padding-inline:8px }
+}
+@media (max-height:480px) {
+  .rc-help-head { padding-block:0 }
+  .rc-help-tools { display:flex; padding-bottom:6px }
+  .rc-help-tools label { flex:1; min-width:0 }
+  .rc-help-video span { display:none }
+}
+@media print {
+  .rc-guidance, dialog.rc-help[open], .corner-shell .app-sidebar .rc-help-trigger { display:none }
+}
