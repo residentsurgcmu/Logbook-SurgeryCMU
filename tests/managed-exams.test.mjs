@@ -67,6 +67,30 @@ test("worksheet ranges are bounded before ExcelJS parses them; maximum supported
   const data = await parsed(() => {}, s); assert.equal(data.cells.length, 10000); assert.ok(data.cells.every((c) => c.score === 0));
 });
 const publishedRow = (rev = revision) => ({ exam_id: exam, revision_id: rev, academic_year: 2569, exam_date: "2026-06-12", title: "Fixture exam", exam_type: "xray_anatomy", resident_id: resident, reference_name: "Fixture Resident", pgy_at_exam: 2, part_id: part, part_name: "Fixture unit", part_sort_order: 1, max_score: 100, mpl: 60, score: null, outcome: null, value_state: "awaiting", overall: { status: "incomplete", failed_part_ids: [part] } });
+test("all parts absent is a per-resident display label, including Excel, without changing the API result", async () => {
+  const absent = (index, person = resident) => ({
+    ...publishedRow(), resident_id: person, part_id: `p${index}`, part_sort_order: index, value_state: "absent",
+    overall: { status: "incomplete", failed_part_ids: [] },
+  });
+  const rows = [absent(1), absent(1, "partial"), absent(2),
+    { ...absent(2, "partial"), value_state: "scored", score: 75, outcome: "pass" }];
+  const [full, partial] = groupManagedRows(rows)[0].residents;
+  assert.equal(full.overallLabel, "ขาดสอบ");
+  assert.equal(partial.overallLabel, "ยังไม่ครบ");
+  assert.equal(full.overall.status, "incomplete");
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(await buildManagedResultsWorkbook(ExcelJS, { rows }).xlsx.writeBuffer());
+  const sheet = workbook.worksheets[0];
+  assert.deepEqual([2, 3, 4, 5].map((n) => sheet.getCell("O" + n).value), ["ขาดสอบ", "ยังไม่ครบ", "ขาดสอบ", "ยังไม่ครบ"]);
+  assert.equal(sheet.getCell("J2").value, null);
+  assert.equal(sheet.getCell("M2").value, "absent");
+  assert.equal(sheet.getCell("J5").value, 75);
+});
+test("a missing row or an awaiting part is not a full absence", () => {
+  const absent = { ...publishedRow(), value_state: "absent", overall: { status: "incomplete", failed_part_ids: [] } };
+  const rows = [absent, { ...absent, resident_id: "waiting" }, { ...absent, resident_id: "waiting", part_id: "pending", value_state: "awaiting" }];
+  for (const r of groupManagedRows(rows)[0].residents) assert.equal(r.overallLabel, "ยังไม่ครบ");
+});
 test("absence and incomplete+failed survive grouping, labels and exported workbook", () => {
   const row = publishedRow(), grouped = groupManagedRows([row]);
   assert.equal(grouped[0].residents[0].cells.size, 1); assert.equal(managedCellLabel(row), "ยังไม่สอบ");

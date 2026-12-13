@@ -10,6 +10,7 @@ let assertions = 0;
 const ok = (condition, label) => { assert.ok(condition, label); assertions++; };
 try {
   const context = await browser.newContext(); const page = await context.newPage(), errors = []; let ownReadCalls = 0, attendanceError = false;
+  let examScenario = "mixed";
   const residentId = at(29).rows[0].resident_id;
   const preferenceKey = `resident-corner:my-space-layout:v1:${residentId}`;
   let publications = [], monthlyReads = 0, failAcknowledgment = false;
@@ -32,8 +33,27 @@ try {
     }
     if (url.pathname.endsWith("/list_resident_calendar_events")) return route.fulfill({ json: [] });
     if (url.pathname.endsWith("/my_resident_round_history")) return route.fulfill({ status: attendanceError ? 500 : 200, contentType: "application/json", body: JSON.stringify(attendanceError ? { message: "Synthetic attendance failure" } : [{ session_id: "fixture-meeting", checked_in_at: "2026-10-16T04:03:00Z", conference_name: "Upper GI Journal Club" }]) });
-    if (url.pathname.endsWith("/rc04_open_read_set")) { ownReadCalls++; ok(route.request().postDataJSON().p_scope === "own", "My Space requests own scope only"); return route.fulfill({ contentType: "application/json", body: JSON.stringify(at(28)) }); }
-    if (url.pathname.endsWith("/rc04_read_page")) { const data = at(29); data.manifest_id = route.request().postDataJSON().p_manifest_id; data.rows = data.rows.filter((r) => r.resident_id === data.rows[0].resident_id); data.row_count = data.rows.length; return route.fulfill({ contentType: "application/json", body: JSON.stringify(data) }); }
+    if (url.pathname.endsWith("/rc04_open_read_set")) {
+      ownReadCalls++;
+      ok(route.request().postDataJSON().p_scope === "own", "My Space requests own scope only");
+      if (examScenario === "denied") return route.fulfill({ status: 403, json: { message: "RC04_FORBIDDEN" } });
+      const data = at(28);
+      if (examScenario === "empty") data.entries = [];
+      return route.fulfill({ json: data });
+    }
+    if (url.pathname.endsWith("/rc04_read_page")) {
+      const data = at(29);
+      data.manifest_id = route.request().postDataJSON().p_manifest_id;
+      data.rows = examScenario === "empty" ? [] : data.rows.filter((r) => r.resident_id === residentId);
+      if (examScenario === "other") data.rows = data.rows.map((r) => ({ ...r, exam_type: "mcq" }));
+      if (examScenario === "absent") {
+        const ids = data.rows.map((r) => r.part_id);
+        data.rows = data.rows.map((r) => ({ ...r, score: null, outcome: null, value_state: "absent",
+          overall: { ...r.overall, failed_part_ids: [], absent_part_ids: ids } }));
+      }
+      data.row_count = data.rows.length;
+      return route.fulfill({ json: data });
+    }
     return route.abort();
   });
   async function open(width, layout = "daily") {
@@ -168,6 +188,36 @@ try {
   await page.setViewportSize({ width: 390, height: 844 }); await fits("personal scores 390");
   await page.getByRole("combobox", { name: "ปีการศึกษา", exact: true }).selectOption({ index: 1 }); ok(await page.locator(".ms-exam-cell").count() === 0, "year change hides scores");
   await section("ภาพรวม"); await section("ผลสอบ"); ok(await page.locator(".ms-exam-cell").count() === 0, "tab re-entry starts hidden");
+  for (const width of [320, 390, 1440]) {
+    const reads = ownReadCalls;
+    await open(width, "board");
+    await section("ผลสอบ");
+    ok(ownReadCalls === reads && await page.locator(".ms-exam-cell").count() === 0, "Board opens with scores hidden");
+    examScenario = "empty";
+    await page.getByRole("button", { name: "เปิดคะแนนสอบ", exact: true }).click();
+    await page.getByText("ยังไม่มีผลสอบที่ประกาศสำหรับคุณ", { exact: true }).waitFor();
+    ok(await page.getByRole("button", { name: "ส่งออกผลประกาศ Excel" }).isDisabled(), "no empty export");
+    examScenario = "absent";
+    await page.getByRole("button", { name: "โหลดผลใหม่" }).click();
+    await page.locator(".ms-exam-overall").waitFor();
+    ok(await page.locator(".ms-exam-overall").innerText() === "ขาดสอบ", "all parts absent");
+    await fits("board results " + width);
+  }
+  examScenario = "denied";
+  await page.getByRole("button", { name: "โหลดผลใหม่" }).click();
+  await page.locator(".rc04-area [role=alert]").waitFor();
+  ok(await page.getByText("ยังไม่มีผลสอบที่ประกาศสำหรับคุณ").count() === 0, "permission denial is not an empty result");
+  ok(await page.getByRole("button", { name: "ส่งออกผลประกาศ Excel" }).isDisabled(), "cannot export after a denied read");
+  await section("ภาพรวม");
+  await page.getByRole("button", { name: "เปิดกราฟคะแนน" }).click();
+  await page.getByText("โหลดผลสอบไม่สำเร็จ", { exact: true }).waitFor();
+  ok(await page.getByText("ยังไม่มีผลสอบที่ประกาศสำหรับคุณ").count() === 0, "failed graph read shows an error");
+  examScenario = "other";
+  await page.getByRole("button", { name: "ลองใหม่", exact: true }).click();
+  await page.getByText("ยังไม่มีผล X-ray Anatomy ที่ประกาศสำหรับคุณ", { exact: true }).waitFor();
+  ok(await page.getByText("ยังไม่มีผลสอบที่ประกาศสำหรับคุณ").count() === 0, "other exams are not described as missing");
+  examScenario = "mixed";
+  await open(390);
   await page.evaluate(() => window.setMySpaceScenario("empty")); await section("ภาพรวม"); ok(await page.getByText("ตอนนี้ไม่มีแบบที่รอ Staff ประเมิน", { exact: true }).isVisible(), "empty state readable");
   await section("การประชุม");
   await page.getByRole("group", { name: "ประเภทการประชุม", exact: true }).waitFor();

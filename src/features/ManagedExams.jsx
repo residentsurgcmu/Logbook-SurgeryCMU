@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { managedExamsApi as api, listAdminAccounts } from "../residentApi";
-import { groupManagedRows, managedAttempt, managedCellLabel, OVERALL_LABELS } from "../managedExams.js";
+import { groupManagedRows, managedAttempt, managedCellLabel, NO_PERSONAL_RESULTS } from "../managedExams.js";
 import { buildManagedTemplate, buildManagedResultsWorkbook, downloadManagedBook, loadManagedExcel, parseManagedTemplate, XLSX_LIMITS } from "../managedExamExcel.js";
 import "./ManagedExams.css";
 import { XrayRadarResult } from "./MySpaceXrayRadar";
@@ -60,11 +60,12 @@ function RevisionMetadata({ snapshot, action }) {
     <label>เหตุผล (จำเป็นเมื่อนำผู้สอบออก)<textarea maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} /></label><button className="primary-button">บันทึกรายละเอียดฉบับร่าง</button>
   </fieldset>{error && <p role="alert" className="form-error">{error}</p>}</form>;
 }
-function ResultStatus({ cell, overall }) {
+function ResultStatus({ cell, resident }) {
+  const overall = resident?.overall.status;
   const tone = overall ? ({ all_passed: "pass", failed_some: "fail", incomplete: "pending" }[overall] || "neutral")
     : cell?.value_state === "scored" && ["pass", "fail"].includes(cell.outcome) ? cell.outcome
     : ["absent", "awaiting"].includes(cell?.value_state) ? "pending" : "neutral";
-  return <span className={`rc04-result-status rc04-result-status--${tone}`}>{overall ? OVERALL_LABELS[overall] : cell ? managedCellLabel(cell) : "ข้อมูลไม่ครบ"}</span>;
+  return <span className={`rc04-result-status rc04-result-status--${tone}`}>{resident ? resident.overallLabel : cell ? managedCellLabel(cell) : "ข้อมูลไม่ครบ"}</span>;
 }
 function ResultTable({ rows }) {
   const groups = useMemo(() => groupManagedRows(rows), [rows]);
@@ -73,7 +74,7 @@ function ResultTable({ rows }) {
     <div className="resident-table-wrap"><table className="rc04-table"><thead><tr><th>ผู้สอบ / ชั้นปี ณ วันสอบ</th>{exam.parts.map((p) => <th key={p.id}>{p.name}</th>)}<th>ภาพรวม</th></tr></thead>
       <tbody>{exam.residents.map((r) => <tr key={r.id}><th>{r.name}<br /><small>PGY {r.pgy}</small></th>{exam.parts.map((p) => {
         const c = r.cells.get(p.id); return <td key={p.id}>{c ? <><ResultStatus cell={c} />{c.value_state === "scored" && <div>{c.score} / {c.max_score}</div>}<small>MPL {c.mpl ?? "ยังไม่ตั้งเกณฑ์"}</small></> : "ข้อมูลไม่ครบ"}</td>;
-      })}<td><ResultStatus overall={r.overall.status} />{r.overall.failed_part_ids.length > 0 && <small>ส่วนที่ไม่ผ่าน: {exam.parts.filter((p) => r.overall.failed_part_ids.includes(p.id)).map((p) => p.name).join(", ")}</small>}</td></tr>)}</tbody>
+      })}<td><ResultStatus resident={r} />{r.overall.failed_part_ids.length > 0 && <small>ส่วนที่ไม่ผ่าน: {exam.parts.filter((p) => r.overall.failed_part_ids.includes(p.id)).map((p) => p.name).join(", ")}</small>}</td></tr>)}</tbody>
     </table></div>
   </section>);
 }
@@ -83,7 +84,7 @@ function PersonalResultCards({ rows }) {
     <h3>{exam.title}</h3><p className="ms-exam-meta">ปีการศึกษา {exam.academic_year} · {exam.exam_date}</p>
     {exam.residents.map((resident) => <div key={resident.id}>
       <p className="ms-exam-meta">{resident.name} · PGY {resident.pgy} ณ วันสอบ</p>
-      <div className="ms-exam-overall"><ResultStatus overall={resident.overall.status} />{resident.overall.failed_part_ids.length > 0 && <small>ส่วนที่ไม่ผ่าน: {exam.parts.filter((part) => resident.overall.failed_part_ids.includes(part.id)).map((part) => part.name).join(", ")}</small>}</div>
+      <div className="ms-exam-overall"><ResultStatus resident={resident} />{resident.overall.failed_part_ids.length > 0 && <small>ส่วนที่ไม่ผ่าน: {exam.parts.filter((part) => resident.overall.failed_part_ids.includes(part.id)).map((part) => part.name).join(", ")}</small>}</div>
       {exam.parts.map((part) => { const cell = resident.cells.get(part.id); return <div className="ms-exam-cell" key={part.id}><strong>{part.name}</strong><ResultStatus cell={cell} /><small>{cell?.value_state === "scored" && <>{cell.score} / {cell.max_score} · </>}MPL {cell?.mpl ?? "ยังไม่ตั้งเกณฑ์"}</small></div>; })}
     </div>)}
   </section>);
@@ -138,7 +139,11 @@ export function ManagedPublishedResults({ role, userId, initialYear = "", onYear
       {role !== "resident" && <><label>PGY ณ วันสอบ<select value={pgy} onChange={(e) => setPgy(e.target.value)}><option value="">ทุกชั้นปี</option>{[1, 2, 3, 4].map((y) => <option key={y}>{y}</option>)}</select></label><label>ผู้สอบ<select value={resident} onChange={(e) => setResident(e.target.value)}><option value="">ทุกคน</option>{residents.map(([id, name]) => <option value={id} key={id}>{name}</option>)}</select></label></>}
     </div>{["staff", "admin"].includes(role) && <section className="ms-card"><h2>กราฟ X-ray Anatomy</h2>
       {!resident ? <p>เลือกผู้สอบหนึ่งคนเพื่อเปิดกราฟ</p> : <details key={identity.current}><summary>เปิดกราฟของผู้สอบที่เลือก</summary><XrayRadarResult radar={buildMySpaceXray(visible, resident)} /></details>}
-    </section>}{!visible.length ? <p>ยังไม่มีผลประกาศในกลุ่มที่เลือก ผลปีก่อนยังดูได้โดยเลือกทุกปี</p> : personalLayout && role === "resident" ? <PersonalResultCards rows={visible} /> : <ResultTable rows={visible} />}</>}
+    </section>}
+    {!visible.length ? <p role="status">{role !== "resident"
+      ? "ยังไม่มีผลประกาศในกลุ่มที่เลือก ผลปีก่อนยังดูได้โดยเลือกทุกปี"
+      : rows.length ? "ไม่พบผลสอบในปีการศึกษาที่เลือก" : NO_PERSONAL_RESULTS}</p>
+      : personalLayout && role === "resident" ? <PersonalResultCards rows={visible} /> : <ResultTable rows={visible} />}</>}
   </div>;
 }
 export function ManagedPersonalScores({ userId, personalLayout = false }) {

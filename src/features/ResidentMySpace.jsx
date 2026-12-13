@@ -15,6 +15,7 @@ import ResidentStudioCard from "./ResidentStudioCard";
 import { MY_SPACE_CARD_LABELS, MY_SPACE_CARD_ORDER, loadMySpacePreferences, saveMySpacePreferences, withMySpaceCardSize } from "../mySpaceLayouts";
 
 const TABS = [["overview", "ภาพรวม"], ["monthly", "ผลรายเดือน", "รายเดือน"], ["assessment", "EPA / PBA", "EPA/PBA"], ["exams", "ผลสอบ"], ["attendance", "การประชุม", "ประชุม"]];
+const BOARD_TABS = TABS.filter(([key]) => ["overview", "monthly", "exams"].includes(key));
 const statusText = { reached: "ถึงเกณฑ์แล้ว", finished: "ประเมินเสร็จแล้ว", waiting: "รอประเมิน", stuck: "ใช้ครบจำนวนครั้ง", open: "ยังไม่ถึงเกณฑ์", empty: "ยังไม่ส่ง", unknown: "ยังโหลดไม่ได้" };
 
 function TopicLabel({ item }) {
@@ -101,7 +102,7 @@ function ResidentMySpaceAccount({ monthlyNotice, onReadNotice, noticeReadError, 
   const id = useId();
   const { layout } = preferences;
   const plain = layout === "board";
-  const sections = plain ? TABS.slice(0, 2) : TABS;
+  const sections = plain ? BOARD_TABS : TABS;
   function applyPreferences(next) {
     setPreferences(next);
     setStorageFailed(!saveMySpacePreferences(accountId, next));
