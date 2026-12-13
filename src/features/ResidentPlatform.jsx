@@ -1,3 +1,4 @@
+import WorkspaceGuide, { HelpTrigger } from "./guide/WorkspaceGuide";
 import MonthlyEvaluation from "./MonthlyEvaluation";
 import { ElectiveOffice } from "./ElectiveOffice";
 import { electiveApi } from "../electiveOfficeApi";
@@ -889,6 +890,7 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
   const tab = fromMySpace ? "request" : page === "monthly-notice" ? "myspace" : page;
   const [quickAttendanceScan, setQuickAttendanceScan] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const bottomBar = useRef(null);
   useLayoutEffect(() => {
     const bar = bottomBar.current;
@@ -1138,6 +1140,14 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
     if (!nav.some(([allowed]) => allowed === id)) return;
     goTo(id);
   };
+  function startGuide(id, start) {
+    if (!nav.some(([allowed]) => allowed === id)) return;
+    if (page === id) return start();
+    guardExit(() => {
+      openPage(id, false);
+      start();
+    });
+  }
   function openFollowupAccount(id, followupIntent) {
     const account = worklist.accounts?.find(row => row.user_id === id);
     if (isAdmin && account) {
@@ -1198,6 +1208,7 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
             </div>
           ))}
         </nav>
+        <HelpTrigger onClick={() => { setMenuOpen(false); setHelpOpen(true); }} />
         <div className="app-sidebar-foot">SERVICE · LEARNING · TRAINING<br />ห้ามบันทึกข้อมูลระบุตัวผู้ป่วย</div>
       </aside>
       {menuOpen && <div className="app-scrim" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
@@ -1227,6 +1238,8 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
           </div>
         </div>
       <main className={tab === "conference" ? "conference-main" : undefined}>
+        <WorkspaceGuide key={workspace.user.id + ":" + workspace.user.role} user={workspace.user}
+          nav={nav} page={page} navigate={navigate} startGuide={startGuide} isOpen={helpOpen} onClose={() => setHelpOpen(false)} />
         {!customHeading && <div className="page-heading">
           <div>
             <h1>{titles[tab]}</h1>
