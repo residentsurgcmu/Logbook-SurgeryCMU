@@ -10,7 +10,11 @@
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --test tests/*.test.mjs",
     "test:db-grants": "node scripts/test-data-api-grants.mjs",
-    "build:corner-preview": "node scripts/build-corner-preview.mjs"
+    "build:corner-preview": "node scripts/build-corner-preview.mjs",
+    "qa:ui": "node scripts/qa/browser.mjs",
+    "qa:perf": "node scripts/qa/performance.mjs",
+    "qa:recovery": "node scripts/qa/recovery.mjs",
+    "qa:release": "node --test --test-concurrency=2 tests/*.test.mjs && node scripts/test-data-api-grants.mjs && node scripts/qa/recovery.mjs && vite build && node scripts/qa/browser.mjs && node scripts/qa/performance.mjs"
   },
   "dependencies": {
     "@pdf-lib/fontkit": "1.1.1",
@@ -28,6 +32,7 @@
     "vite": "8.2.2"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.5.10"
+    "@electric-sql/pglite": "0.5.10",
+    "playwright": "1.62.1"
   }
 }
