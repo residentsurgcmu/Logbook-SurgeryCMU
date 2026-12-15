@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import IntroFilm, { IntroButton } from "../features/guide/IntroFilm";
+import LoginHelp from "./LoginHelp";
 import LoginArtwork from "./LoginArtwork";
 import RelayMark, { MOTION_KEY, MOTION_QUERY } from "./RelayMark";
 import { suturePose } from "../loginSuture.mjs";
@@ -93,11 +94,13 @@ export default function LoginAppearance({ children, theme, introRole = null, pla
         <h1>Resident <span>Corner</span></h1>
         <p>พื้นที่ทำงานและการเรียนรู้<br />ของแพทย์ประจำบ้านศัลยศาสตร์</p>
         {introRole && <IntroButton role={introRole} onClick={() => setWatching(true)} />}
+        {introRole && <LoginHelp />}
       </div>
       {introRole && watching && <IntroFilm role={introRole} onClose={() => setWatching(false)} />}
       <div className="lg-art" ref={artwork} aria-hidden="true">{theme && <LoginArtwork theme={theme} />}</div>
       <section className="lg-formarea" aria-label={label}>
         {children}
+        {introRole && <LoginHelp account />}
         <p className="lg-helper">ใช้เฉพาะบัญชีที่ภาควิชาสร้างให้<wbr /> หรือส่งคำเชิญให้ใช้งาน</p>
         <button type="button" className="lg-motion" disabled={reduced} aria-pressed={paused || reduced} onClick={toggleMotion}>
           {reduced ? "ลดการเคลื่อนไหวตามเครื่อง" : paused ? "เปิดการเคลื่อนไหว" : "ปิดการเคลื่อนไหว"}
