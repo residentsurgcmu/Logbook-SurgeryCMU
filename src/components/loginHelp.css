@@ -1,0 +1,49 @@
+.lh-account,.lh-home {
+  display:flex; align-items:center; gap:7px; border:0; background:none;
+  min-height:44px; font:inherit; font-size:14px; font-weight:630;
+  padding:4px 0; color:inherit; cursor:pointer; text-align:left; line-height:1.45;
+}
+.lh-home { margin-top:4px }
+.lh-home svg { flex:none }
+.lh-account { color:var(--lg-accent); justify-self:start; text-decoration:underline; text-underline-offset:4px }
+.lh-home:hover { text-decoration:underline }
+.lh-dialog {
+  width:min(448px,calc(100% - 24px)); max-height:86dvh; box-sizing:border-box;
+  border:0; border-radius:18px; padding:clamp(16px,4vw,26px); margin:auto;
+  color:#1d3c31; background:#fcfef9; font:inherit; line-height:1.6;
+  overscroll-behavior:contain; overflow:auto; box-shadow:0 16px 50px #051c1955;
+}
+.lh-dialog::backdrop { background:#081f1ab5 }
+.lh-dialog header { display:flex; align-items:center; gap:10px }
+.lh-dialog header img { border-radius:11px }
+.lh-dialog h2 { margin:0; font-size:19px; line-height:1.4; flex:1 }
+.lh-dialog p { margin:14px 0 }
+.lh-dialog button { color:inherit; background:#eaf1e7; border:none; border-radius:10px; font:inherit; min-height:44px; cursor:pointer }
+.lh-dialog header button { width:44px; font-size:24px; flex:none }
+.lh-switch { display:flex; padding:4px; border-radius:13px; background:#eaf1e7 }
+.lh-switch button { flex:1; font-size:14px; font-weight:650 }
+.lh-switch button[aria-pressed=true] { color:white; background:#21563f }
+.lh-dialog ol,.lh-dialog ul { padding-inline-start:1.45em }
+.lh-dialog li { margin-block:11px; padding-left:3px }
+.lh-dialog li::marker { color:#2b6048; font-weight:700 }
+.lh-dialog .lh-tip,.lh-dialog .lh-important { padding:11px 14px; font-size:14px; border-radius:10px; background:#eaf1e7; margin-bottom:0 }
+.lh-dialog .lh-important { background:#fff0d4; margin-bottom:12px }
+.lh-important a { color:#174937; font-weight:bold }
+.lh-dialog :focus-visible,.lh-home:focus-visible,.lh-account:focus-visible { outline:3px solid currentColor; outline-offset:2px }
+@container (max-width:900px) {
+  .lh-home { font-size:13px; margin-top:0 }
+}
+.lh-switch button[aria-pressed=true]:focus-visible { outline-color:#21563f }
+@media (max-width:380px) {
+  .lh-dialog h2 { font-size:17px; text-wrap:balance }
+}
+.lh-symbol { vertical-align:middle; flex:none }
+.lh-steps small { display:block; color:#50685d; font-size:13px; margin-top:3px }
+.lh-dialog .lh-steps { padding:0; list-style:none; counter-reset:step }
+.lh-steps li { position:relative; padding:4px 0 4px 37px; counter-increment:step }
+.lh-steps li::before {
+  content:counter(step); position:absolute; left:0; top:4px; border-radius:50%;
+  background:#e1eddf; color:#24553d; width:25px; height:25px; font-size:14px;
+  display:grid; place-items:center; font-weight:700;
+}
+.lh-steps .lh-symbol { color:#173e31; margin-inline:2px; vertical-align:-4px }

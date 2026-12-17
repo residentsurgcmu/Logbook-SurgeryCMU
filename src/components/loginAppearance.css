@@ -23,7 +23,15 @@
 .lg-formarea .primary-button { min-height:48px; }
 .lg-formarea :is(.forgot-password-button,.login-mode-button,.lg-motion) { justify-self:start; border:0; background:transparent; color:var(--lg-muted); min-height:44px; padding:5px 0; text-decoration:underline; text-underline-offset:3px; font-size:14px; }
 .lg-formarea .forgot-password-button { justify-self:end; }
-.lg-formarea .lg-motion { font-size:12px; }
+.lg-formarea button.lg-motion {
+  display:flex; align-items:center; flex-wrap:wrap; gap:4px 8px; text-decoration:none;
+  font-size:13px; font-weight:550; line-height:1.5; cursor:pointer;
+}
+.lg-track { display:flex; align-items:center; width:36px; height:21px; border-radius:20px; background:#65726c; padding:3px; box-sizing:border-box; }
+.lg-track::after { content:""; width:15px; height:15px; border-radius:50%; background:white; }
+.lg-motion[aria-checked=true] .lg-track { background:var(--lg-accent); justify-content:flex-end; }
+.lg-formarea button.lg-motion:disabled { cursor:default; }
+.lg-motion:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
 .lg-formarea .lg-motion:disabled { text-decoration:none; color:var(--lg-muted); opacity:1; }
 .lg-formarea :is(.form-error,.form-success) { margin:0; padding:9px 11px; border-radius:8px; background:#fff5f4; overflow-wrap:anywhere; }
 .lg-formarea .form-success { background:#eaf6ed; }

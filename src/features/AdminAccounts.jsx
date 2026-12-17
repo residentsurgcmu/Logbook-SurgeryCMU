@@ -7,7 +7,7 @@ import {
   ACCOUNT_ROLE_LABELS, accountDraft, accountEditPlan, accountErrorCode,
   accountErrorMessage, accountEventSummary, accountStatusReason, prepareAccountAttempt,
 } from "../adminAccounts.js";
-import { canCancelPendingInvite, inviteState } from "../adminInviteState.js";
+import { canCancelPendingInvite, inviteState, inviteGuidance } from "../adminInviteState.js";
 import { CaseModal } from "./CaseParts";
 import { ChevronIcon, RefreshIcon, UserIcon } from "../components/Icons";
 import "./AdminAccounts.css";
@@ -349,6 +349,7 @@ export default function AdminAccounts({ userId, onRefresh, refreshKey, initialAc
         <div className="account-card-heading"><AccountIdentity account={managed} self={isSelf(managed)} /><AccountState account={managed} /></div>
         <p className="account-email">{managed.email}</p>
         {showInviteStatus(managed)}
+        {managed.active && !isSelf(managed) && <p className="account-notice">{inviteGuidance(invites[managed.user_id])}</p>}
         <div className="account-manage-actions">
           <button type="button" disabled={loading || Boolean(listError)} className="secondary-button" onClick={() => {
             setManagedId(null); beginEdit(managed);
