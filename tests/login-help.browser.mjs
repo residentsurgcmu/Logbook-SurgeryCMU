@@ -25,13 +25,21 @@ try {
     const dlg = page.locator(".lh-dialog[open]");
     assert.equal(await dlg.count(), 0);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    const motion = page.getByRole("switch", {name: "แอนิเมชันหน้าเข้าสู่ระบบ"});
+    assert.equal(await motion.getAttribute("aria-checked"), "true");
+    await motion.click();
+    await page.reload();
+    assert.equal(await motion.getAttribute("aria-checked"), "false");
+    await motion.click();
     await page.locator(".resident-role-selector button").nth(1).click();
     await page.locator("input[type=email]").fill("staff@example.invalid");
     await page.locator(".lh-home").click();
     await dlg.getByText("Android", {exact:true}).click();
     assert.match(await dlg.innerText(), /Chrome/);
+    assert.equal(await dlg.locator("li .lh-symbol").count(), 2);
     await dlg.getByText("iPhone / iPad").click();
     assert.match(await dlg.innerText(), /Safari/);
+    assert.equal(await dlg.locator("li .lh-symbol").count(), 3);
     assert.ok(await dlg.evaluate(d => d.scrollWidth <= d.clientWidth));
     await page.keyboard.press("Escape");
     await page.locator(".lh-account").click();
@@ -40,7 +48,11 @@ try {
     assert.equal(await page.locator("input[type=email]").inputValue(), "staff@example.invalid");
     assert.equal(await page.locator(".resident-role-selector button").nth(1).getAttribute("aria-pressed"), "true");
   }
+  await page.emulateMedia({reducedMotion:"reduce"});
   await page.goto(origin+"/?ref=fixture");
+  const disabled = page.getByRole("switch");
+  assert.ok(await disabled.isDisabled());
+  assert.equal(await disabled.getAttribute("aria-checked"), "false");
   await page.locator(".lh-home").click();
   assert.equal(await page.locator(".lh-important a").getAttribute("href"), "/");
   await page.goto(origin+"/forgot-password");

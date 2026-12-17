@@ -102,8 +102,11 @@ export default function LoginAppearance({ children, theme, introRole = null, pla
         {children}
         {introRole && <LoginHelp account />}
         <p className="lg-helper">ใช้เฉพาะบัญชีที่ภาควิชาสร้างให้<wbr /> หรือส่งคำเชิญให้ใช้งาน</p>
-        <button type="button" className="lg-motion" disabled={reduced} aria-pressed={paused || reduced} onClick={toggleMotion}>
-          {reduced ? "ลดการเคลื่อนไหวตามเครื่อง" : paused ? "เปิดการเคลื่อนไหว" : "ปิดการเคลื่อนไหว"}
+        <button type="button" className="lg-motion" role="switch" disabled={reduced}
+          aria-checked={!paused && !reduced} onClick={toggleMotion}>
+          <span>แอนิเมชันหน้าเข้าสู่ระบบ</span>
+          <span className="lg-track" aria-hidden="true" />
+          {reduced ? "ปิดตามการตั้งค่าอุปกรณ์" : <span aria-hidden="true">{paused ? "ปิด" : "เปิด"}</span>}
         </button>
       </section>
     </div>
