@@ -48,7 +48,8 @@ async function verify(width,height) {
           cases=cases.filter(c=>c.id===id.slice(3));
           if(cols.includes("operation"))reads.get(person.user_id).push("plan");
         }
-        if(!cols.includes("operation"))cases=cases.map(({id,admit_date,age_years,sex,diagnosis})=>({id,admit_date,age_years,sex,diagnosis}));
+        if(!cols.includes("operation"))assert.ok(cols.split(",").includes("case_code"));
+        if(!cols.includes("operation"))cases=cases.map(({id,case_code,admit_date,age_years,sex,diagnosis})=>({id,case_code,admit_date,age_years,sex,diagnosis}));
         return route.fulfill({json:cases});
       }
       if(endpoint==="resident_case_media"){
@@ -78,6 +79,8 @@ async function verify(width,height) {
     const displayed=display.locator(".conf-projector-table");
     await displayed.getByRole("table").waitFor();
     assert.equal(await displayed.getByRole("button").count(),0);
+    assert.equal(await displayed.locator(".conf-adm").first().innerText(),data.cases[0].case_code);
+    assert.deepEqual(await displayed.locator(".conf-adm").allTextContents(),await table.locator(".conf-adm").allTextContents());
     await button(dialog,"รายชื่อในรอบประชุม").click();
     const roster=page.getByRole("dialog",{name:"รอบประชุมและ Moderator"});
     await roster.getByLabel("Moderator คนที่ 2").selectOption(second.user_id);
@@ -99,6 +102,7 @@ async function verify(width,height) {
     const board=page.locator(".friday-board"), roomBoard=display.locator(".friday-board");
     await board.getByRole("heading",{name:diagnosis}).waitFor();await roomBoard.getByRole("heading",{name:diagnosis}).waitFor();
     assert.deepEqual(reads.get(observer.user_id),[]);assert.equal(await roomBoard.getByText(data.cases[6].operation).count(),0);
+    for(const surface of [board,roomBoard])assert.equal(await surface.locator(".conf-adm").innerText(),data.cases[6].case_code);
     await snap(page,"case");
     const controllerUrl=page.url();
     const secondPage=await device(second,1024,768);await secondPage.goto(controllerUrl);

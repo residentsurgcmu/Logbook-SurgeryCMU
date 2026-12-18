@@ -29,7 +29,7 @@ export async function fridayCommand(day, id, action="read", data={}) {
 export async function fridayTableCases(ids) {
   const rows=[];
   for(let i=0;i<ids.length;i+=100) {
-    const {data,error}=await supabase.from("resident_admission_cases").select("id,diagnosis,age_years,sex,admit_date")
+    const {data,error}=await supabase.from("resident_admission_cases").select("id,case_code,diagnosis,age_years,sex,admit_date")
       .in("id",ids.slice(i,i+100)).is("deleted_at",null);
     if(error) throw error;
     rows.push(...data);

@@ -11,7 +11,7 @@ function fixtureCases(firstDay, lastDay) {
     const id = String(i + 1).padStart(2, "0");
     const tall = i === 6;
     return {
-      id: `sample-${id}`, case_code: `SIM-${id}`, admit_date: i < 8 ? firstDay : lastDay,
+      id: `sample-${id}`, case_code: `ADM-901${id}`, admit_date: i < 8 ? firstDay : lastDay,
       diagnosis: `Sample ${id}`, operation: tall ? "" : i === 8 ? longText : "Sample procedure",
       management: tall ? longText.repeat(12) : "", treatment_type: tall ? "conservative" : "operative",
       unit_name: "Upper GI", age_years: 40, sex: "male",
@@ -98,6 +98,10 @@ async function checkProjector(browser, width, height) {
     const selected = pane.locator('tr[aria-current="true"] b');
     await selected.waitFor();
     assert.equal(await selected.textContent(), "1");
+    assert.equal(await pane.locator("tr[aria-current] .conf-adm").innerText(), "ADM-90101");
+    assert.ok(await pane.locator(".conf-adm").evaluateAll(nodes => nodes.every(n =>
+      n.getBoundingClientRect().right <= n.closest("td").getBoundingClientRect().right + 1)));
+    if (process.env.RC_SCREENSHOT_DIR) await page.screenshot({path:process.env.RC_SCREENSHOT_DIR+"/adm-"+width+".png"});
     const first = await geometry(dialog);
     assertStationary(first, outerY);
 
@@ -127,6 +131,7 @@ async function checkProjector(browser, width, height) {
     assert.equal(await next.textContent(), "");
     await next.click();
     assert.equal(await selected.textContent(), "6");
+    assert.equal(await pane.locator("tr[aria-current] .conf-adm").innerText(), "ADM-90106");
     const long = await geometry(dialog);
     assert.ok(long.paneExtra > 50, "case 7 makes the page overflow");
     assertStationary(long, outerY);
