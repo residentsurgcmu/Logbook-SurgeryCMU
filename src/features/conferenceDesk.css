@@ -12,7 +12,7 @@
 .conf-pane-head,
 .conf-focus-top > div,
 .conf-focus-foot,
-.conf-case-reference { display:flex; }
+.conf-case-reference { display:flex; flex-wrap:wrap; }
 .conf-toolbar { align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; border:1px solid var(--line-strong); border-radius:12px; }
 .conf-toolbar-title { gap:12px; align-items:center; min-width:0; }
 .conf-toolbar-icon { display:grid; place-items:center; width:44px; height:44px; border:1px solid #c9dccd; border-radius:10px; background:#fff; color:var(--conf-green); flex-shrink:0; }
@@ -144,7 +144,7 @@ dialog.conf-projector .conf-stage-optiontray button[aria-pressed=true] { backgro
 @media (max-width:480px) {
   dialog.conf-projector > header { display:grid; grid-template-columns:minmax(0,1fr) max-content 44px; align-items:center; gap:7px; }
   dialog.conf-projector > header h2 { overflow-wrap:normal; }
-  dialog.conf-projector th:first-child { width:41px; white-space:nowrap; }
+  dialog.conf-projector th:first-child { width:80px; white-space:nowrap; }
   dialog.conf-projector th:nth-child(2) { width:51px; }
   dialog.conf-projector .conf-row-date { white-space:nowrap; font-variant-numeric:tabular-nums; }
   .conf-date-full { display:none; }

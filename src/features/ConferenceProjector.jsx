@@ -257,7 +257,9 @@ export default function ConferenceProjector({ rows, index, setIndex, size, setSi
           const position = start + offset;
           const field = conferenceTreatmentField(row);
           return <tr key={row.id} className={bands[position] ? "band" : ""} aria-current={selected === position ? "true" : undefined} onClick={audience ? undefined : () => openFromTable(position, true)}>
-            <td><b>{position + 1}</b>{(!offset || rows[position - 1].admit_date !== row.admit_date) && <small className="conf-row-date"><time dateTime={row.admit_date} aria-label={thaiDate(row.admit_date)}><span className="conf-date-full">{thaiDate(row.admit_date)}</span><span className="conf-date-compact">{row.admit_date ? `${Number(row.admit_date.slice(8,10))}/${Number(row.admit_date.slice(5,7))}` : "—"}</span></time></small>}</td>
+            <td><b>{position + 1}</b>
+              {row.case_code && <span className="conf-adm">{row.case_code}</span>}
+              {(!offset || rows[position - 1].admit_date !== row.admit_date) && <small className="conf-row-date"><time dateTime={row.admit_date} aria-label={thaiDate(row.admit_date)}><span className="conf-date-full">{thaiDate(row.admit_date)}</span><span className="conf-date-compact">{row.admit_date ? `${Number(row.admit_date.slice(8,10))}/${Number(row.admit_date.slice(5,7))}` : "—"}</span></time></small>}</td>
             <td>{row.age_years ?? "NA"} · {caseSexLabel(row.sex)}</td><td>{audience ? <strong>{row.diagnosis || "—"}</strong>
               : <button type="button" onClick={e => { e.stopPropagation(); openFromTable(position, true); }}>{row.diagnosis || "—"}</button>}
               {!discussion && row.media_count > 0 && <button type="button" className="conf-stage-image" aria-label={`ดูภาพเคส ${position + 1}`}

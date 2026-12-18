@@ -47,13 +47,13 @@ export default function FridayDiscussionBoard({round,row,number,total,people,can
   const field=plan?.value && conferenceTreatmentField(plan.value);
   const actual=field==="operation"?"Operation":"Management";
   if(round.paused) return <div className="friday-board friday-paused">
-    <small>เคส {number} / {total}</small><h2>พักดู X-ray / CT</h2><p>{row.diagnosis}</p>
+    <small>เคส {number} / {total}{row.case_code && <> · <span className="conf-adm">{row.case_code}</span></>}</small><h2>พักดู X-ray / CT</h2><p>{row.diagnosis}</p>
     <p>กลับมาที่ช่วง{step.name} · {name(round.guest) || mic(round.stage)}</p>
     {canControl && <button type="button" className="secondary-button" disabled={busy} onClick={()=>sendCase("pause",{value:false})}>กลับเข้าเคสเดิม</button>}
   </div>;
   return <>
     <section className="friday-board">
-      <div className="friday-board-top"><span>New Case Admission</span><span>เคส {number} / {total}</span></div>
+      <div className="friday-board-top"><span>New Case Admission</span><span>เคส {number} / {total}{row.case_code && <> · <span className="conf-adm">{row.case_code}</span></>}</span></div>
       <ol className="friday-steps" aria-label="ขั้นการอภิปราย">{fridaySteps.map((s,i)=><li key={s.name} aria-current={i===round.stage?"step":undefined} data-past={i<round.stage || undefined}>{s.name}</li>)}</ol>
       <div className="friday-diagnosis"><span>Diagnosis</span><h2>{row.diagnosis || "—"}</h2><p>{caseAgeLabel(row.age_years)} · {caseSexLabel(row.sex)}</p></div>
       <div className="friday-cue">{round.stage===2 ? (plan?.value

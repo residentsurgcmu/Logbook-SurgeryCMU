@@ -52,7 +52,7 @@ export function ConferenceDesk({ rows, index, onSelect, onOpenDeck, preview, med
       </label>
     </nav>
     <article className="conf-focus" onTouchStart={startSwipe} onTouchEnd={finishSwipe} onTouchCancel={() => { gesture.current = null; }}>
-      <div className="conf-focus-top"><div><span className="conf-case-position">เคส {index + 1} / {rows.length}</span><span>วันที่รับ {thaiDate(current.admit_date)}</span></div></div>
+      <div className="conf-focus-top"><div><span className="conf-case-position">เคส {index + 1} / {rows.length}</span>{current.case_code && <span className="conf-adm">{current.case_code}</span>}<span>วันที่รับ {thaiDate(current.admit_date)}</span></div></div>
       <div className="conf-focus-body">
         <div className="conf-focus-summary">
           {preview && previews.length > 0 && <div className="conf-thumbs" data-count={previews.length}>
@@ -80,7 +80,7 @@ export function ProjectedCaseDetail({ row, index, total, media, mediaState, phot
   const field = conferenceTreatmentField(row);
   return <section className="conf-case-detail" aria-label="Deck">
     <div className="conf-case-copy">
-      <div className="conf-case-reference"><span>เคส {index + 1} / {total}</span><span>{caseAgeLabel(row.age_years)} · {caseSexLabel(row.sex)}</span></div>
+      <div className="conf-case-reference"><span>เคส {index + 1} / {total}</span>{row.case_code && <span className="conf-adm">{row.case_code}</span>}<span>{caseAgeLabel(row.age_years)} · {caseSexLabel(row.sex)}</span></div>
       <small>Diag</small><h2>{row.diagnosis || "—"}</h2>
       <div className="conf-case-procedure"><small>{field === "management" ? "Management" : "Operation"}</small><strong>{row[field] || "ยังไม่ระบุ"}</strong></div>
       {field === "operation" && row.management && <div className="conf-case-extra"><small>Management</small><p>{row.management}</p></div>}
