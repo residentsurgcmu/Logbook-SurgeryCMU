@@ -1,3 +1,4 @@
+import FridayExport from "./FridayExport";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { caseErrorMessage, caseAgeLabel, caseSexLabel, caseUnitLabel, CASE_TYPES, CASE_UNITS, conferenceWeek, conferenceWeekForCase, conferenceWindow } from "../residentCases";
 import { bangkokIsoDate, shiftIsoDate } from "../roundSchedule";
@@ -264,6 +265,7 @@ export default function ResidentConference({ user, initialCase = null }) {
         <button type="button" aria-pressed={task === "prepare"} onClick={() => switchTask("prepare")}>เตรียมรายการ</button>
       </div>
       {prepare && <div className="conf-prep-tools">
+        <FridayExport key={user.id+":"+user.role+":"+meetingDate} user={user} day={meetingDate} range={defaultRange} rows={cases ? included : null} filtered={filtersActive} onReload={load} />
       <div className="case-weekbar">
         <div className="case-week-navigation">
         <button type="button" className="secondary-button" onClick={() => changeWeek(shiftIsoDate(weekStart, -7))}>สัปดาห์ก่อน</button>

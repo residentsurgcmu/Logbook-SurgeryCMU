@@ -170,3 +170,7 @@ dialog.conf-projector .conf-stage-optiontray button[aria-pressed=true] { backgro
   .conf-focus-summary .conf-thumbs { order:1; float:none; width:100%; min-height:92px; aspect-ratio:2.25; margin:10px 0 0; }
   .conf-focus-summary .conf-thumbs img { object-fit:contain; }
 }
+.friday-export { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:12px 16px; background:var(--brand-soft); border-radius:12px; }
+.friday-export [role=status] { font-variant-numeric:tabular-nums; }
+.friday-export[data-warn=true] { background:#fff3d9; color:#753e06; }
+.friday-export button { max-width:100%; white-space:normal; }
