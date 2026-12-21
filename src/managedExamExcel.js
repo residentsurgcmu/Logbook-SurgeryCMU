@@ -105,9 +105,12 @@ export function buildManagedResultsWorkbook(ExcelJS, bundle) {
       for (const cell of resident.cells.values()) overallLabels.set(cell, resident.overallLabel);
     }
   }
+  const history = bundle.rows.some(r=>r.retake);
   const includeMax = bundle.rows.some(row => !rawScoresOnly(row));
   const maximum = value => includeMax ? [value] : [];
-  sheet.addRow(["exam_id", "revision_id", "ปีการศึกษา", "วันสอบ", "ชื่อการสอบ", "รหัสผู้สอบ", "ชื่ออ้างอิง", "PGY ณ วันสอบ", "ส่วนสอบ", "คะแนน", ...maximum("เต็ม"), "MPL", "สถานะ", "ผล", "ผลรวม", "ส่วนที่ไม่ผ่าน", "ส่วนที่ไม่ผ่าน (รหัส)"]);
+  sheet.addRow(["exam_id", "revision_id", "ปีการศึกษา", "วันสอบ", "ชื่อการสอบ", "รหัสผู้สอบ", "ชื่ออ้างอิง", "PGY ณ วันสอบ", "ส่วนสอบ", ...(history ? ["คะแนนล่าสุด","วันที่สอบล่าสุด"] : []),
+    history ? "คะแนนครั้งแรก" : "คะแนน", ...maximum("เต็ม"),
+    ...["MPL","สถานะ","ผล","ผลรวม","ส่วนที่ไม่ผ่าน","ส่วนที่ไม่ผ่าน (รหัส)"].map(h=>history ? h+" ครั้งแรก" : h)]);
   bundle.rows.forEach((r) => {
     const failedNames = r.overall.failed_part_ids.map((id) => {
       const name = partNames.get(partKey(r, id));
@@ -115,9 +118,9 @@ export function buildManagedResultsWorkbook(ExcelJS, bundle) {
       return name;
     }).join(", ");
     const overall = `${overallLabels.get(r)}${failedNames ? ` · ส่วนที่ไม่ผ่าน: ${failedNames}` : ""}`;
-    sheet.addRow([r.exam_id, r.revision_id, r.academic_year, r.exam_date, r.title, r.resident_id, r.reference_name, r.pgy_at_exam, r.part_name, r.score, ...maximum(rawScoresOnly(r) ? null : r.max_score), r.mpl, r.value_state, managedCellLabel(r), overall, failedNames, r.overall.failed_part_ids.join(", ")]);
+    sheet.addRow([r.exam_id, r.revision_id, r.academic_year, r.exam_date, r.title, r.resident_id, r.reference_name, r.pgy_at_exam, r.part_name, ...(history ? [r.retake?.score ?? r.score, r.retake?.exam_date ?? r.exam_date] : []), r.score, ...maximum(rawScoresOnly(r) ? null : r.max_score), r.mpl, r.value_state, managedCellLabel(r), overall, failedNames, r.overall.failed_part_ids.join(", ")]);
   });
-  style(sheet, [38, 38, 14, 16, 30, 38, 30, 14, 24, 12, ...maximum(12), 12, 16, 22, 48, 30, 40]);
+  style(sheet, [38, 38, 14, 16, 30, 38, 30, 14, 24, ...(history ? [18,22] : []), 18, ...maximum(12), 12, 16, 22, 48, 30, 40]);
   return book;
 }
 export async function loadManagedExcel() { const { default: ExcelJS } = await import("exceljs"); return ExcelJS; }

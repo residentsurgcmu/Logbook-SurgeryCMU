@@ -1,6 +1,7 @@
+import { ResidentScoreHistory } from "./ResidentScoreHistory";
 import React, { useEffect, useId, useState } from "react";
 import { managedExamsApi } from "../residentApi";
-import { managedCellLabel, NO_PERSONAL_RESULTS } from "../managedExams.js";
+import { NO_PERSONAL_RESULTS } from "../managedExams.js";
 import { buildMySpaceXray } from "../mySpaceXray";
 import { thaiDate } from "../residentAssessmentRules";
 
@@ -57,17 +58,7 @@ function OwnXrayResults({ userId }) {
 
 export function XrayRadarResult({ radar }) {
   if (!radar) return <p className="ms-empty">ไม่พบผล X-ray Anatomy ที่ประกาศสำหรับผู้สอบในช่วงที่เลือก</p>;
-  if (radar.scores) return <>
-    <p className="ms-muted">{radar.title} · สอบ {thaiDate(radar.date)}</p>
-    <table className="ms-xray-table">
-      <thead><tr><th scope="col">ส่วนสอบ</th><th scope="col">คะแนน</th><th scope="col">MPL</th><th scope="col">ผล</th></tr></thead>
-      <tbody>{radar.scores.map(cell => <tr key={cell.part_id}>
-        <th scope="row">{cell.part_name}</th>
-        <td>{cell.value_state === "scored" ? cell.score : null}</td>
-        <td>{cell.mpl}</td><td>{managedCellLabel(cell)}</td>
-      </tr>)}</tbody>
-    </table>
-  </>;
+  if (radar.scores) return <ResidentScoreHistory date={radar.date} scores={radar.scores} />;
   const { title, date, axes, unmapped } = radar;
   return <>
     <p className="ms-muted">{title} · สอบ {thaiDate(date)}</p>

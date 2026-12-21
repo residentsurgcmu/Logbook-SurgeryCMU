@@ -1,3 +1,4 @@
+import { rawScoresOnly } from "./publishedScore.js";
 // RC04-API-2. Managed exams stay separate from the legacy score/absence rules.
 export const NO_PERSONAL_RESULTS = "ยังไม่มีผลสอบที่ประกาศสำหรับคุณ";
 export const STATE_LABELS = Object.freeze({ scored: "มีคะแนน", absent: "ขาดสอบ", awaiting: "ยังไม่สอบ", unknown: "ยังไม่มีข้อมูล" });
@@ -122,7 +123,31 @@ export function createManagedExamsApi(client) {
               (row.value_state !== "scored" && (row.score !== null || row.outcome !== null)) || !OVERALL_LABELS[row.overall?.status]) invalid();
           seen.add(key); rows.push(row);
         }
-        if (data.done) { current(); return { manifest, rows }; }
+        if (data.done) {
+          current();
+          if (scope === "own") {
+            const original = rows.filter(rawScoresOnly);
+            for (const revision of new Set(original.map(r=>r.revision_id))) {
+              const parts = original.filter(r=>r.revision_id===revision);
+              if (new Set(parts.map(r=>r.resident_id)).size !== 1 ||
+                  (actor && parts[0].resident_id !== actor)) invalid();
+              const released = await rpc("own_retake_results", { p_revision:revision }).catch(error => {
+                // The optional release RPC may not yet be installed.
+                if (error.code === "PGRST202") return [];
+                throw error;
+              });
+              current();
+              if (!Array.isArray(released)) invalid();
+              for (const item of released) {
+                const part = parts.find(r=>r.part_id===item.part_id);
+                if (!part || part.retake || (part.outcome!=="fail" && part.value_state!=="absent") ||
+                    !Number.isFinite(item.score) || item.score<0 || item.exam_date!=="2026-11-27") invalid();
+                part.retake = { score:item.score, exam_date:item.exam_date, same_mpl_confirmed:item.same_mpl_confirmed===true };
+              }
+            }
+          }
+          return { manifest, rows };
+        }
         if (!object(data.next_cursor) || !data.rows.length) invalid();
         const token = JSON.stringify(data.next_cursor);
         if (cursors.has(token)) invalid();
