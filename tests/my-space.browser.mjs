@@ -42,11 +42,16 @@ try {
       if (examScenario === "empty") data.entries = [];
       return route.fulfill({ json: data });
     }
+    if (url.pathname.endsWith("/rc04_own_retake_results")) {
+      return route.fulfill({json:examScenario==="retake" ? [
+        {part_id:at(29).rows[0].part_id,score:9,exam_date:"2026-11-27",same_mpl_confirmed:true}
+      ] : []});
+    }
     if (url.pathname.endsWith("/rc04_read_page")) {
       const data = at(29);
       data.manifest_id = route.request().postDataJSON().p_manifest_id;
       data.rows = examScenario === "empty" ? [] : data.rows.filter((r) => r.resident_id === residentId);
-      if (examScenario === "raw") data.rows = data.rows.map(r => ({ ...r, exam_type: "xray_anatomy", exam_date: "2026-10-09" }));
+      if (["raw","retake"].includes(examScenario)) data.rows = data.rows.map(r => ({ ...r, exam_type: "xray_anatomy", exam_date: "2026-10-09" }));
       if (examScenario === "other") data.rows = data.rows.map((r) => ({ ...r, exam_type: "mcq" }));
       if (examScenario === "absent") {
         const ids = data.rows.map((r) => r.part_id);
@@ -223,15 +228,33 @@ try {
     await open(width, "board");
     await section("ภาพรวม");
     await page.getByRole("button", { name: "ดูคะแนน", exact: true }).click();
-    const table = page.locator(".ms-xray-table");
+    const table = page.locator(".rc-history table");
     await table.waitFor();
     ok((await table.innerText()).includes("MPL") && !(await table.innerText()).includes("%"), "raw overview without ratios");
     await fits("raw overview " + width);
     await section("ผลสอบ");
     await page.getByRole("button", { name: "เปิดคะแนนสอบ", exact: true }).click();
-    const cell = page.locator(".ms-exam-cell small").first();
+    const cell = page.locator(".rc-history tbody tr td strong").first();
     await cell.waitFor();
-    ok((await cell.innerText()).startsWith("0 · MPL"), "raw card preserves zero without maximum");
+    ok((await cell.innerText()).startsWith("0"), "raw card preserves zero without maximum");
+  }
+  examScenario="retake";
+  for (const width of [320, 1440]) {
+    await open(width, "board");
+    for (const tab of ["ภาพรวม","ผลสอบ"]) {
+      await section(tab);
+      await page.getByRole("button",{name:tab==="ภาพรวม"?"ดูคะแนน":"เปิดคะแนนสอบ",exact:true}).click();
+      const toggle=page.getByRole("button",{name:"เปรียบเทียบกับครั้งแรก",exact:true});
+      await toggle.waitFor();
+      const tr=page.locator(".rc-history tbody tr").first();
+      ok(await tr.locator("td").count()===3 && await tr.locator("strong").innerText()==="9","latest only");
+      ok(await tr.locator(".rc-repeat").count()===1 && await tr.locator(".rc-verdict").count()===1,"retake indicator and result");
+      await toggle.click();
+      ok((await tr.locator("td").first().innerText()).startsWith("0"),"first zero visible");
+      await fits("compare "+width+" "+tab);
+      await page.getByRole("button",{name:"ซ่อนครั้งแรก",exact:true}).click();
+      ok(await tr.locator("td").count()===3,"collapse original");
+    }
   }
   examScenario="practice";
   await open(390);

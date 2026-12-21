@@ -240,3 +240,28 @@ test("published Excel omits undocumented maxima and keeps other sittings intact"
   assert.equal(mixed.getCell("K3").value, 100);
   assert.equal(mixed.getCell("L2").value, raw.mpl);
 });
+
+test("resident export and history retain lower latest score, original and original-only MPL",async()=>{
+  const initial={...publishedRow(),exam_date:"2026-10-09",score:4,outcome:"fail",value_state:"scored"};
+  const item={part_id:part,score:0,exam_date:"2026-11-27"};
+  const client=readClient([page([initial],true),{data:[item]}]);
+  const data=await createManagedExamsApi(client).read("own");
+  assert.equal(data.rows[0].score,4);
+  assert.equal(data.rows[0].retake.score,0);
+  const sheet=buildManagedResultsWorkbook(ExcelJS,data).worksheets[0];
+  assert.equal(sheet.getCell("J2").value,0);
+  assert.equal(sheet.getCell("L2").value,4);
+  assert.equal(sheet.getCell("M1").value,"MPL ครั้งแรก");
+  const staff=readClient([page([{...publishedRow(),exam_date:"2026-10-09"}],true)]);
+  await createManagedExamsApi(staff).read("staff");
+  assert.equal(staff.calls.length,2);
+});
+
+test("missing retake RPC preserves published results and other errors propagate", async () => {
+  const initial = {...publishedRow(), exam_date:"2026-10-09", score:4, outcome:"fail", value_state:"scored"};
+  const read = code => createManagedExamsApi(readClient([page([{...initial}], true), {error:{code}}])).read("own");
+  const {rows} = await read("PGRST202");
+  assert.equal(rows[0].score, 4);
+  assert.equal(rows[0].retake, undefined);
+  await assert.rejects(read("42501"), {code:"42501"});
+});

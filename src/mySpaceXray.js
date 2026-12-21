@@ -23,8 +23,8 @@ export function buildMySpaceXray(rows, residentId) {
   if (rawScoresOnly(latest)) {
     const scores = own.filter(r => r.exam_id === latest.exam_id && r.revision_id === latest.revision_id)
       .sort((a, b) => a.part_sort_order - b.part_sort_order)
-      .map(({ part_id, part_name, score, mpl, outcome, value_state }) =>
-        ({ part_id, part_name, score, mpl, outcome, value_state }));
+      .map(({ part_id, part_name, score, mpl, outcome, value_state, retake }) =>
+        ({ part_id, part_name, score, mpl, outcome, value_state, retake }));
     return { title: latest.title, date: latest.exam_date, scores };
   }
   const sections = new Map();

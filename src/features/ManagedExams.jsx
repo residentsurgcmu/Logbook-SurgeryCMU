@@ -1,3 +1,4 @@
+import { ResidentScoreHistory } from "./ResidentScoreHistory";
 import { publishedScore, rawScoresOnly } from "../publishedScore.js";
 import { practiceRows } from "../examPractice.js";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -87,8 +88,11 @@ function PersonalResultCards({ rows }) {
     <h3>{exam.title}</h3><p className="ms-exam-meta">ปีการศึกษา {exam.academic_year} · {exam.exam_date}</p>
     {exam.residents.map((resident) => <div key={resident.id}>
       <p className="ms-exam-meta">{resident.name} · PGY {resident.pgy} ณ วันสอบ</p>
-      <div className="ms-exam-overall"><ResultStatus resident={resident} />{resident.overall.failed_part_ids.length > 0 && <small>ส่วนที่ไม่ผ่าน: {exam.parts.filter((part) => resident.overall.failed_part_ids.includes(part.id)).map((part) => part.name).join(", ")}</small>}</div>
+      {rawScoresOnly(exam) ?
+        <ResidentScoreHistory date={exam.exam_date} scores={exam.parts.map(p=>resident.cells.get(p.id))} /> :
+        <><div className="ms-exam-overall"><ResultStatus resident={resident} />{resident.overall.failed_part_ids.length > 0 && <small>ส่วนที่ไม่ผ่าน: {exam.parts.filter((part) => resident.overall.failed_part_ids.includes(part.id)).map((part) => part.name).join(", ")}</small>}</div>
       {exam.parts.map((part) => { const cell = resident.cells.get(part.id); return <div className="ms-exam-cell" key={part.id}><strong>{part.name}</strong><ResultStatus cell={cell} /><small>{cell?.value_state === "scored" && <>{publishedScore(cell)} · </>}MPL {cell?.mpl ?? "ยังไม่ตั้งเกณฑ์"}</small></div>; })}
+    </>}
     </div>)}
   </section>);
 }
@@ -167,7 +171,7 @@ export function ManagedPublishedResults({ role, userId, initialYear = "", onYear
     {!visible.length ? <p role="status">{role !== "resident"
       ? "ยังไม่มีผลประกาศในกลุ่มที่เลือก ผลปีก่อนยังดูได้โดยเลือกทุกปี"
       : rows.length ? "ไม่พบผลสอบในปีการศึกษาที่เลือก" : NO_PERSONAL_RESULTS}</p>
-      : personalLayout && role === "resident" ? <PersonalResultCards rows={visible} /> : <ResultTable rows={visible} />}</>}
+      : role === "resident" && (personalLayout || visible.some(rawScoresOnly)) ? <PersonalResultCards rows={visible} /> : <ResultTable rows={visible} />}</>}
   </div>;
 }
 function usePractice(userId, active = true) {
