@@ -1,3 +1,4 @@
+import { publishedScore, rawScoresOnly } from "../publishedScore.js";
 import { practiceRows } from "../examPractice.js";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { managedExamsApi as api, listAdminAccounts } from "../residentApi";
@@ -75,7 +76,7 @@ function ResultTable({ rows }) {
     <h3>{exam.title}</h3><p>ปีการศึกษา {exam.academic_year} · {exam.exam_date}</p>
     <div className="resident-table-wrap"><table className="rc04-table"><thead><tr><th>ผู้สอบ / ชั้นปี ณ วันสอบ</th>{exam.parts.map((p) => <th key={p.id}>{p.name}</th>)}<th>ภาพรวม</th></tr></thead>
       <tbody>{exam.residents.map((r) => <tr key={r.id}><th>{r.name}<br /><small>PGY {r.pgy}</small></th>{exam.parts.map((p) => {
-        const c = r.cells.get(p.id); return <td key={p.id}>{c ? <><ResultStatus cell={c} />{c.value_state === "scored" && <div>{c.score} / {c.max_score}</div>}<small>MPL {c.mpl ?? "ยังไม่ตั้งเกณฑ์"}</small></> : "ข้อมูลไม่ครบ"}</td>;
+        const c = r.cells.get(p.id); return <td key={p.id}>{c ? <><ResultStatus cell={c} />{c.value_state === "scored" && <div>{publishedScore(c)}</div>}<small>MPL {c.mpl ?? "ยังไม่ตั้งเกณฑ์"}</small></> : "ข้อมูลไม่ครบ"}</td>;
       })}<td><ResultStatus resident={r} />{r.overall.failed_part_ids.length > 0 && <small>ส่วนที่ไม่ผ่าน: {exam.parts.filter((p) => r.overall.failed_part_ids.includes(p.id)).map((p) => p.name).join(", ")}</small>}</td></tr>)}</tbody>
     </table></div>
   </section>);
@@ -87,7 +88,7 @@ function PersonalResultCards({ rows }) {
     {exam.residents.map((resident) => <div key={resident.id}>
       <p className="ms-exam-meta">{resident.name} · PGY {resident.pgy} ณ วันสอบ</p>
       <div className="ms-exam-overall"><ResultStatus resident={resident} />{resident.overall.failed_part_ids.length > 0 && <small>ส่วนที่ไม่ผ่าน: {exam.parts.filter((part) => resident.overall.failed_part_ids.includes(part.id)).map((part) => part.name).join(", ")}</small>}</div>
-      {exam.parts.map((part) => { const cell = resident.cells.get(part.id); return <div className="ms-exam-cell" key={part.id}><strong>{part.name}</strong><ResultStatus cell={cell} /><small>{cell?.value_state === "scored" && <>{cell.score} / {cell.max_score} · </>}MPL {cell?.mpl ?? "ยังไม่ตั้งเกณฑ์"}</small></div>; })}
+      {exam.parts.map((part) => { const cell = resident.cells.get(part.id); return <div className="ms-exam-cell" key={part.id}><strong>{part.name}</strong><ResultStatus cell={cell} /><small>{cell?.value_state === "scored" && <>{publishedScore(cell)} · </>}MPL {cell?.mpl ?? "ยังไม่ตั้งเกณฑ์"}</small></div>; })}
     </div>)}
   </section>);
 }
@@ -118,6 +119,9 @@ export function ManagedPublishedResults({ role, userId, initialYear = "", onYear
   const rows = bundle?.rows || [], years = [...new Set(rows.map((r) => r.academic_year))].sort((a, b) => b - a);
   const residents = [...new Map(rows.map((r) => [r.resident_id, r.reference_name])).entries()];
   const visible = rows.filter((r) => (!year || r.academic_year === Number(year)) && (!pgy || r.pgy_at_exam === Number(pgy)) && (!resident || r.resident_id === resident));
+  const staffRadar = resident && role !== "resident" ? buildMySpaceXray(visible, resident) : null;
+  const showRadar = resident ? Boolean(staffRadar?.axes) :
+    visible.some(row => row.exam_type === "xray_anatomy" && !rawScoresOnly(row));
   async function exportResults() {
     if (!bundle || exportTask.current) return;
     const task = new AbortController(), startedIdentity = identity.current, actorToken = api.actorToken();
@@ -157,8 +161,8 @@ export function ManagedPublishedResults({ role, userId, initialYear = "", onYear
     {error && <p role="alert" className="form-error">{error} กรุณาโหลดใหม่ทั้งชุด</p>}{!bundle && !error && <p role="status">{practice?"กำลังโหลดข้อมูลจำลอง…":"กำลังโหลดผลประกาศทุกปี…"}</p>}
     {bundle && <><div className="rc04-grid"><label>ปีการศึกษา<select aria-label="ปีการศึกษา" value={year} onChange={(e) => { setYear(e.target.value); onYearChange?.(e.target.value); }}><option value="">ทุกปี (รวมประวัติ)</option>{years.map((y) => <option key={y}>{y}</option>)}</select></label>
       {role !== "resident" && <><label>PGY ณ วันสอบ<select value={pgy} onChange={(e) => setPgy(e.target.value)}><option value="">ทุกชั้นปี</option>{[1, 2, 3, 4].map((y) => <option key={y}>{y}</option>)}</select></label><label>ผู้สอบ<select value={resident} onChange={(e) => setResident(e.target.value)}><option value="">ทุกคน</option>{residents.map(([id, name]) => <option value={id} key={id}>{name}</option>)}</select></label></>}
-    </div>{["staff", "admin"].includes(role) && <section className="ms-card"><h2>กราฟ X-ray Anatomy</h2>
-      {!resident ? <p>เลือกผู้สอบหนึ่งคนเพื่อเปิดกราฟ</p> : <details key={identity.current}><summary>เปิดกราฟของผู้สอบที่เลือก</summary><XrayRadarResult radar={buildMySpaceXray(visible, resident)} /></details>}
+    </div>{["staff", "admin"].includes(role) && showRadar && <section className="ms-card"><h2>กราฟ X-ray Anatomy</h2>
+      {!resident ? <p>เลือกผู้สอบหนึ่งคนเพื่อเปิดกราฟ</p> : <details key={identity.current}><summary>เปิดกราฟของผู้สอบที่เลือก</summary><XrayRadarResult radar={staffRadar} /></details>}
     </section>}
     {!visible.length ? <p role="status">{role !== "resident"
       ? "ยังไม่มีผลประกาศในกลุ่มที่เลือก ผลปีก่อนยังดูได้โดยเลือกทุกปี"
