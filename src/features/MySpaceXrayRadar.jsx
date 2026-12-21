@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useState } from "react";
 import { managedExamsApi } from "../residentApi";
-import { NO_PERSONAL_RESULTS } from "../managedExams.js";
+import { managedCellLabel, NO_PERSONAL_RESULTS } from "../managedExams.js";
 import { buildMySpaceXray } from "../mySpaceXray";
 import { thaiDate } from "../residentAssessmentRules";
 
@@ -57,6 +57,17 @@ function OwnXrayResults({ userId }) {
 
 export function XrayRadarResult({ radar }) {
   if (!radar) return <p className="ms-empty">ไม่พบผล X-ray Anatomy ที่ประกาศสำหรับผู้สอบในช่วงที่เลือก</p>;
+  if (radar.scores) return <>
+    <p className="ms-muted">{radar.title} · สอบ {thaiDate(radar.date)}</p>
+    <table className="ms-xray-table">
+      <thead><tr><th scope="col">ส่วนสอบ</th><th scope="col">คะแนน</th><th scope="col">MPL</th><th scope="col">ผล</th></tr></thead>
+      <tbody>{radar.scores.map(cell => <tr key={cell.part_id}>
+        <th scope="row">{cell.part_name}</th>
+        <td>{cell.value_state === "scored" ? cell.score : null}</td>
+        <td>{cell.mpl}</td><td>{managedCellLabel(cell)}</td>
+      </tr>)}</tbody>
+    </table>
+  </>;
   const { title, date, axes, unmapped } = radar;
   return <>
     <p className="ms-muted">{title} · สอบ {thaiDate(date)}</p>
@@ -76,8 +87,8 @@ export default function MySpaceXrayRadar({ userId }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   return <section className="ms-card" aria-labelledby={`${id}-title`}>
-    <div className="ms-card-heading"><h2 id={`${id}-title`}>กราฟ X-ray Anatomy</h2>
-      <button className="ms-link" type="button" aria-expanded={open} aria-controls={`${id}-scores`} onClick={() => setOpen((value) => !value)}>{open ? "ซ่อนกราฟ" : "เปิดกราฟคะแนน"}</button>
+    <div className="ms-card-heading"><h2 id={`${id}-title`}>ผลสอบ X-ray Anatomy</h2>
+      <button className="ms-link" type="button" aria-expanded={open} aria-controls={`${id}-scores`} onClick={() => setOpen((value) => !value)}>{open ? "ซ่อนคะแนน" : "ดูคะแนน"}</button>
     </div>
     <div id={`${id}-scores`}>{open ? <OwnXrayResults key={userId} userId={userId} /> : <p className="ms-muted">X-ray Anatomy · ซ่อนคะแนนจนกว่าจะเปิดดู</p>}</div>
   </section>;

@@ -1,3 +1,4 @@
+import { rawScoresOnly } from "./publishedScore.js";
 export const XRAY_AXES = ["Gen", "MIS", "UGI", "Colo", "HBP", "B&E", "Vas", "Trauma"];
 
 const unitNames = {
@@ -19,6 +20,13 @@ export function buildMySpaceXray(rows, residentId) {
   const own = residentId ? rows.filter((r) => r.resident_id === residentId && r.exam_type === "xray_anatomy") : [];
   const latest = [...own].sort((a, b) => b.exam_date.localeCompare(a.exam_date) || a.exam_id.localeCompare(b.exam_id))[0];
   if (!latest) return null;
+  if (rawScoresOnly(latest)) {
+    const scores = own.filter(r => r.exam_id === latest.exam_id && r.revision_id === latest.revision_id)
+      .sort((a, b) => a.part_sort_order - b.part_sort_order)
+      .map(({ part_id, part_name, score, mpl, outcome, value_state }) =>
+        ({ part_id, part_name, score, mpl, outcome, value_state }));
+    return { title: latest.title, date: latest.exam_date, scores };
+  }
   const sections = new Map();
   let unmapped = 0;
   for (const row of own) {

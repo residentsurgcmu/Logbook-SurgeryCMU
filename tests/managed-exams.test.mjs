@@ -223,3 +223,20 @@ test("same uncertain mutation reuses receipt even across component attempts; cha
   await assert.rejects(api.mutate(a.operation, a)); await api.mutate(b.operation, b); assert.equal(calls[1].p_request_id, "request-a");
   assert.notEqual(managedAttempt(a, "create_managed_exam", { p_payload: { title: "changed" } }, () => "new").requestId, a.requestId);
 });
+
+test("published Excel omits undocumented maxima and keeps other sittings intact", async () => {
+  const raw = { ...publishedRow(), exam_date: "2026-10-09", score: 0, value_state: "scored", outcome: "fail" };
+  const exportRows = async rows => {
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(await buildManagedResultsWorkbook(ExcelJS, { rows }).xlsx.writeBuffer());
+    return book.worksheets[0];
+  };
+  const one = await exportRows([raw]);
+  assert.ok(!one.getRow(1).values.includes("เต็ม"));
+  assert.equal(one.getCell("J2").value, 0);
+  assert.equal(one.getCell("K2").value, raw.mpl);
+  const mixed = await exportRows([raw, publishedRow("other")]);
+  assert.equal(mixed.getCell("K2").value, null);
+  assert.equal(mixed.getCell("K3").value, 100);
+  assert.equal(mixed.getCell("L2").value, raw.mpl);
+});

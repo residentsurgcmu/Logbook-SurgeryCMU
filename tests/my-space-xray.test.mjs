@@ -37,3 +37,14 @@ test("multiple mapped parts use their score maxima; zero, absent, pending and in
   assert.equal(axes.Vas.reason, "awaiting");
   assert.equal(axes.Trauma.reason, "invalid");
 });
+
+test("raw sitting shows only own scores and MPL, without falling back to an older radar", () => {
+  const raw = row("HBP", { exam_date: "2026-10-09", mpl: 10, score: 0, outcome: "fail" });
+  const result = buildMySpaceXray([row("UGI", { exam_id: "old", revision_id: "old-rev" }), raw, { ...raw, resident_id: "other" }], "my-account");
+  assert.equal(result.axes, undefined);
+  assert.equal(result.scores.length, 1);
+  assert.equal(result.scores[0].score, 0);
+  assert.equal(result.scores[0].mpl, 10);
+  assert.equal(result.scores[0].outcome, "fail");
+  assert.ok(!("max_score" in result.scores[0]));
+});

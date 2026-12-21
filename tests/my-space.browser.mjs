@@ -46,6 +46,7 @@ try {
       const data = at(29);
       data.manifest_id = route.request().postDataJSON().p_manifest_id;
       data.rows = examScenario === "empty" ? [] : data.rows.filter((r) => r.resident_id === residentId);
+      if (examScenario === "raw") data.rows = data.rows.map(r => ({ ...r, exam_type: "xray_anatomy", exam_date: "2026-10-09" }));
       if (examScenario === "other") data.rows = data.rows.map((r) => ({ ...r, exam_type: "mcq" }));
       if (examScenario === "absent") {
         const ids = data.rows.map((r) => r.part_id);
@@ -210,13 +211,28 @@ try {
   ok(await page.getByText("ยังไม่มีผลสอบที่ประกาศสำหรับคุณ").count() === 0, "permission denial is not an empty result");
   ok(await page.getByRole("button", { name: "ส่งออกผลประกาศ Excel" }).isDisabled(), "cannot export after a denied read");
   await section("ภาพรวม");
-  await page.getByRole("button", { name: "เปิดกราฟคะแนน" }).click();
+  await page.getByRole("button", { name: "ดูคะแนน", exact: true }).click();
   await page.getByText("โหลดผลสอบไม่สำเร็จ", { exact: true }).waitFor();
   ok(await page.getByText("ยังไม่มีผลสอบที่ประกาศสำหรับคุณ").count() === 0, "failed graph read shows an error");
   examScenario = "other";
   await page.getByRole("button", { name: "ลองใหม่", exact: true }).click();
   await page.getByText("ยังไม่มีผล X-ray Anatomy ที่ประกาศสำหรับคุณ", { exact: true }).waitFor();
   ok(await page.getByText("ยังไม่มีผลสอบที่ประกาศสำหรับคุณ").count() === 0, "other exams are not described as missing");
+  examScenario = "raw";
+  for (const width of [320, 1440]) {
+    await open(width, "board");
+    await section("ภาพรวม");
+    await page.getByRole("button", { name: "ดูคะแนน", exact: true }).click();
+    const table = page.locator(".ms-xray-table");
+    await table.waitFor();
+    ok((await table.innerText()).includes("MPL") && !(await table.innerText()).includes("%"), "raw overview without ratios");
+    await fits("raw overview " + width);
+    await section("ผลสอบ");
+    await page.getByRole("button", { name: "เปิดคะแนนสอบ", exact: true }).click();
+    const cell = page.locator(".ms-exam-cell small").first();
+    await cell.waitFor();
+    ok((await cell.innerText()).startsWith("0 · MPL"), "raw card preserves zero without maximum");
+  }
   examScenario="practice";
   await open(390);
   await section("ผลสอบ");
