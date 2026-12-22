@@ -6,6 +6,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { PGlite } from '@electric-sql/pglite';
 import { validateGrantsMatrix } from './data-api-grants-matrix.mjs';
+import { checkAccess } from "./qa/access.mjs";
 const root = new URL('../', import.meta.url);
 const read = (path) => readFile(new URL(path, root), 'utf8');
 const baseline = process.argv.find(a => a.startsWith('--baseline-ref='))?.split('=')[1];
@@ -52,6 +53,7 @@ try {
   }
   // Positive path + negative authorization probes use SQL roles, not mocks of
   // has_table_privilege. Everything (including synthetic fixtures) rolls back.
+  await checkAccess(db, read);
   await run('tests/data-api-grants-behavior.sql');
   console.log('PASS SQL role / RLS behavior probes'); checks++;
   for (const file of ['tests/rc04-managed-exams-behavior.sql', 'tests/rc04-managed-exams-b002.sql', 'tests/round-workflow-behavior.sql', 'tests/seat-map-behavior.sql', 'tests/real-room-64-behavior.sql', 'tests/calendar-behavior.sql', 'tests/resident-accounts-behavior.sql']) {

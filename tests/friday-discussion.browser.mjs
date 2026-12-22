@@ -8,12 +8,7 @@ const origin=process.env.RC_TEST_ORIGIN || "http://127.0.0.1:5184";
 const button=(root,name)=>root.getByRole("button",{name,exact:true});
 const artifacts=process.env.RC_SCREENSHOT_DIR;
 const browser=await chromium.launch({headless:true,executablePath:process.env.RC04_CHROME,args:["--no-sandbox","--disable-dev-shm-usage"]});
-const harness=(actor)=>`<!doctype html><html lang="th"><meta name="viewport" content="width=device-width,initial-scale=1"><body><div id="root"></div><script type="module">
-import React from "/node_modules/.vite/deps/react.js";import Dom from "/node_modules/.vite/deps/react-dom_client.js";
-import Conference from "/src/features/ResidentConference.jsx";import Display from "/src/features/FridayDiscussionSession.jsx";
-import "/src/styles.css";import "/src/resident.css";import "/src/tokens.css";
-const params=new URLSearchParams(location.search), user=${JSON.stringify(actor)}, id=params.get("fridayRoom");
-Dom.createRoot(document.getElementById("root")).render(id?React.createElement(Display,{day:params.get("fridayDate"),start:{kind:"audience",id},user}):React.createElement(Conference,{user}));</script></body></html>`;
+const harness=(actor)=>`<!doctype html><html lang="th"><meta name="viewport" content="width=device-width,initial-scale=1"><body><div id="root"></div><script>window.__fridayActor=${JSON.stringify(actor)}</script><script type="module" src="/tests/support/fridayBrowser.jsx"></script></body></html>`;
 
 async function verify(width,height) {
   const data=await fridayFixture();

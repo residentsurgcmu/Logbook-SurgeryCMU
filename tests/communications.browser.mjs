@@ -7,7 +7,7 @@ import {communicationsDb} from "./support/communicationsDb.mjs";
 import {checkActionDialogs} from "./support/actionDialogs.mjs";
 const {chromium}=createRequire(import.meta.url)("playwright");
 const origin=process.env.RC_TEST_ORIGIN || "http://127.0.0.1:5192";
-const apiHost="aaaaaaaaaaaaaaaaaaaa.supabase.co",shots=process.env.RC_SCREENSHOT_DIR;
+const apiHost=process.env.RC_FIXTURE_HOST || "aaaaaaaaaaaaaaaaaaaa.supabase.co",shots=process.env.RC_SCREENSHOT_DIR;
 const f=await communicationsDb(),{people}=f;
 const browser=await chromium.launch({headless:true,executablePath:process.env.RC04_CHROME,args:["--no-sandbox","--disable-dev-shm-usage","--disable-gpu","--no-zygote","--renderer-process-limit=3"]});
 const btn=(root,name)=>root.getByRole("button",{name,exact:true});
