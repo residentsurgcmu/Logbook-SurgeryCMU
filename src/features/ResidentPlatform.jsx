@@ -1,3 +1,6 @@
+import AdminNavigation from "./adminHome/AdminNavigation";
+import AdminHome from "./adminHome/AdminHome";
+import useOverview from "./adminHome/useOverview";
 import {RcstFern,rcstEnabled} from "./rcst/Logbook";
 import WorkspaceGuide, { HelpTrigger } from "./guide/WorkspaceGuide";
 import MonthlyEvaluation from "./MonthlyEvaluation";
@@ -948,6 +951,7 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
   const unreadCount = inboxItems.filter(item => item.isUnread).length;
   const isAdmin = workspace.user.role === "admin";
   const { worklist, refresh: refreshFollowup } = useAdminFollowup(renderModulePreview ? null : workspace);
+  const overview = useOverview(isAdmin && !renderModulePreview ? workspace.user.id : null, tab === "home");
   const notificationsOpen = tab === "notifications";
   const personalInboxVisible = notificationsOpen && (!isAdmin || personalInboxOpen);
   const refreshWorkspace = useRef(onRefresh);
@@ -1160,7 +1164,7 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
   }
   // These pages own their h1, summary and actions. Keep the shared heading for
   // the separate request list, opened forms and other roles' history views.
-  const customHeading = tab === "myspace" || tab === "cases" || tab === "calendar" ||
+  const customHeading = (isAdmin && tab === "home") || tab === "myspace" || tab === "cases" || tab === "calendar" ||
     tab === "admin" || (tab === "pending" && !selectedRequest) ||
     (tab === "request" && !fromMySpace) ||
     (workspace.user.role === "resident" && (tab === "home" || tab === "history"));
@@ -1168,9 +1172,13 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
   const personalInbox = <AssessmentInbox workspace={workspace} items={inboxItems} receipts={readReceipts}
     onRead={readNotification} onOpen={openInboxItem} readError={readError} embedded={isAdmin} />;
   return (
-    <div className="resident-app app-shell-v2 corner-shell" data-workspace-theme={theme}>
+    <div className="resident-app app-shell-v2 corner-shell" data-workspace-theme={theme} data-admin-v2={isAdmin || undefined}>
       <aside className={`app-sidebar${menuOpen ? " open" : ""}`} aria-label="เมนูหลัก" inert={mobileMenu && !drawerOpen}
         onKeyDown={event => { if (drawerOpen && event.key === "Escape") { event.stopPropagation(); setMenuOpen(false); } }}>
+        {isAdmin ? <AdminNavigation key={workspace.user.id + "/" + mobileMenu} user={workspace.user}
+          nav={nav} tab={tab} badges={{...badges,...overview.badges}} navIcons={navIcons}
+          mobile={mobileMenu} visible={!mobileMenu || drawerOpen} closeRef={closeMenuButton}
+          close={()=>setMenuOpen(false)} help={()=>{setMenuOpen(false);setHelpOpen(true)}} navigate={navigate} theme={theme}/> : <>
         <div className="app-sidebar-brand">
           <button className="corner-home-logo" type="button" aria-label="กลับหน้าแรก Resident Corner" onClick={() => navigate("home")}>
             <RelayMark theme={theme} play={playLogo && !mobileMenu} />
@@ -1213,6 +1221,7 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
         </nav>
         <HelpTrigger onClick={() => { setMenuOpen(false); setHelpOpen(true); }} />
         <div className="app-sidebar-foot">SERVICE · LEARNING · TRAINING<br />ห้ามบันทึกข้อมูลระบุตัวผู้ป่วย</div>
+        </>}
       </aside>
       {menuOpen && <div className="app-scrim" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
       <div className="app-workspace" inert={drawerOpen}>
@@ -1252,7 +1261,10 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
             </p>}
           </div>
         </div>}
-        {tab === "home" ? (
+        {tab === "home" && isAdmin ? (
+          <AdminHome key={workspace.user.id} overview={overview} worklist={worklist} navigate={navigate}
+            refreshFollowup={refreshFollowup} canImport={nav.some(([id])=>id==="rcst")}/>
+        ) : tab === "home" ? (
           <ResidentCornerHome theme={theme} workspace={workspace} onNavigate={navigate} onOpenPendingRequests={() => goTo("pending-requests")} onOpenRequest={openScannedRequest} adminFollowupCount={worklist.count} personalUnreadCount={unreadCount} />
         ) : tab === "push-event" ? (
           <PushDestination job={pushJob} userId={workspace.user.id} onResolve={resolvePush} onOpenInbox={() => navigate("notifications")}/>
