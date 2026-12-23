@@ -105,6 +105,6 @@ export default function AdminNavigation({user,nav,tab,badges,navIcons,mobile,vis
       onMouseEnter={cancel} onMouseLeave={defer} onBlur={e=>{if(e.relatedTarget&&!e.currentTarget.contains(e.relatedTarget))dismiss()}}>
       <div><b>{section[1]}</b><button type="button" aria-label="ปิดเมนูย่อย" onClick={()=>{dismiss();toggle.current?.focus()}}><XIcon size={18}/></button></div>
       {section[2].map(dest)}
-    </nav>,document.body)}
+    </nav>,root.current?.closest('[data-admin-v2]')||document.body)}
   </>
 }

@@ -2,7 +2,7 @@ import React,{useEffect,useRef,useState} from 'react'
 import {BookIcon,CalendarIcon,ChartIcon,ChevronIcon,ClipboardIcon,FileIcon,BellIcon,XIcon} from '../../components/Icons'
 import {filters,stageNames,bangkokMonth} from './model'
 
-const colors=['#107c69','#d08b2d','#4c7cb5','#855db1','#80979c']
+const colors=['var(--av-series-0)','var(--av-series-1)','var(--av-series-2)','var(--av-series-3)','var(--av-series-4)']
 const formatMonth=month=>new Date(month+'-01T00:00:00Z').toLocaleDateString('th-TH',{month:'long',year:'numeric',timeZone:'UTC'})
 function months(){
   const date=new Date(bangkokMonth()+'-01T00:00:00Z'),result=[]
@@ -83,7 +83,7 @@ function Summary({overview:o,worklist,navigate,canImport}){
   const gradient=stages.map(({n},i)=>{const a=start;start+=n;return colors[i]+' '+100*a/rounds.length+'% '+100*start/rounds.length+'%'}).join(',')
   return <>
     <div className="av-grid">{metrics.map(([Icon,title,n,total,caption,route],i)=>
-      <button className="av-box av-metric" key={title} style={{'--accent':colors[[0,2,3,1][i]]}} onClick={()=>navigate(route)}>
+      <button className="av-box av-metric" data-metric={route} key={title} style={{'--av-accent':colors[[0,2,3,1][i]]}} onClick={()=>navigate(route)}>
         <span><i><Icon/></i>{title}<ChevronIcon size={16}/></span>
         <strong>{total?n:'—'} <small>/ {total} คน</small></strong>
         <span className="av-track"><span style={{width:(total?n/total*100:0)+'%'}}/></span><small>{caption}</small>
@@ -98,7 +98,7 @@ function Summary({overview:o,worklist,navigate,canImport}){
     </div>
     <div className="av-columns">
       <section className="av-box"><h2>งานที่ต้องติดตาม <em>{jobs.length} เรื่องในตัวกรอง</em></h2>
-        {jobs.map(([Icon,t,s,k,n])=><button key={k} className="av-task" onClick={()=>show(k)}>
+        {jobs.map(([Icon,t,s,k,n])=><button key={k} data-job={k} className="av-task" onClick={()=>show(k)}>
           <i><Icon size={18}/></i><span><b>{t}</b><small>{s}</small></span><em>{n} คน</em><ChevronIcon size={16}/></button>)}
         {!jobs.length&&<p>ไม่มีรายการค้างในข้อมูลที่มีของเดือนนี้</p>}
         <button className="av-task" onClick={()=>navigate('notifications')}><i><BellIcon size={18}/></i>
