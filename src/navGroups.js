@@ -2,7 +2,7 @@
 export const NAV_GROUPS = [
   ["พื้นที่ทำงาน", ["home", "myspace", "cases", "conference", "calendar", "schedule"]],
   ["การเรียนรู้และกิจกรรม", ["videos", "attendance", "round-admin"]],
-  ["การประเมิน", ["request", "pending", "scan", "dashboard", "qr", "history", "exams", "monthly", "elective"]],
+  ["การประเมิน", ["request", "pending", "scan", "dashboard", "qr", "history", "exams", "monthly", "rcst", "elective"]],
   ["อื่นๆ", ["accounts", "notifications", "mailbox", "export", "admin", "appearance", "shortcuts"]],
 ];
 

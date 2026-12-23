@@ -1,0 +1,15 @@
+.rcst-fern,.rcst-fern fieldset{min-width:0;overflow-wrap:anywhere}
+.rcst-fern fieldset{border:0;padding:0;margin:0}
+.rcst-fern :is(button,input){max-width:100%;margin:4px 6px 4px 0;padding:10px 14px;border:1px solid #bdd6d2;border-radius:9px;font:inherit}
+.rcst-fern button{background:#00695f;color:white;cursor:pointer}
+.rcst-fern button:disabled{opacity:.5}
+.rcst-fern .rf-alt,.rcst-fern .rf-link{background:white;color:#075d55}
+.rcst-fern .rf-link{border:0;padding:2px;text-decoration:underline}
+.rcst-fern .rf-review,.rcst-fern .rf-grid>div{margin:12px 0;padding:16px;background:#eff7f6;color:#12364a;border-radius:12px}
+.rcst-fern .rf-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.rcst-fern .rf-grid strong{display:block;font-size:1.8rem;color:#00695f}
+.rcst-fern .rf-scroll{max-height:48vh;overflow:auto;margin:12px 0}
+.rcst-fern table{width:100%;border-collapse:collapse;background:white;color:#143447}
+.rcst-fern th{position:sticky;top:0;background:#dcefe9}
+.rcst-fern td,.rcst-fern th{white-space:nowrap;padding:8px;text-align:left;border-bottom:1px solid #dee9e9}
+@media(max-width:760px){.rcst-fern .rf-grid{grid-template-columns:1fr 1fr;gap:6px}.rcst-fern .rf-grid>div{margin:0;padding:10px}}

@@ -1,3 +1,4 @@
+import {RcstFern,rcstEnabled} from "./rcst/Logbook";
 import WorkspaceGuide, { HelpTrigger } from "./guide/WorkspaceGuide";
 import MonthlyEvaluation from "./MonthlyEvaluation";
 import { ElectiveOffice } from "./ElectiveOffice";
@@ -989,6 +990,7 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
   if (mailboxEnabled && (workspace.user.role !== "admin" || mailSupport)) nav.push(["mailbox",mailSupport ? "กล่องร่วมทีมดูแล" : "แจ้งปัญหา / ติดต่อ Admin"]);
   // Counts that need action are badges, not part of the label.
   if (workspace.user.role !== "resident") nav.push(["monthly", "ประเมินรายเดือน"]);
+  if (rcstEnabled && workspace.user.role === "admin") nav.push(["rcst", "RCST Logbook"]);
   if (workspace.user.role === "admin") nav.push(["elective", "ประเมิน Elective ภายนอก"]);
   const badges = {
     notifications: bellCount,
@@ -1009,6 +1011,7 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
   const [savedShortcuts, setSavedShortcuts] = useState(workspace.user.shortcuts);
   const quickNav = bottomNav(workspace.user.role, nav, savedShortcuts);
   const titles = {
+    rcst: "RCST Logbook",
     elective: "ประเมิน Elective ภายนอก",
     shortcuts: "จัดเมนูลัด",
     home: "Resident Corner",
@@ -1284,6 +1287,8 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
           />
         ) : tab === "elective" && workspace.user.role === "admin" ? (
           <ElectiveOffice key={workspace.user.id} api={electiveApi} />
+        ) : rcstEnabled && tab === "rcst" && workspace.user.role === "admin" ? (
+          <RcstFern key={workspace.user.id}/>
         ) : tab === "monthly" && workspace.user.role !== "resident" ? (
           <MonthlyEvaluation key={workspace.user.id} role={workspace.user.role} evaluator={workspace.user.name}/>
         ) : page === "monthly-notice" && workspace.user.role !== "resident" ? (
