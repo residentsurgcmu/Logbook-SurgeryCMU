@@ -14,7 +14,15 @@ try {
     await page.setViewportSize({ width, height: 844 });
     await page.goto(base + "/tests/my-space-browser.html");
     if (width <= 900) await page.getByRole("button", {name:"เปิดเมนู", exact:true}).click();
-    await page.locator(".app-sidebar").getByRole("button", {name:label, exact:true}).click();
+    const sidebar = page.locator(".app-sidebar");
+    const destination = sidebar.getByRole("button", {name:label, exact:true});
+    if (label === "ผลการประเมินของฉัน") {
+      await sidebar.locator('[data-page="myspace"]').click();
+      const picker = page.locator(".ms-section-picker select");
+      if (await picker.isVisible()) await picker.selectOption("assessment");
+      else await page.getByRole("tab", {name:"EPA / PBA",exact:true}).click();
+      await page.getByRole("button", {name:"ดูผลประเมินรายครั้ง"}).click();
+    } else await destination.click();
     await page.evaluate(() => document.fonts.ready);
     assert.equal(await page.locator("main h1").count(), 1);
   }

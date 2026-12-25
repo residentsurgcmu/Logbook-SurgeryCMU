@@ -34,7 +34,7 @@ export default function ResidentCornerHome({ theme, workspace, onNavigate, onOpe
     <div className="corner-panel-heading">
       <h2>การฝึกอบรม EPA / PBA</h2>
       {resident ? <button type="button" className="text-button" aria-label="ดูภาพรวม EPA / PBA" onClick={() => onNavigate("dashboard")}>
-        ดูภาพรวม <span aria-hidden="true">→</span>
+        ดูรายละเอียด <span aria-hidden="true">→</span>
       </button> : <BookIcon />}
     </div>
     <div className="corner-metrics">
@@ -80,9 +80,9 @@ export default function ResidentCornerHome({ theme, workspace, onNavigate, onOpe
         </section> : null}
         <section className="resident-panel corner-tasks">
           <div className="corner-panel-heading"><h2>{staff ? "งานสอนและทบทวนเคส" : "งานของฉัน"}</h2><span className="corner-eyebrow">DAILY WORK</span></div>
-          <Shortcut title="New admissions" description="เปิดเคส อัปเดตรายละเอียด และเพิ่มภาพประกอบ" icon={BedIcon} onClick={() => onNavigate("cases")} />
-          <Shortcut title="Friday conference" description="ทบทวนเคสตามช่วงวันและเตรียมการนำเสนอ" icon={MicIcon} onClick={() => onNavigate("conference")} />
-          <Shortcut title={admin ? "จัดกิจกรรมและเช็คชื่อ" : "เช็คชื่อประชุม"} description="MM / Grand Round · เปิดระบบกิจกรรมและประวัติเดิม" icon={CalendarIcon} onClick={() => onNavigate(admin ? "round-admin" : "attendance")} />
+          <Shortcut title={admin ? "New admissions" : resident ? "กรอกเคสรับใหม่" : "ดูเคสรับใหม่"} description={staff ? "ดูรายการเคสและรายละเอียดเพื่อเตรียมสอน" : "เปิดเคส อัปเดตรายละเอียด และเพิ่มภาพประกอบ"} icon={BedIcon} onClick={() => onNavigate("cases")} />
+          <Shortcut title={admin ? "Friday conference" : "เตรียมนำเสนอเคสวันศุกร์"} description="ทบทวนเคสตามช่วงวันและเตรียมการนำเสนอ" icon={MicIcon} onClick={() => onNavigate("conference")} />
+          <Shortcut title={admin ? "จัดกิจกรรมและเช็คชื่อ" : "เช็กชื่อ / เข้าห้องประชุม"} description={admin ? "MM / Grand Round" : "สแกน QR เลือกที่นั่ง หรือดูประวัติการเข้าร่วม"} icon={CalendarIcon} onClick={() => onNavigate(admin ? "round-admin" : "attendance")} />
         </section>
         {!resident && training}
       </div>
@@ -93,10 +93,10 @@ export default function ResidentCornerHome({ theme, workspace, onNavigate, onOpe
           <button type="button" className="secondary-button" onClick={() => onNavigate("conference")}>เตรียมประชุม <ChevronIcon size={18} /></button>
         </section>
         <section className="resident-panel corner-tasks">
-          <div className="corner-panel-heading"><h2>แหล่งเรียนรู้และตารางงาน</h2></div>
-          <Shortcut title="คลังวิดีโอ" description="ยังไม่เชื่อมแหล่งวิดีโอ" icon={BookIcon} onClick={() => onNavigate("videos")} />
-          <Shortcut title={SCHEDULE_TITLE} description={CORNER_SERVICES.schedule.note} icon={CalendarIcon} onClick={() => onNavigate("schedule")} />
-          <Shortcut title="Microsoft 365 / Google" description="ยังไม่เปิดใช้งาน" icon={KeyIcon} onClick={() => onNavigate("accounts")} />
+          <div className="corner-panel-heading"><h2>{admin ? "แหล่งเรียนรู้และตารางงาน" : "งานบริการ"}</h2></div>
+          {admin && <Shortcut title="คลังวิดีโอ" description="ยังไม่เชื่อมแหล่งวิดีโอ" icon={BookIcon} onClick={() => onNavigate("videos")} />}
+          <Shortcut title={SCHEDULE_TITLE} description={admin ? CORNER_SERVICES.schedule.note : "ดูตารางห้องผ่าตัด Rotation และเวรวันนี้"} icon={CalendarIcon} onClick={() => onNavigate("schedule")} />
+          {admin && <Shortcut title="Microsoft 365 / Google" description="ยังไม่เปิดใช้งาน" icon={KeyIcon} onClick={() => onNavigate("accounts")} />}
         </section>
         {!admin && inbox}
       </div>

@@ -8,6 +8,7 @@ import { SettingsIcon } from "../components/Icons";
 import AssessmentTopicIcon from "../components/AssessmentTopicIcon";
 import { academicYearStart, thaiDate } from "../residentAssessmentRules";
 import RoundHistory, { RoundHistorySummary, useRoundHistory } from "./RoundHistory";
+import { LegacyResidentExams } from "./ResidentExams";
 import { PersonalExamTab } from "./ManagedExams";
 import MySpaceXrayRadar from "./MySpaceXrayRadar";
 import MySpaceLayoutSettings from "./MySpaceLayoutSettings";
@@ -15,7 +16,16 @@ import ResidentStudioCard from "./ResidentStudioCard";
 import { MY_SPACE_CARD_LABELS, MY_SPACE_CARD_ORDER, loadMySpacePreferences, saveMySpacePreferences, withMySpaceCardSize } from "../mySpaceLayouts";
 
 const TABS = [["overview", "ภาพรวม"], ["monthly", "ผลรายเดือน", "รายเดือน"], ["assessment", "EPA / PBA", "EPA/PBA"], ["exams", "ผลสอบ"], ["attendance", "การประชุม", "ประชุม"]];
-const BOARD_TABS = TABS.filter(([key]) => ["overview", "monthly", "exams"].includes(key));
+function MyExamResults({ workspace }) {
+  const [legacy, setLegacy] = useState(false);
+  return <>
+    <div className="journey-links" role="group" aria-label="ประเภทผลสอบ">
+      <button type="button" aria-pressed={!legacy} onClick={() => setLegacy(false)}>X-ray &amp; Anatomy</button>
+      <button type="button" aria-pressed={legacy} onClick={() => setLegacy(true)}>MCQ / รายการสอบเดิม</button>
+    </div>
+    {legacy ? <LegacyResidentExams workspace={workspace}/> : <PersonalExamTab key={workspace.user.id} userId={workspace.user.id} />}
+  </>;
+}
 const statusText = { reached: "ถึงเกณฑ์แล้ว", finished: "ประเมินเสร็จแล้ว", waiting: "รอประเมิน", stuck: "ใช้ครบจำนวนครั้ง", open: "ยังไม่ถึงเกณฑ์", empty: "ยังไม่ส่ง", unknown: "ยังโหลดไม่ได้" };
 
 function TopicLabel({ item }) {
@@ -102,7 +112,7 @@ function ResidentMySpaceAccount({ monthlyNotice, onReadNotice, noticeReadError, 
   const id = useId();
   const { layout } = preferences;
   const plain = layout === "board";
-  const sections = plain ? BOARD_TABS : TABS;
+  const sections = TABS;
   function applyPreferences(next) {
     setPreferences(next);
     setStorageFailed(!saveMySpacePreferences(accountId, next));
@@ -164,10 +174,10 @@ function ResidentMySpaceAccount({ monthlyNotice, onReadNotice, noticeReadError, 
   return <div className="ms-page">
     <div className="ms-page-heading">
       <div>
-        <h1>My space</h1>
+        <h1>My Space</h1>
         <p>{data.greeting.name || "Resident"}{data.greeting.pgy ? ` · PGY ${data.greeting.pgy}` : ""} · {data.year.label}</p>
       </div>
-      <div className="ms-tabs" role="tablist" aria-label="หมวดใน My space">
+      <div className="ms-tabs" role="tablist" aria-label="หมวดใน My Space">
         {sections.map(([key, label, short], index) => <button type="button" role="tab" key={key} id={`${id}-tab-${key}`} aria-label={label}
           tabIndex={tab === key ? 0 : -1} aria-selected={tab === key} aria-controls={`${id}-panel`} onClick={() => changeTab(key)} onKeyDown={(event) => {
             if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
@@ -209,7 +219,11 @@ function ResidentMySpaceAccount({ monthlyNotice, onReadNotice, noticeReadError, 
         {MY_SPACE_CARD_ORDER[layout].filter((card) => cards[card]).map((card) =>
           <LayoutCard key={`${layout}/${card}`} card={card} size={preferences.cards[layout]?.[card]} onToggle={() => toggleCard(card)}>{cards[card]}</LayoutCard>)}
       </div>}
-      {tab === "assessment" && <><div className="ms-filters" aria-label="กรองสถานะแบบประเมิน">{[["all", "ทั้งหมด"], ["waiting", "รอประเมิน"], ["unfinished", "ยังไม่เสร็จ"], ["finished", "เสร็จ / ถึงเกณฑ์"]].map(([key, label]) => <button type="button" key={key} className="ms-link" aria-pressed={filter === key} onClick={() => { setFilter(key); setAllPba(false); }}>{label}</button>)}</div>
+      {tab === "assessment" && <><div className="journey-links">
+        <button className="ms-link" type="button" onClick={onOpenSubmittedRequests}>คำขอที่ส่งแล้ว</button>
+        <button className="ms-link" type="button" onClick={() => onNavigate("dashboard")}>ดูรายละเอียด EPA / PBA</button>
+        <button className="ms-link" type="button" onClick={onOpenHistory}>ดูผลประเมินรายครั้ง</button>
+      </div><div className="ms-filters" aria-label="กรองสถานะแบบประเมิน">{[["all", "ทั้งหมด"], ["waiting", "รอประเมิน"], ["unfinished", "ยังไม่เสร็จ"], ["finished", "เสร็จ / ถึงเกณฑ์"]].map(([key, label]) => <button type="button" key={key} className="ms-link" aria-pressed={filter === key} onClick={() => { setFilter(key); setAllPba(false); }}>{label}</button>)}</div>
         <div className="ms-assessment-grid"><section className="ms-card" aria-labelledby={`${id}-board`}><div className="ms-card-heading"><h2 id={`${id}-board`}>เช็กลิสต์ก่อนสอบบอร์ด</h2><span className="ms-muted">EPA {counters.epaReached == null ? "—" : counters.epaReached}/{counters.epaTotal} ข้อ</span></div>
           {epa.map((item) => <FormRow key={item.code} item={item} epa />)}{epa.length === 0 && <p className="ms-empty">ไม่มีแบบ EPA ในสถานะที่เลือก</p>}
           <details className="ms-rules"><summary>วิธีนับ EPA</summary><p>นับต่อปีการศึกษา (เริ่ม 1 ก.ค.) · “ถึงเกณฑ์” = ทุกข้อใน 1 แบบประเมินได้ระดับ L4/L5 (EPA 7 ได้ M/E) · เป้า EPA 7 ข้อ ไม่นับ EPA-8 และ EPA 7 นับ 1 ข้อเมื่อถึงเกณฑ์ทั้ง L1-L2 และ L3</p></details>
@@ -220,7 +234,7 @@ function ResidentMySpaceAccount({ monthlyNotice, onReadNotice, noticeReadError, 
           <details className="ms-rules"><summary>EPA ที่ยังส่งได้ปีนี้ ({data.epaAvailable ? `${data.plan.epaCanSend.length} แบบ` : "รอข้อมูล"})</summary>{!data.epaAvailable ? <p className="ms-empty">ยังโหลดความคืบหน้า EPA ไม่ได้</p> : data.plan.epaCanSend.length === 0 ? <p className="ms-empty">ไม่มีแบบ EPA ที่ต้องส่งเพิ่มในปีนี้</p> : <ul className="ms-plan-list">{data.plan.epaCanSend.map((item) => <li key={item.code}><TopicLabel item={item} /></li>)}</ul>}</details>
           <button type="button" className="ms-link ms-link-quiet" onClick={onOpenRequest}>ไปส่งแบบประเมิน →</button>
         </section></div></div></>}
-      {tab === "exams" && <PersonalExamTab key={workspace.user.id} userId={workspace.user.id} />}
+      {tab === "exams" && <MyExamResults workspace={workspace} />}
       {tab === "attendance" && <section className="ms-card"><h2>การเข้าร่วมประชุมของฉัน</h2><p className="ms-muted">ข้อมูลประกอบ ไม่ใช่คะแนน</p>
         <RoundHistory history={attendance} yearStart={yearStart} />
       </section>}

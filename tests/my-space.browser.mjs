@@ -67,7 +67,7 @@ try {
     await page.setViewportSize({ width, height: 1000 }); await page.goto("http://127.0.0.1:5178/tests/my-space-browser.html?demo");
     await page.evaluate(([key, layout]) => localStorage.setItem(key, JSON.stringify({ layout })), [preferenceKey, layout]);
     if (width <= 900) await page.getByRole("button", { name: "เปิดเมนู", exact: true }).click();
-    await page.getByRole("button", { name: "My space", exact: true }).click(); await page.locator(".ms-page h1").waitFor(); await page.waitForTimeout(250);
+    await page.getByRole("button", { name: "My Space", exact: true }).click(); await page.locator(".ms-page h1").waitFor(); await page.waitForTimeout(250);
   }
   async function section(name) {
     const picker = page.locator(".ms-section-picker select");
@@ -76,7 +76,7 @@ try {
   }
   async function fits(label) { ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no document overflow: " + label); ok(await page.locator(".ms-page").evaluate((e) => e.scrollWidth <= e.clientWidth + 1), "no My Space overflow: " + label); }
   for (const width of [320, 390, 430, 768, 1024, 1440, 1920]) {
-    await open(width); ok(await page.getByRole("heading", { name: "My space", exact: true }).count() === 1, "one heading"); await fits(width + " overview");
+    await open(width); ok(await page.getByRole("heading", { name: "My Space", exact: true }).count() === 1, "one heading"); await fits(width + " overview");
     for (const tab of ["EPA / PBA", "ผลสอบ", "การประชุม"]) { await section(tab); await fits(width + " " + tab); }
     await page.evaluate(() => window.setMySpaceScenario("long")); await section("EPA / PBA"); await fits(width + " long labels");
     console.log("PASS responsive", width);

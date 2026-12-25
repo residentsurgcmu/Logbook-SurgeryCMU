@@ -83,7 +83,7 @@ try {
       const menu = page.locator(".app-menu-button");
       await menu.waitFor({ state: "attached" });
       if (await menu.isVisible()) await menu.click();
-      await page.getByRole("button", { name: "My space", exact: true }).click();
+      await page.getByRole("button", { name: "My Space", exact: true }).click();
       await trigger.waitFor();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
       assert.equal(await embed.count(), 0);

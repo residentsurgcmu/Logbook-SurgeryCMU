@@ -458,7 +458,7 @@ function ExamResults({ events, user }) {
   </>;
 }
 
-function LegacyResidentExams({ workspace, onRefresh }) {
+export function LegacyResidentExams({ workspace, onRefresh }) {
   const events = useMemo(() => groupExamRecords(workspace.examRecords), [workspace.examRecords]);
   const [selectedId, setSelectedId] = useState("");
   const [view, setView] = useState("exams");

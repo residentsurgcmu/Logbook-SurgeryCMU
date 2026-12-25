@@ -6,7 +6,7 @@ import { items } from '../monthlyAssessment';
 import { MonthlySignedSummary, MonthlySheetFields, MonthlyDocumentFields, MonthlyDecisionFields } from './MonthlySheetFields';
 
 import ResidentMonthlyResults from "./ResidentMonthlyResults";
-import { ActionDialog } from "./ActionDialog";
+import { ActionDialog, useDraftGuard } from "./ActionDialog";
 
 const stages={collect:'เปิดรับใบคะแนน',review:'ทบทวนผลของหน่วย',sign:'รอลงนาม',notified:'แจ้งฝ่ายการศึกษาแล้ว',published:'ประกาศแล้ว'};
 function Choice({label,options,value,onChange,required=true}) {
@@ -24,16 +24,25 @@ function Create({people,run}) {
  <Choice label="ผู้รับแจ้งฝ่ายการศึกษา" options={[...options('admin'),...options('staff')]} value={data.education} onChange={v=>field('education',v)}/>
  <button>เปิดรอบ</button></form></details>;
 }
-function Sheet({r, run, evaluator, busy, serverError}) {
+function Sheet({r, run, evaluator, busy, serverError, mark}) {
  const [sheet,setSheet]=useState(()=>monthlyDraft(r.mine));
  const [reviewing,setReviewing]=useState(false);
+ const original = useRef(sheet);
+ function change(next) {
+   setSheet(next);
+   mark(r.id, JSON.stringify(next) !== JSON.stringify(original.current));
+ }
  return <details><summary>{r.mine?'ดูและแก้ไขใบที่ลงนาม':'ให้คะแนนและลงนาม'}</summary>
    {reviewing ? <><h4>ตรวจทานก่อนลงนาม</h4><MonthlySignedSummary sheet={sheet}/>
      <MonthlySignatureButton round={r} kind="sign" busy={busy} serverError={serverError} submit={async signature => {
-       const ok = await run(r.id,'sign',{...sheet, signature}); if (ok) setReviewing(false); return ok;
+       const ok = await run(r.id,'sign',{...sheet, signature}); if (ok) {
+         original.current = sheet;
+         mark(r.id, false);
+         setReviewing(false);
+       } return ok;
      }}/>
      <button type="button" onClick={()=>setReviewing(false)}>กลับไปแก้ไข</button></> :
-     <MonthlySheetFields sheet={sheet} onChange={setSheet} evaluator={evaluator} onComplete={()=>setReviewing(true)}/>}
+     <MonthlySheetFields sheet={sheet} onChange={change} evaluator={evaluator} onComplete={()=>setReviewing(true)}/>}
  </details>;
 }
 function Review({r,run}) {
@@ -43,10 +52,21 @@ function Review({r,run}) {
    <MonthlyDecisionFields value={d} update={set}/>
    <button>ยืนยันมติเพื่อลงนาม</button></form>;
 }
-export default function MonthlyEvaluation({role, evaluator, noticeId, onReadNotice, onChangePeriod}) {
+export default function MonthlyEvaluation({role, evaluator, exitState, noticeId, onReadNotice, onChangePeriod}) {
  const personal=role==='resident';
  const [data,setData]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[version,refresh]=useState(0);
  const [noticeRound, setNoticeRound] = useState(null);
+ // One staff member can edit several rounds before signing any of them.
+ const [dirtyRounds, setDirtyRounds] = useState(() => new Set());
+ function mark(id, dirty) {
+   setDirtyRounds(prev => {
+     if (prev.has(id) === dirty) return prev;
+     const next = new Set(prev);
+     if (dirty) next.add(id); else next.delete(id);
+     return next;
+   });
+ }
+ useDraftGuard(exitState, "monthly", role === "staff" && dirtyRounds.size > 0, role === "staff" && busy);
  const [publication,setPublication]=useState(null);
  useEffect(() => {
    let live = true;
@@ -76,7 +96,7 @@ export default function MonthlyEvaluation({role, evaluator, noticeId, onReadNoti
          setError('');
        }
      } catch (e) {
-       if (live) { setData(null); setError(e.message); }
+       if (live) { if (personal) setData(null); setError(e.message); }
      }
    }
    load();
@@ -91,6 +111,10 @@ export default function MonthlyEvaluation({role, evaluator, noticeId, onReadNoti
  }, [data, error, noticeId, onReadNotice]);
  async function run(id, action, payload = {}) {
    if (busy) return false;
+   if (action === 'close' && dirtyRounds.has(id)) {
+     setError("กรุณาลงนามในใบที่แก้ไขก่อนปิดรับคะแนน");
+     return false;
+   }
    setBusy(true);
    setError('');
    try {
@@ -127,7 +151,8 @@ export default function MonthlyEvaluation({role, evaluator, noticeId, onReadNoti
  {!data&&!error&&<p>กำลังโหลด</p>}{rounds?.length===0&&<p>ยังไม่มีรอบสำหรับคุณ</p>}
  {rounds?.map(r=><article key={r.id}><h3>{r.month.slice(0,7)} · {r.unit} {r.name}</h3>
  <p>{stages[r.stage]} · ลงนาม {r.signed+r.accepted}/{r.required}</p>
- {r.stage==='collect'&&role==='staff'&&<Sheet key={r.rev} r={r} run={run} evaluator={evaluator} busy={busy} serverError={error}/>}
+ {dirtyRounds.has(r.id) && <p className="rc-unsaved" role="status">ยังไม่ได้ลงนาม · คะแนนที่แก้ไขยังไม่บันทึก</p>}
+ {r.stage==='collect'&&role==='staff'&&<Sheet mark={mark} key={r.rev} r={r} run={run} evaluator={evaluator} busy={busy} serverError={error}/>}
  {(r.mine || r.my_accept) && <SignedMonthlyDocuments round={r} evaluator={evaluator} version={version}/>}
  {r.stage==='collect'&&r.coordinator&&r.signed>0&&<button onClick={()=>run(r.id,'close')}>ปิดรับใบและดูผลเฉลี่ย</button>}
  {r.means&&<details><summary>คะแนนเฉลี่ยรายข้อ</summary>{items.map((label,i)=><p key={label}>{label} · {Number(r.means[i]).toFixed(2)}/5</p>)}{r.facts.one&&<p>มีข้อที่ได้รับ 1 คะแนน ให้หน่วยหารือก่อนลงมติ</p>}</details>}

@@ -8,14 +8,15 @@ const read = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 test("menu items are grouped in their role order and nothing is dropped", () => {
   const staffNav = [["pending", "รอประเมิน (2)"], ["scan", "สแกน QR"], ["dashboard", "Dashboard"], ["history", "ผลการประเมิน"], ["attendance", "เช็คชื่อประชุม"], ["cases", "New admissions"], ["conference", "ประชุมวันศุกร์"], ["notifications", "Notification"], ["exams", "ผลการสอบ"]];
   const groups = groupNav(staffNav, "staff");
-  assert.deepEqual(groups.map(([title]) => title), ["พื้นที่ทำงาน", "การประเมิน", "การเรียนรู้และกิจกรรม", "อื่นๆ"]);
-  assert.deepEqual(groups[1][1].map(([id]) => id), ["pending", "scan", "dashboard", "history", "exams"]);
-  assert.deepEqual(groups[0][1].map(([id]) => id), ["cases", "conference"]);
+  assert.deepEqual(groups.map(([title]) => title), ["การประเมิน", "งานบริการ", "การประชุม", "ตั้งค่าและแจ้งเตือน"]);
+  assert.deepEqual(groups[0][1].map(([id]) => id), ["pending", "scan", "history", "dashboard", "exams"]);
+  assert.deepEqual(groups[1][1].map(([id]) => id), ["cases"]);
+  assert.deepEqual(groups[2][1].map(([id]) => id), ["attendance", "conference"]);
   assert.equal(groups.flatMap(([, items]) => items).length, staffNav.length);
 });
 
 test("an unknown future tab still appears (under อื่นๆ) and empty groups are hidden", () => {
-  const groups = groupNav([["dashboard", "Dashboard"], ["future-tab", "ใหม่"]]);
+  const groups = groupNav([["request", "ส่งแบบประเมิน"], ["future-tab", "ใหม่"]]);
   assert.deepEqual(groups.map(([title]) => title), ["การประเมิน", "อื่นๆ"]);
   assert.deepEqual(groups[1][1], [["future-tab", "ใหม่"]]);
 });
@@ -57,4 +58,13 @@ test("on phones the single column cannot grow wider than the screen and the top 
   assert.match(mobile, /\.app-shell-v2 \{[^}]*grid-template-columns:minmax\(0,1fr\)/);
   assert.match(css, /\.app-user \{[^}]*min-width:0/);
   assert.match(css, /@media \(max-width:560px\) \{[^}]*\.app-shell-v2 \.header-user-name \{[^}]*max-width:10ch/);
+});
+
+test("resident results stay routable but are grouped inside My Space instead of the drawer", () => {
+  const ids = ["home", "myspace", "request", "qr", "dashboard", "history", "exams", "schedule", "cases", "calendar", "conference", "attendance", "notifications", "shortcuts", "appearance"];
+  const nav = ids.map(id => [id,id]);
+  const groups = groupNav(nav,"resident");
+  assert.deepEqual(groups.map(([name])=>name),["ทางลัด","งานบริการ","การประเมิน","การประชุม","ตั้งค่าและแจ้งเตือน"]);
+  assert.deepEqual(groups.flatMap(([,items])=>items.map(([id])=>id)).sort(),ids.filter(id=>!["history","dashboard","exams"].includes(id)).sort());
+  assert.deepEqual(nav.map(([id])=>id),ids);
 });

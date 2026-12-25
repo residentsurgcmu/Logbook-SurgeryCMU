@@ -65,7 +65,7 @@ function Steps({ topic, onDone }) {
   );
 }
 
-function HelpCenter({ role, topics, page, primaryId, onClose, onOpenPage }) {
+function HelpCenter({ contact, role, topics, page, primaryId, onClose, onOpenPage }) {
   const dialog = useRef(null);
   const [query, setQuery] = useState("");
   const [film, setFilm] = useState(false);
@@ -94,6 +94,7 @@ function HelpCenter({ role, topics, page, primaryId, onClose, onOpenPage }) {
         </button>
       </div>
       <div className="rc-help-results" key={query}>
+        {contact && <button className="text-button" type="button" onClick={() => onOpenPage("mailbox")}>แจ้งปัญหา / ติดต่อ Admin →</button>}
         {!matches.length && <div role="status">ไม่พบหัวข้อนี้ ลองคำค้นอื่นหรือ
           <button type="button" onClick={() => setQuery("")}>ดูทุกหัวข้อ</button>
         </div>}
@@ -137,7 +138,7 @@ export default function WorkspaceGuide({ user, nav, page, isOpen, onClose, navig
   return <>
     {page === "home" && first && <Welcome user={user} topic={first} onStart={() => open(first.id)} />}
     {inGuide && guide && <Steps key={guide} topic={first} onDone={() => setGuide(null)} />}
-    {isOpen && <HelpCenter role={user.role} topics={topics} page={page} primaryId={first?.id}
+    {isOpen && <HelpCenter contact={user.role !== "admin" && nav.some(([id]) => id === "mailbox")} role={user.role} topics={topics} page={page} primaryId={first?.id}
       onOpenPage={open} onClose={onClose} />}
   </>;
 }

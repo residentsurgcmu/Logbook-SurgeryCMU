@@ -26,7 +26,13 @@ function workspace(empty = false, long = false) {
   };
 }
 function Harness() {
-  const [data, setData] = useState(() => workspace());
+  const [data, setData] = useState(() => {
+    const data = workspace();
+    if (new URLSearchParams(location.search).get("role") === "staff") {
+      data.user = { id: "staff-fixture", role: "staff", name: "Staff สมมติ" };
+    }
+    return data;
+  });
   window.setMySpaceScenario = (scenario) => setData(workspace(scenario === "empty", scenario === "long"));
   return <ResidentPlatform workspace={data} onRefresh={() => {}} onLogout={() => {}} />;
 }

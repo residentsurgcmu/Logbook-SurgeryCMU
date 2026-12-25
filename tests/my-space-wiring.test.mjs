@@ -87,24 +87,25 @@ test("navGroups: myspace sits right after home in the first group; calendar incl
     ["อื่นๆ", ["accounts", "notifications", "mailbox", "export", "admin", "appearance", "shortcuts"]],
   ]);
   assert.deepEqual(BOTTOM_NAV, {
-    resident: [["request", "ส่งประเมิน"], ["schedule", "คิว OR"], ["attendance", "เช็กชื่อ"], ["cases", "เคสรับใหม่"]],
+    resident: [["request", "ส่งประเมิน"], ["schedule", "คิว OR"], ["attendance", "เช็กชื่อ"], ["cases", "กรอกเคสรับใหม่"]],
     staff: [["pending", "รอประเมิน"], ["dashboard", "ภาพรวม"], ["scan", "สแกน"], ["schedule", "คิว OR"]],
     admin: [["dashboard", "ภาพรวม"], ["history", "ผลประเมิน"], ["cases", "เคส"], ["admin", "จัดการ"]],
   });
-  const groups = groupNav([["home", "หน้าแรก"], ["myspace", "My space"], ["cases", "New admissions"]], "resident");
-  assert.deepEqual(groups[0][1].map(([id]) => id), ["home", "myspace", "cases"]);
+  const groups = groupNav([["home", "หน้าแรก"], ["myspace", "My Space"], ["cases", "New admissions"]], "resident");
+  assert.deepEqual(groups[0][1].map(([id]) => id), ["home", "myspace"]);
+  assert.deepEqual(groups[1][1].map(([id]) => id), ["cases"]);
 });
 
-test("the shell adds the My space tab for residents only and renders it only for residents", async () => {
+test("the shell adds the My Space tab for residents only and renders it only for residents", async () => {
   const shell = await read("src/features/ResidentPlatform.jsx");
-  assert.match(shell, /if \(workspace\.user\.role === "resident"\)\s*nav\.push\(\["myspace", "My space"\]\)/);
-  assert.match(shell, /myspace: "My space"/);
+  assert.match(shell, /if \(workspace\.user\.role === "resident"\)\s*nav\.push\(\["myspace", "My Space"\]\)/);
+  assert.match(shell, /myspace: "My Space"/);
   assert.match(shell, /tab === "myspace" && workspace\.user\.role === "resident"/);
   assert.match(shell, /import ResidentMySpace from "\.\/ResidentMySpace"/);
-  assert.equal((shell.match(/\["myspace", "My space"\]/g) || []).length, 1);
+  assert.equal((shell.match(/\["myspace", "My Space"\]/g) || []).length, 1);
 });
 
-test("both entry points load the My space styles", async () => {
+test("both entry points load the My Space styles", async () => {
   assert.match(await read("src/main.jsx"), /import "\.\/mySpace\.css";/);
   assert.match(await read("preview/main.jsx"), /import '\.\.\/src\/mySpace\.css';/);
 });

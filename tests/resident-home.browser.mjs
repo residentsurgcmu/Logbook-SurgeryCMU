@@ -21,7 +21,7 @@ try {
     await page.evaluate(() => document.fonts.ready);
     assert.equal(await page.locator("main h1").count(), 1);
     assert.deepEqual(await counts.allTextContents(), ["3", "5"]);
-    const cases = await home.getByRole("button", { name: /New admissions/ }).boundingBox();
+    const cases = await home.getByRole("button", { name: /เคสรับใหม่/ }).boundingBox();
     const metrics = await home.locator(".corner-training").boundingBox();
     assert.ok(metrics.y + metrics.height <= cases.y && cases.y + cases.height < 750);
     await page.evaluate(() => window.setMySpaceScenario("empty"));
@@ -41,6 +41,10 @@ try {
     await page.goto(origin + "/tests/my-space-browser.html");
     await home.getByRole("button", { name }).press("Enter");
     await page.locator(target).waitFor();
+    if (target.startsWith(".submitted-requests")) {
+      await page.getByRole("button", { name: "← กลับหน้าแรก", exact: true }).click();
+      await home.waitFor();
+    }
   }
   assert.deepEqual(errors, []);
 } finally {

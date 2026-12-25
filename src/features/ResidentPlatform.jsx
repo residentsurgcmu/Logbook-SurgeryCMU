@@ -67,6 +67,7 @@ import ResidentConference from "./ResidentConference";
 import ResidentExportCenter from "./ResidentExportCenter";
 import { RoundAdmin, RoundCheckIn } from "./RoundAttendance";
 import { parseRoundToken } from "../roundSchedule";
+import "./journey.css";
 import { bottomNav, groupNav } from "../navGroups";
 import {
   BedIcon,
@@ -826,6 +827,7 @@ const navIcons = {
 
 // Keep Thai word groups intact when a shortcut needs a second line.
 const shortcutWords = {
+  "กรอกเคสรับใหม่": ["กรอกเคส", "รับใหม่"], "ดูเคสรับใหม่": ["ดูเคส", "รับใหม่"],
   "ส่งประเมิน": ["ส่ง", "ประเมิน"], "รอประเมิน": ["รอ", "ประเมิน"],
   "ผลประเมิน": ["ผล", "ประเมิน"], "เคสรับใหม่": ["เคส", "รับใหม่"],
   "ประชุมศุกร์": ["ประชุม", "ศุกร์"], "แจ้งเตือน": ["แจ้ง", "เตือน"],
@@ -840,6 +842,7 @@ function ShortcutLabel({ label }) {
 }
 
 const exitPrompts = {
+  monthly: { title:"ออกจากใบประเมินรายเดือน?", message:"หากออกตอนนี้ คะแนนและความเห็นที่ยังไม่ได้ลงนามในหน้านี้จะหายไป", cancel:"ประเมินต่อ", confirm:"ออกและทิ้งร่าง" },
   edited: { title:"ออกจากใบประเมินที่ยังไม่ได้ลงนาม?", message:"หากออกจากใบประเมินนี้ คะแนนและความเห็นที่กรอกไว้จะหายไป", cancel:"ประเมินต่อ", confirm:"ออกและทิ้งที่กรอก" },
   request: { title:"ทิ้งคำขอประเมินหรือไม่", message:"คำขอนี้ยังไม่ได้ส่งให้ Staff หากออกจากหน้านี้ ข้อมูลที่กรอกไว้จะหายไป", cancel:"กรอกต่อ", confirm:"ทิ้งคำขอ" },
   compose: { title:"ทิ้งร่างเรื่องที่แจ้งหรือไม่", message:"เรื่องนี้ยังไม่ได้ส่งให้ทีมดูแล หากออกจากหน้านี้ ข้อมูลที่กรอกไว้จะหายไป", cancel:"เขียนต่อ", confirm:"ทิ้งร่าง" },
@@ -901,6 +904,7 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
   const tab = fromMySpace ? "request" : page === "monthly-notice" ? "myspace" : page;
   const [quickAttendanceScan, setQuickAttendanceScan] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [expanded, setExpanded] = useState("การประเมิน");
   const [helpOpen, setHelpOpen] = useState(false);
   const bottomBar = useRef(null);
   useLayoutEffect(() => {
@@ -984,20 +988,22 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
   const examsTitle = {
     resident: "ผลการสอบของฉัน", staff: "ผลการสอบ", admin: "การสอบ",
   }[workspace.user.role];
+  const casesTitle = isAdmin ? "New admissions" : workspace.user.role === "resident" ? "กรอกเคสรับใหม่" : "ดูเคสรับใหม่";
+  const conferenceTitle = isAdmin ? "ประชุมวันศุกร์" : "เตรียมนำเสนอเคสวันศุกร์";
   const nav = [
     ["home", "หน้าแรก"],
-    ["dashboard", "ภาพรวม EPA / PBA"],
+    ["dashboard", workspace.user.role === "resident" ? "รายละเอียด EPA / PBA" : "ภาพรวม EPA / PBA"],
     ["history", historyTitle],
   ];
   if (workspace.user.role === "resident")
     nav.unshift(["request", "ส่งแบบประเมิน"]);
   if (workspace.user.role === "resident") nav.splice(2, 0, ["qr", "QR ของฉัน"]);
-  if (workspace.user.role === "resident") nav.push(["myspace", "My space"]);
+  if (workspace.user.role === "resident") nav.push(["myspace", "My Space"]);
   if (workspace.user.role === "staff")
     nav.unshift(["pending", "รอประเมิน"], ["scan", "สแกน QR"]);
   if (workspace.user.role === "resident" || workspace.user.role === "staff")
-    nav.push(["attendance", "เช็คชื่อประชุม"]);
-  nav.push(["cases", "New admissions"], ["conference", "ประชุมวันศุกร์"]);
+    nav.push(["attendance", "เช็กชื่อ / เข้าห้องประชุม"]);
+  nav.push(["cases", casesTitle], ["conference", conferenceTitle]);
   nav.push(["calendar", "ปฏิทินกิจกรรม"], ["notifications", "การแจ้งเตือน"]);
   if (mailboxEnabled && (workspace.user.role !== "admin" || mailSupport)) nav.push(["mailbox",mailSupport ? "กล่องร่วมทีมดูแล" : "แจ้งปัญหา / ติดต่อ Admin"]);
   // Counts that need action are badges, not part of the label.
@@ -1016,18 +1022,28 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
     nav.push(["round-admin", "MM & Grand Round"], ["exams", examsTitle], ["export", "Export ข้อมูล"], ["admin", "จัดการระบบ"]);
   else
     nav.push(["exams", examsTitle]);
-  nav.push(["videos", "คลังวิดีโอ"], ["schedule", SCHEDULE_TITLE], ["accounts", "บัญชีที่เชื่อมต่อ"]);
+  if (isAdmin) nav.push(["videos", "คลังวิดีโอ"], ["schedule", SCHEDULE_TITLE], ["accounts", "บัญชีที่เชื่อมต่อ"]);
+  else nav.push(["schedule", SCHEDULE_TITLE]);
   if (onThemeChange) nav.push(["appearance", "ตั้งค่าการแสดงผล"]);
   const canCustomize = workspace.user.role === "resident" || workspace.user.role === "staff";
   if (canCustomize) nav.push(["shortcuts", "จัดเมนูลัด"]);
   const [savedShortcuts, setSavedShortcuts] = useState(workspace.user.shortcuts);
+  // Contact stays next to Help even when every section is collapsed.
+  const groups = groupNav(nav, workspace.user.role)
+    .map(([name, items]) => [name, items.filter(([id]) => id !== "mailbox")])
+    .filter(([, items]) => items.length);
+  const sidebarTab = workspace.user.role === "resident" && ["history", "dashboard", "exams"].includes(tab) ? "myspace" : tab;
+  const activeGroup = groups.find(([, items]) => items.some(([id]) => id === tab))?.[0];
+  useLayoutEffect(() => {
+    if (!isAdmin && activeGroup && activeGroup !== "ทางลัด") setExpanded(activeGroup);
+  }, [tab, activeGroup, drawerOpen, isAdmin]);
   const quickNav = bottomNav(workspace.user.role, nav, savedShortcuts);
   const titles = {
     rcst: "RCST Logbook",
     elective: "ประเมิน Elective ภายนอก",
     shortcuts: "จัดเมนูลัด",
     home: "Resident Corner",
-    myspace: "My space",
+    myspace: "My Space",
     videos: "คลังวิดีโอ",
     calendar: "ปฏิทินสอบและกิจกรรม",
     schedule: SCHEDULE_TITLE,
@@ -1044,11 +1060,11 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
     mailbox: mailSupport ? "กล่องร่วมทีมดูแล" : "แจ้งปัญหา / ติดต่อ Admin",
     export: "Export ข้อมูลการประเมิน",
     admin: "จัดการระบบ Resident",
-    attendance: "เช็คชื่อประชุม",
+    attendance: "เช็กชื่อ / เข้าห้องประชุม",
     "round-admin": "MM & Grand Round",
     exams: examsTitle,
-    cases: "New admissions",
-    conference: "ประชุมวันศุกร์",
+    cases: casesTitle,
+    conference: conferenceTitle,
   };
   const readNotification = useCallback(async (ids) => {
     setReadError("");
@@ -1090,6 +1106,7 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
     }
   }
   function goTo(id, startAttendanceScan = false) {
+    if (page === "monthly" && id === page) { setMenuOpen(false); return; }
     // QR and a repeat tap keep the same draft mounted.
     if ((page === "request" && (id === "qr" || id === "request")) ||
         (page === "mailbox" && id === "mailbox" && !mailboxThread)) {
@@ -1141,6 +1158,7 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
     setMenuOpen(false);
   }
   function returnToMySpace() {
+    if (page === "pending-requests") return goTo("home");
     goTo("myspace");
     requestAnimationFrame(() => submittedRequestsLink.current?.focus());
   }
@@ -1201,36 +1219,39 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
           {showSwitcher && <SystemLink className="os-shortcut" to="student" onClick={() => setMenuOpen(false)}>
             <img width="24" height="24" alt="" src={studentIcon}/>ไป Logbook นศพ. <ExternalArrow/>
           </SystemLink>}
-          {groupNav(nav, workspace.user.role).map(([group, items]) => (
-            <div className="app-nav-group" key={group}>
-              <div className="app-nav-title">{group}</div>
-              {items.map(([id, label]) => {
-                const Icon = navIcons[id] || FileIcon;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    className={tab === id ? "active" : ""}
-                    aria-current={tab === id ? "page" : undefined}
-                    onClick={() => navigate(id)}
-                  >
-                    <Icon size={19} />
-                    <span className="app-nav-label">
-                      {id === "schedule" ? label.split(" / ").map((part, index, parts) => (
-                        <React.Fragment key={part}>
-                          <span className="app-nav-phrase">{part}{index < parts.length - 1 ? " /" : ""}</span>
-                          {index < parts.length - 1 ? " " : null}
-                        </React.Fragment>
-                      )) : label}
-                    </span>
-                    <NavBadge count={badges[id]} />
-                  </button>
-                );
-              })}
-            </div>
-          ))}
+          {groups.map(([group, items]) => {
+            const direct = group === "ทางลัด";
+            const open = direct || expanded === group;
+            const count = items.reduce((sum, [id]) => sum + (badges[id] || 0), 0);
+            const region = "rc-links-" + items[0][0];
+            const reveal = () => {
+              setExpanded(open ? "" : group);
+              requestAnimationFrame(() => document.getElementById(region)?.parentElement?.scrollIntoView({block:"nearest"}));
+            };
+            return <div className="app-nav-group rc-group" key={group}>
+              {!direct && <button type="button" className="rc-group-toggle" aria-controls={region}
+                aria-expanded={open} onClick={reveal}>
+                <span>{group}</span>{!open && <NavBadge count={count}/>}
+                <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2"/></svg>
+              </button>}
+              <div id={region} hidden={!open} className={direct ? "rc-direct" : "rc-children"}>
+                {items.map(([id, label]) => {
+                  const Icon = navIcons[id] || FileIcon;
+                  return <button type="button" key={id} data-page={id}
+                    className={sidebarTab === id ? "active" : ""} aria-current={tab === id ? "page" : sidebarTab === id ? "location" : undefined}
+                    onClick={() => navigate(id)}>
+                    <Icon size={19}/><span className="app-nav-label">{label}</span><NavBadge count={badges[id]}/>
+                  </button>;
+                })}
+              </div>
+            </div>;
+          })}
         </nav>
-        <HelpTrigger onClick={() => { setMenuOpen(false); setHelpOpen(true); }} />
+        <div className="rc-support">
+          <HelpTrigger onClick={() => { setMenuOpen(false); setHelpOpen(true); }} />
+          {mailboxEnabled && <button type="button" className="rc-help-trigger" aria-label="แจ้งปัญหา / ติดต่อ Admin"
+            aria-current={tab === "mailbox" ? "page" : undefined} onClick={() => navigate("mailbox")}><MailIcon size={18}/>แจ้งปัญหา</button>}
+        </div>
         <div className="app-sidebar-foot">SERVICE · LEARNING · TRAINING<br />ห้ามบันทึกข้อมูลระบุตัวผู้ป่วย</div>
         </>}
       </aside>
@@ -1280,6 +1301,14 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
             </p>}
           </div>
         </div>}
+        {!isAdmin && ["appearance", "shortcuts", "attendance", "conference"].includes(tab) &&
+          <div className="journey-links" role="group" aria-label={["appearance","shortcuts"].includes(tab) ? "ตั้งค่า" : "การประชุม"}>
+            {(["appearance","shortcuts"].includes(tab) ? [["appearance","การแสดงผล"],["shortcuts","เมนูลัด"]]
+              : [["attendance","เช็กชื่อ / เข้าห้อง"],["conference","นำเสนอเคสวันศุกร์"]])
+              .filter(([id]) => nav.some(([key]) => key === id))
+              .map(([id,text]) => <button key={id} type="button" aria-pressed={tab === id}
+                onClick={() => tab !== id && navigate(id)}>{text}</button>)}
+          </div>}
         {tab === "home" && isAdmin ? (
           <AdminHome key={workspace.user.id} overview={overview} worklist={worklist} navigate={navigate}
             refreshFollowup={refreshFollowup} canImport={nav.some(([id])=>id==="rcst")}/>
@@ -1321,7 +1350,7 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
         ) : rcstEnabled && tab === "rcst" && workspace.user.role === "admin" ? (
           <RcstFern key={workspace.user.id}/>
         ) : tab === "monthly" && workspace.user.role !== "resident" ? (
-          <MonthlyEvaluation key={workspace.user.id} role={workspace.user.role} evaluator={workspace.user.name}/>
+          <MonthlyEvaluation key={workspace.user.id} exitState={exitState} role={workspace.user.role} evaluator={workspace.user.name}/>
         ) : page === "monthly-notice" && workspace.user.role !== "resident" ? (
           <section className="resident-panel"><h2>ผลรายเดือน</h2><p>ไม่พบรายการที่เปิดได้</p></section>
         ) : tab === "myspace" && workspace.user.role === "resident" ? (

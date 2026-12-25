@@ -832,7 +832,7 @@ export function ResidentRequestHistory({ workspace, onRefresh, onBackToMySpace, 
   return (
     <section className="resident-panel submitted-requests" ref={section} tabIndex={-1} aria-label="สถานะแบบประเมินที่ส่ง">
       <div className="submitted-requests-heading"><h2>สถานะแบบประเมินที่ส่ง</h2>
-        {onBackToMySpace && <button type="button" className="link-button" onClick={onBackToMySpace}>← กลับ My Space</button>}
+        {onBackToMySpace && <button type="button" className="link-button" onClick={onBackToMySpace}>← {initialPending ? "กลับหน้าแรก" : "กลับ My Space"}</button>}
       </div>
       {fromMySpace && <div className="inbox-switch" role="group" aria-label="เลือกสถานะคำขอ">
         <button type="button" aria-pressed={pendingOnly} onClick={() => setPendingOnly(true)}>รอประเมิน ({pending.length})</button>
