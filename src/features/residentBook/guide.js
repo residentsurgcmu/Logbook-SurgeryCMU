@@ -9,11 +9,11 @@ export function mountGuide(host,markup,back){
   root.innerHTML=markup
   const el=id=>root.getElementById(id)
   // Enable only after verifying the published update and installation bytes.
-  if(import.meta.env.VITE_RCST_PILOT_INSTALL_VERSION==='1.1.1'){
+  if(import.meta.env.VITE_RCST_PILOT_INSTALL_VERSION==='1.2.1'){
     const install=el('scriptlink')
     install.href=install.dataset.install
     install.removeAttribute('aria-disabled')
-    install.textContent='ติดตั้ง Pilot 1.1.1'
+    install.textContent='ติดตั้ง Pilot 1.2.1'
   }
   function pick(edge){
     el('c').setAttribute('aria-pressed',String(!edge))

@@ -1,6 +1,7 @@
 {
   "build": {
     "env": {
+      "VITE_RCST_PILOT_INSTALL_VERSION": "1.2.1",
       "VITE_RCST_LOGBOOK_PILOT": "1",
       "VITE_STUDENT_LOGBOOK_ORIGIN": "https://logbook-surgery-website.vercel.app"
     }
