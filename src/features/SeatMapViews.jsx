@@ -1,9 +1,9 @@
 import {shortZone,seatLine,chairs} from "../roomView/model";
 import React, { useEffect, useRef, useState } from "react";
 import {
-  CORRECTION_NOTE_MAX, ENDED_NOTE, MODERATOR_ZONE, REAR_ZONE_INFO, STATUS_LABELS, URGENT_NOTE_MAX, URGENT_REASONS, ZONE_INFO,
+  CORRECTION_NOTE_MAX, MODERATOR_ZONE, REAR_ZONE_INFO, URGENT_NOTE_MAX, URGENT_REASONS, ZONE_INFO,
   bangkokHm, canManageSeats, canPickSeat, eventText, filterPeople, hnHint, holdSecondsLeft, seatAriaLabel, seatCell,
-  seatableResidents, seatsByZone, sessionPhase, statusLabel, zoneColumns,
+  seatableResidents, seatsByZone, sessionPhase, zoneColumns,
 } from "../seatMap";
 
 const thaiDateTime = (iso) => new Intl.DateTimeFormat("th-TH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" }).format(new Date(iso));
@@ -94,7 +94,7 @@ export function PersonalCard({ map, busy, onRelease, onReserve, onUrgent, onCorr
   const phase = sessionPhase(map);
   const { me, session } = map;
   const messages = {
-    ended: `การประชุมนี้จบแล้ว · ${ENDED_NOTE}`,
+    ended: me.seat ? "ที่นั่งของฉัน · " + me.seat : "ข้อมูลการเช็คชื่อของฉัน",
     "not-open-yet": `ผังจะเปิดเวลา ${bangkokHm(session.starts_at)} น.`,
     "not-in-room": "สแกน QR ที่ห้องประชุมก่อนจึงเลือกที่นั่งได้",
     pick: "เลือกที่นั่งจากผังด้านล่าง",
@@ -105,10 +105,10 @@ export function PersonalCard({ map, busy, onRelease, onReserve, onUrgent, onCorr
   };
   return <section className="seatmap-personal" aria-label="สถานะของคุณ">
     <strong className="seatmap-personal-status">{messages[phase] || ""}</strong>
-    {me.checked_in_at && <p>เข้าห้องเวลา {bangkokHm(me.checked_in_at)} น.</p>}
+    {me.checked_in_at && <p>เช็คชื่อเวลา {bangkokHm(me.checked_in_at)} น.</p>}
     {me.urgent_state === "pending" && <p className="seatmap-note">แจ้งภารกิจจำเป็นแล้ว · รออาจารย์ตรวจสอบ</p>}
     {me.urgent_state === "approved" && <p className="seatmap-note">อาจารย์อนุมัติภารกิจจำเป็นของคุณแล้ว</p>}
-    {map.seats.some(seat => seat.zone === "B") && <p className="seatmap-hint">ยังไม่ได้เลือกที่นั่งไม่ใช่ที่นั่งเสริม · หากนั่งเก้าอี้เสริมให้เลือก B1–B8 และยืนยัน</p>}
+    {session.open && !session.ended && me.in_room && !me.seat && map.seats.some(seat => seat.zone === "B") && <p className="seatmap-hint">ถ้านั่งแถวเสริม ให้เลือก B1–B8 แล้วยืนยัน</p>}
     <div className="seatmap-actions">
       {phase === "seated" && <button type="button" className="secondary-button" disabled={busy} onClick={onRelease}>คืนที่นั่ง</button>}
       {["resident", "staff"].includes(me.role) && !map.seats.some(seat => seat.zone === "B") && ["seated", "pick"].includes(phase) && <button type="button" className="secondary-button" disabled={busy} onClick={onReserve}>ใช้พื้นที่นั่งเสริม</button>}
@@ -121,31 +121,43 @@ export function PersonalCard({ map, busy, onRelease, onReserve, onUrgent, onCorr
   </section>;
 }
 
-export function PeopleTab({ map, query, onQuery, status, onStatus }) {
+export function PeopleTab({ map, query, onQuery, status, onStatus, inspect }) {
   const ended = map.session.ended;
-  const options = Object.keys(STATUS_LABELS).filter((key) => map.me.role !== "resident" || !["absent", "urgent"].includes(key));
-  // the server already withholds absent and urgent people from Residents; this is a second guard
-  const visible = map.me.role === "resident" ? map.people.filter((person) => !["absent", "urgent"].includes(person.status)) : map.people;
-  const people = filterPeople(visible, query, status);
+  const staff = map.me.role === "staff";
+  const visible = staff ? map.people : map.people.filter(p => !["absent", "urgent"].includes(p.status));
+  const present = staff ? visible.filter(p => p.checked_in_at) : visible;
+  const groups = [
+    ["all", "เช็คชื่อแล้ว", present],
+    ["seat", "มีที่นั่ง", present.filter(p => p.seat_code)],
+    ["room", "ไม่มีเลขที่นั่ง", present.filter(p => !p.seat_code)],
+  ];
+  if (staff) {
+    groups.push(["absent", ended ? "ไม่พบการเช็คชื่อ" : "ยังไม่เช็คชื่อ", visible.filter(p => !p.checked_in_at)]);
+    if (visible.some(p => p.status === "urgent")) groups.push(["urgent", "แจ้งภารกิจ", visible.filter(p => p.status === "urgent")]);
+  }
+  const rows = groups.find(([id]) => id === status)?.[2] ?? present;
+  const people = filterPeople(rows, query).sort((a,b) =>
+    (staff ? (Date.parse(a.checked_in_at) - Date.parse(b.checked_in_at)) : 0) || (a.name || "").localeCompare(b.name || "","th"));
   return <section className="seatmap-people">
-    <p className="seatmap-hint">Resident ในห้อง {map.counts.residents_in_room} / {map.counts.residents_total} · ที่นั่งที่มีผู้ใช้ {map.counts.seats_taken} / {map.counts.seats_total}</p>
-    <div className="seatmap-filters">
-      <label>ค้นหาผู้เข้าร่วม<input value={query} onChange={(event) => onQuery(event.target.value)} placeholder="ชื่อ" /></label>
-      <label>สถานะ<select value={status} onChange={(event) => onStatus(event.target.value)}>
-        <option value="all">ทุกสถานะ</option>
-        {options.map((key) => <option key={key} value={key}>{STATUS_LABELS[key]}</option>)}
-      </select></label>
+    <div className="roster-options" role="group" aria-label="กรองผู้เข้าร่วม">
+      {groups.map(([id, label, list]) => <button key={id} aria-pressed={list === rows}
+        onClick={() => onStatus(id)}>{label} {list.length}</button>)}
     </div>
-    {people.length ? <ul className="seatmap-roster">{people.map((person) => <li key={person.user_id}>
-      <span className="seatmap-roster-name"><strong>{person.name}</strong><small>{person.role === "staff" ? "อาจารย์" : `PGY ${person.pgy ?? "—"}`}</small></span>
-      <span className="seatmap-roster-status">{person.seat_code ? `ที่นั่ง ${person.seat_code}` : statusLabel(person.status, ended)}</span>
-    </li>)}</ul> : <p className="muted-empty">ไม่พบผู้เข้าร่วมตามคำค้น</p>}
+    <input type="search" aria-label="ค้นหาผู้เข้าร่วม" value={query} onChange={e => onQuery(e.target.value)} placeholder="ค้นหาชื่อในกลุ่มนี้" />
+    {people.length ? <ul className="seatmap-roster">{people.map(person => <li key={person.user_id}>
+      <span className="seatmap-roster-name"><strong>{person.name}</strong>
+        <small>{person.role === "staff" ? "อาจารย์" : "Resident" + (person.pgy ? " ปี " + person.pgy : "")}
+        {staff && person.checked_in_at && " · เช็คชื่อ " + bangkokHm(person.checked_in_at) + " น."}</small>
+      </span>
+      {person.seat_code && inspect ? <button className="secondary-button" onClick={() => inspect(person.seat_code)}>ดูที่นั่ง {person.seat_code}</button>
+        : <span>{person.seat_code || (person.status === "urgent" ? "แจ้งภารกิจ" : person.status === "reserve" ? "ที่นั่งเสริม" : staff && !person.checked_in_at ? "" : "ไม่มีเลขที่นั่ง")}</span>}
+    </li>)}</ul> : <p className="muted-empty">{query ? "ไม่พบชื่อนี้ในกลุ่มที่เลือก" : "ไม่มีรายชื่อในกลุ่มนี้"}</p>}
   </section>;
 }
 
-export function HistoryTab({ events }) {
+export function HistoryTab({ events, ended }) {
   if (!events) return <p role="status">กำลังโหลด…</p>;
-  if (!events.length) return <p className="muted-empty">ยังไม่มีรายการของคุณในรอบนี้ ลองสแกน QR แล้วเลือกที่นั่งได้เลย</p>;
+  if (!events.length) return <p className="muted-empty">{ended ? "ไม่พบประวัติการเลือกที่นั่งของคุณในรอบนี้" : "ยังไม่มีรายการของคุณในรอบนี้ ลองสแกน QR แล้วเลือกที่นั่งได้เลย"}</p>;
   return <ul className="seatmap-history">{events.map((event, index) => <li key={`${event.at}-${index}`}><time dateTime={event.at}>{thaiDateTime(event.at)}</time><span>{eventText(event)}</span></li>)}</ul>;
 }
 

@@ -8,7 +8,6 @@ import {
   listSeatRequests, reportUrgentDuty, requestSeatCorrection, reviewSeatRequest, staffReleaseSeat, staffSetSeat,
 } from "../seatMapApi";
 import { Modal, CorrectionDialog, DesktopRoom, HistoryTab, HoldDialog, ManageDialog, MiniRoom, PeopleTab, PersonalCard, RequestList, UrgentDialog, ZoneGrid } from "./SeatMapViews";
-import RoomEntry from "../roomView/RoomEntry";
 import { fits } from "../roomView/model";
 import SeatMap3DGate from "./SeatMap3DGate";
 
@@ -20,14 +19,12 @@ const TABS = [["map", "ผังที่นั่ง"], ["people", "ผู้�
 export function SeatMapPanel({ user, refreshKey = "", checkedInSessionId = "", jump=0, onStatus }) {
   const [sessions, setSessions] = useState(null);
   const [sessionId, setSessionId] = useState("");
-  const [explore, exploring] = useState(false),
-    [selected, select] = useState(""),
+  const [selected, select] = useState(""),
     [target, assign] = useState(null);
   useEffect(() => {
     if (!jump) return;
     setTab("map");
     setManageSeats(false);
-    exploring(false);
     assign(null);
     select("");
     requestAnimationFrame(() => document.querySelector(".seatmap-tabs")?.scrollIntoView({ block: "start" }));
@@ -93,7 +90,7 @@ export function SeatMapPanel({ user, refreshKey = "", checkedInSessionId = "", j
   }, []);
 
   useEffect(() => { loadSessions(); }, [refreshKey, loadSessions]);
-  useEffect(() => { setMap(null); setHistory(null); setRequests(null); setDialog(null); select("");assign(null); setManageSeats(false);setTab("map");exploring(false); setError("");setNotice("");refresh(sessionId); }, [sessionId, refresh]);
+  useEffect(() => { setMap(null); setHistory(null); setRequests(null); setDialog(null); select("");assign(null); setManageSeats(false);setTab("map"); setQuery(""); setStatus("all"); setError("");setNotice("");refresh(sessionId); }, [sessionId, refresh]);
 
 
   const dialogOpen = Boolean(dialog || selected || busy);
@@ -216,6 +213,13 @@ export function SeatMapPanel({ user, refreshKey = "", checkedInSessionId = "", j
       </section>
     );
   const session = sessions.find((item) => item.session_id === sessionId) || sessions[0];
+  const live = map?.session.open && map.me.in_room && !ended;
+  const inspect = (key) => {
+    setTab("map");
+    setManageSeats(false);
+    assign(null);
+    select(key);
+  };
   const pendingRequests = (requests || []).filter(
     (request) => request.state === "pending" && request.user_id !== map?.me?.user_id,
   ).length;
@@ -277,23 +281,12 @@ export function SeatMapPanel({ user, refreshKey = "", checkedInSessionId = "", j
         <p role="status">กำลังโหลดผังที่นั่ง…</p>
       ) : (
         <>
-          {map.session.ended && (
-            <p className="seatmap-ended" role="note">
-              การประชุมนี้จบแล้ว · {ENDED_NOTE}
-            </p>
-          )}
-          {map.me.role === "staff" && map.session.open && map.me.in_room && !map.session.ended && (
-            <Overview
-              map={map}
-              requests={requests}
-              inspect={(k) => {
-                setTab("map");
-                exploring(false);
-                setManageSeats(false);
-                assign(null);
-                select(k);
-              }}
-            />
+          {ended && <div className="past-summary">
+            <b>จบการประชุมแล้ว</b>
+            <span>Resident เช็คชื่อ {map.counts.residents_in_room} คน · ที่นั่งที่มีชื่อ {map.counts.seats_taken} จาก {map.counts.seats_total} ที่</span>
+          </div>}
+          {map.me.role === "staff" && live && (
+            <Overview map={map} requests={requests} inspect={inspect} />
           )}
           <div className="seatmap-tabs" role="tablist" aria-label="หัวข้อผังที่นั่ง">
             {tabs.map(([id, label]) => (
@@ -306,7 +299,6 @@ export function SeatMapPanel({ user, refreshKey = "", checkedInSessionId = "", j
                   setTab(id);
                   assign(null);
                   setManageSeats(false);
-                  exploring(false);
                 }}
               >
                 {label}
@@ -315,7 +307,7 @@ export function SeatMapPanel({ user, refreshKey = "", checkedInSessionId = "", j
           </div>
           {tab === "map" && (
             <>
-              {manageSeats && (
+              {live && manageSeats && (
                 <div className="assigning">
                   <b>{target ? "แตะที่ว่างเพื่อย้าย " + target.name : "เลือกที่นั่งให้ Resident"}</b>
                   <button
@@ -329,11 +321,11 @@ export function SeatMapPanel({ user, refreshKey = "", checkedInSessionId = "", j
                   </button>
                 </div>
               )}
-              {!explore && fits(map) && map.session.open && map.me.in_room && !map.session.ended ? (
+              {fits(map) ? (
                 <Meeting
                   {...{ map, selected, select, onSeat }}
                   busy={busy || !!loadError}
-                  manage={manageSeats}
+                  manage={live && manageSeats}
                   onManage={(s) => {
                     setManageSeats(true);
                     assign(s.occupant);
@@ -342,12 +334,6 @@ export function SeatMapPanel({ user, refreshKey = "", checkedInSessionId = "", j
                 />
               ) : (
                 <>
-                  {explore && (
-                    <button className="secondary-button" onClick={() => exploring(false)}>
-                      กลับโหมดประชุม
-                    </button>
-                  )}
-                  <RoomEntry map={map} onSeat={onSeat} manage={manageSeats} busy={busy || !!loadError} paused={dialogOpen}>
                   <div className="seatmap-viewswitch" role="group" aria-label="รูปแบบผัง">
                     <button type="button" aria-pressed={view === "2d"} onClick={() => setView("2d")}>ผัง 2D</button>
                     <button type="button" aria-pressed={view === "3d"} onClick={() => { setNote3d(""); setView("3d"); }}>ผัง 3D</button>
@@ -358,11 +344,11 @@ export function SeatMapPanel({ user, refreshKey = "", checkedInSessionId = "", j
                     : <>
                       <div className="seatmap-mobile-view">
                         <MiniRoom map={map} activeZone={zone} onZone={setZone} />
-                        <div className="seatmap-zone-detail"><h3>{zoneName} <span className="muted">· {(canManageSeats(map) && (map.me.role === "admin" || manageSeats)) ? "แตะที่นั่งเพื่อจัดที่" : "เลือกที่นั่ง"}</span></h3><ZoneGrid zone={zone} map={{...map,manage_seats:manageSeats}} onSeat={onSeat} /></div>
+                        <div className="seatmap-zone-detail"><h3>{zoneName} <span className="muted">· {(canManageSeats(map) && (map.me.role === "admin" || manageSeats)) ? "แตะที่นั่งเพื่อจัดที่" : ended ? "ผังย้อนหลัง" : "เลือกที่นั่ง"}</span></h3><ZoneGrid zone={zone} map={{...map,manage_seats:manageSeats}} onSeat={onSeat} /></div>
                       </div>
                       <div className="seatmap-desktop-view"><DesktopRoom map={{...map,manage_seats:manageSeats}} onSeat={onSeat} /></div>
                     </>}
-                  </RoomEntry>
+
                 </>
               )}
               {map.me.role === "staff" && !manageSeats && map.me.in_room && map.session.open && !map.session.ended && (
@@ -370,14 +356,16 @@ export function SeatMapPanel({ user, refreshKey = "", checkedInSessionId = "", j
                   จัดที่นั่งให้ Resident
                 </button>
               )}
-              <div className="interaction">
-                กิจกรรมระหว่างประชุม <small>ยังไม่เปิดใช้งาน</small>
-              </div>
-              <details className="meeting-actions" open={!map.session.open || !map.me.in_room || map.session.ended}>
+              <details className="meeting-actions" key={ended ? "past" : "live"} open={!ended && !live}>
                 <summary>
-                  {map.me.role === "staff" ? "รับรองผัง" : "แจ้งภารกิจ"}
-                  {map.me.seat ? " · คืนที่นั่ง" : ""} · ขอแก้ไข
+                  {ended ? "ข้อมูลของฉันและขอแก้ไข" : [
+                    map.me.role === "staff" && live ? "รับรองผัง" : null,
+                    map.me.role === "resident" && map.session.open ? "แจ้งภารกิจ" : null,
+                    live && map.me.seat ? "คืนที่นั่ง" : null,
+                    "ขอแก้ไข"
+                  ].filter(Boolean).join(" · ")}
                 </summary>
+                {ended && <small>{ENDED_NOTE}</small>}
                 <PersonalCard
                   map={map}
                   busy={busy}
@@ -394,23 +382,10 @@ export function SeatMapPanel({ user, refreshKey = "", checkedInSessionId = "", j
                   onCertify={() => act(() => certifySeatMap(sessionId), "บันทึกการรับรองผังแล้ว")}
                 />
               </details>
-              {fits(map) && map.session.open && map.me.in_room && !map.session.ended && !explore && (
-                <button
-                  className="secondary-button explore"
-                  onClick={() => {
-                    exploring(true);
-                    assign(null);
-                    setManageSeats(false);
-                    requestAnimationFrame(() => document.querySelector(".seatmap-tabs")?.scrollIntoView());
-                  }}
-                >
-                  สำรวจห้อง · 3D และเครื่องมืออื่น
-                </button>
-              )}
             </>
           )}
-          {tab === "people" && <PeopleTab map={map} query={query} onQuery={setQuery} status={status} onStatus={setStatus} />}
-          {tab === "history" && <HistoryTab events={history} />}
+          {tab === "people" && <PeopleTab inspect={fits(map) ? inspect : null} map={map} query={query} onQuery={setQuery} status={status} onStatus={setStatus} />}
+          {tab === "history" && <HistoryTab ended={ended} events={history} />}
           {tab === "requests" && canReviewRequests(map) && (
             <section className="seatmap-people">
               <p className="seatmap-hint">อาจารย์เป็นผู้อนุมัติหรือไม่อนุมัติ · ตรวจกับตารางปฏิบัติงานก่อน · คำขอของตัวเองให้อาจารย์ท่านอื่นตรวจ</p>

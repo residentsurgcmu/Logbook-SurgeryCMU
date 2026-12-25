@@ -7,6 +7,19 @@ import { bangkokHm } from "../seatMap";
 import { SearchIcon, XIcon } from "../components/Icons";
 import "../roomView/room.css";
 import "./meeting.css";
+const Scene = React.lazy(() => import("../roomView/Scene"));
+class SceneFallback extends React.Component {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch() {
+    this.props.onFail();
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
 const identity = (p) => (p.role === "staff" ? "Staff" : p.pgy ? "Resident ปี " + p.pgy : "Resident");
 function List({ list, open }) {
   return (
@@ -82,6 +95,27 @@ export function Overview({ map, requests, inspect }) {
   );
 }
 export default function Meeting({ map, manage, onSeat, onManage, selected, select, busy }) {
+  const [focus, setFocus] = useState("");
+  const board = React.useRef(null);
+  React.useEffect(() => {
+    if (selected) setFocus(selected);
+  }, [selected]);
+  React.useEffect(() => {
+    if (!focus || selected) return;
+    const chair = Array.from(board.current?.querySelectorAll("[data-code]") || []).find(
+      (node) => node.dataset.code === focus,
+    );
+    chair?.scrollIntoView({ block: "center", inline: "center" });
+  }, [focus, selected]);
+  const [three, setThree] = useState(false);
+  const [scene, setScene] = useState("angle");
+  const [failed, setFailed] = useState(false);
+  const fail = () => {
+    setThree(false);
+    setFailed(true);
+  };
+  const ended = map.session.ended;
+  const live = map.session.open && map.me.in_room && !ended;
   const [mode, setMode] = useState("normal"),
     [search, show] = useState(false),
     [q, set] = useState(""),
@@ -91,27 +125,53 @@ export default function Meeting({ map, manage, onSeat, onManage, selected, selec
     own = map.me.seat,
     seat = map.seats.find((s) => s.seat_code === selected),
     p = seat?.occupant,
-    joined = p && map.people.find((person) => person.user_id === p.user_id)?.checked_in_at;
+    joined = staff && p && map.people.find((person) => person.user_id === p.user_id)?.checked_in_at;
   function pick(k) {
     const s = map.seats.find((x) => x.seat_code === k);
     if (!s || busy) return;
     show(false);
     set("");
+    setFocus("");
+    if (!live) {
+      if (s.occupant) select(k);
+      return;
+    }
     if (s.occupant && manage && s.occupant.role === "resident") return onSeat(s);
     if (s.occupant || !actionFor(map, s, manage)) return select(k);
     onSeat(s);
   }
   const hits = map.seats.filter(
-    (s) => q.trim() && (s.seat_code.toLowerCase() === q.trim().toLowerCase() || s.occupant?.name?.includes(q.trim())),
+    (s) =>
+      (live || s.occupant) &&
+      q.trim() &&
+      (s.seat_code.toLowerCase() === q.trim().toLowerCase() ||
+        s.occupant?.name?.toLowerCase().includes(q.trim().toLowerCase())),
   );
   return (
     <section className="r4 meet">
       <div className="mhead">
         <span>
-          <b>{manage ? "จัดที่นั่งให้ Resident" : own ? "ที่นั่งของคุณ · " + own : "แตะที่ว่างเพื่อเลือกที่นั่ง"}</b>
-          <small>แตะที่นั่งที่มีคนเพื่อดูชื่อ</small>
+          <b>
+            {ended
+              ? "ผังที่นั่งย้อนหลัง"
+              : !live
+                ? "ผังที่นั่งประชุม"
+                : manage
+                  ? "จัดที่นั่งให้ Resident"
+                  : own
+                    ? "ที่นั่งของคุณ · " + own
+                    : "แตะที่ว่างเพื่อเลือกที่นั่ง"}
+          </b>
+          <small>{mode === "academic" ? "แตะตัวเลขชั้นปีหรือ S เพื่อดูชื่อ" : "แตะที่นั่งที่มีจุด ● เพื่อดูชื่อ"}</small>
         </span>
-        <button aria-label="ค้นหาชื่อหรือที่นั่ง" aria-expanded={search} onClick={() => show(!search)}>
+        <button
+          aria-label="ค้นหาชื่อหรือที่นั่ง"
+          aria-expanded={search}
+          onClick={() => {
+            setFocus("");
+            show(!search);
+          }}
+        >
           {search ? <XIcon /> : <SearchIcon />}
         </button>
       </div>
@@ -119,7 +179,16 @@ export default function Meeting({ map, manage, onSeat, onManage, selected, selec
         <div className="finder">
           <input autoFocus placeholder="ชื่อหรือเลขที่นั่ง เช่น L4" value={q} onChange={(e) => set(e.target.value)} />
           {hits.map((x) => (
-            <button key={x.seat_code} onClick={() => pick(x.seat_code)}>
+            <button
+              key={x.seat_code}
+              onClick={() => {
+                show(false);
+                set("");
+                setThree(false);
+                setFocus(x.seat_code);
+                if (x.occupant) select(x.seat_code);
+              }}
+            >
               {x.seat_code} · {x.occupant?.name || "ดูที่นั่ง"}
             </button>
           ))}
@@ -130,8 +199,7 @@ export default function Meeting({ map, manage, onSeat, onManage, selected, selec
         <div className="modes">
           {[
             ["normal", "เลขที่นั่ง"],
-            ["academic", "ชั้นปี"],
-            ["clock", "เวลาเข้า"],
+            ["academic", "ชั้นปีและอาจารย์"],
           ].map(([id, title]) => (
             <button key={id} aria-pressed={mode === id} onClick={() => setMode(id)}>
               {title}
@@ -139,29 +207,66 @@ export default function Meeting({ map, manage, onSeat, onManage, selected, selec
           ))}
         </div>
       )}
-      <div className={"meetingboard " + (zoom ? "big" : "")}>
-        <Flat occ={data.occ} cells={data.cells} mode={mode} pick={pick} />
-      </div>
+      {focus && !selected && !three && (
+        <div className="seat-focus" role="status">
+          <b>
+            ตำแหน่ง {focus} · {shortZone[chairs[focus].zone]}
+          </b>
+          <button onClick={() => setFocus("")}>ล้าง</button>
+        </div>
+      )}
+      {failed && <small role="status">เปิดภาพ 3D ไม่ได้ แสดงผัง 2D แทน</small>}
+      {three && live ? (
+        <div className="r4-stage r4-three">
+          <SceneFallback onFail={fail}>
+            <React.Suspense fallback={<p role="status">กำลังเปิดผัง 3D…</p>}>
+              <Scene
+                occ={data.occ}
+                mode={mode}
+                scene={scene}
+                scenePick={setScene}
+                pick={pick}
+                states={Object.fromEntries(Object.entries(data.cells).map(([key, c]) => [key, c.state]))}
+                paused={!!selected || busy}
+                onFail={fail}
+              />
+            </React.Suspense>
+          </SceneFallback>
+        </div>
+      ) : (
+        <div ref={board} className={"meetingboard " + (zoom ? "big" : "")}>
+          <Flat focus={focus} occ={data.occ} cells={data.cells} mode={mode} pick={pick} />
+        </div>
+      )}
       <div className="mlegend">
         {mode === "normal" ? (
           <>
-            <span>○ ว่าง</span>
+            <span>○ {ended ? "ไม่มีชื่อ" : "ว่าง"}</span>
             <span>● มีคนนั่ง</span>
-            <span>▣ ของฉัน</span>
+            {own && <span>▣ ของฉัน</span>}
           </>
         ) : (
-          Object.entries(
-            mode === "clock"
-              ? { early: "✓ ตรงเวลา", late: "+ หลังเวลา" }
-              : { "PGY 1": "R1", "PGY 2": "R2", "PGY 3": "R3", "PGY 4": "R4", Staff: "Staff" },
-          ).map(([k, t]) => (
-            <span key={k}>
-              <i style={{ background: tones[k] }} />
-              {t}
-            </span>
-          ))
+          Object.entries({ "PGY 1": "R1", "PGY 2": "R2", "PGY 3": "R3", "PGY 4": "R4", Staff: "S = อาจารย์" }).map(
+            ([k, t]) => (
+              <span key={k}>
+                <i style={{ background: tones[k] }} />
+                {t}
+              </span>
+            ),
+          )
         )}
-        <button onClick={() => enlarge(!zoom)}>{zoom ? "ย่อผัง" : "ขยายผัง"}</button>
+        {(!three || !live) && <button onClick={() => enlarge(!zoom)}>{zoom ? "ย่อผัง" : "ขยายผัง"}</button>}
+        {live && (
+          <button
+            onClick={() => {
+              setFocus("");
+              setFailed(false);
+              setThree(!three);
+            }}
+          >
+            {three ? "กลับผัง 2D" : "ดูผัง 3D"}
+          </button>
+        )}
       </div>
       {seat && (
         <Modal title={selected + " · " + shortZone[seat.zone]} onClose={() => select("")}>
@@ -178,12 +283,13 @@ export default function Meeting({ map, manage, onSeat, onManage, selected, selec
                 {joined && <>เช็คชื่อแล้ว {bangkokHm(joined)} น. · </>}
                 {seatLine(chairs[selected])}
               </div>
-              {p.user_id === map.me.user_id && <b>ที่นั่งของคุณ · ยืนยันแล้ว</b>}
+              {p.user_id === map.me.user_id && <b>{ended ? "ที่นั่งของคุณในรอบนี้" : "ที่นั่งของคุณ · ยืนยันแล้ว"}</b>}
               {staff && p.role === "resident" && map.me.in_room && map.session.open && !map.session.ended && (
                 <button
                   className="secondary-button"
                   onClick={() => {
                     select("");
+                    setFocus("");
                     onManage(seat);
                   }}
                 >

@@ -490,3 +490,44 @@ dialog.v3modal .seatmap-dialog {
     top: 76px;
   }
 }
+.seatmap .past-summary {
+  display: grid;
+  gap: 3px;
+  padding: 10px 12px;
+  border-inline-start: 3px solid var(--brand);
+  background: var(--paper, var(--surface));
+  color: var(--text-muted);
+  font-size: .9rem;
+}
+.past-summary b { color: var(--brand); }
+.seatmap-people .roster-options {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.roster-options button {
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  font: inherit;
+  font-size: .85rem;
+  min-height: 44px;
+  padding: 5px 10px;
+  color: var(--text);
+}
+.roster-options button[aria-pressed=true] {
+  background: var(--brand);
+  color: var(--on-brand, #fff);
+}
+.seatmap-people input[type=search] { width: 100%; margin: 10px 0; min-height: 44px; }
+.seatmap-people .seatmap-roster li { align-items: center; }
+.seatmap-people .seatmap-roster-name { flex: 1 1 140px; }
+.seatmap-people .seatmap-roster button { min-height: 44px; padding: 4px 10px; font-size: .875rem; }
+.meet .seat-focus {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 8px;
+  font-size: .9rem;
+}
+.meet .seat-focus button { min-height: 44px; padding: 4px 12px; }

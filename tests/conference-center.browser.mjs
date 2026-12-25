@@ -182,8 +182,8 @@ try {
           await click("ยืนยันการย้าย");
           await p.locator(".assigning").waitFor({ state: "detached" });
           assert.equal(peerSeat, "L1");
-          await click("ชั้นปี");
-          await click("เวลาเข้า");
+          await click("ชั้นปีและอาจารย์");
+          assert.equal(await p.locator('.meet [data-code="L1"] text').textContent(), "3");
           await click("เลขที่นั่ง");
         } else assert.equal(await p.locator(".metrics").count(), 0);
         if(width===390&&role==="staff"){
@@ -211,10 +211,9 @@ try {
         if (process.env.CC_SHOTS) await p.screenshot({ path: process.env.CC_SHOTS + "/" + role + width + ".png" });
         assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
         if (width === 390 || width === 1280) {
-          await click("สำรวจห้อง · 3D และเครื่องมืออื่น");
-          await click("3D");
+          await click("ดูผัง 3D");
           await p.locator(".r4 canvas").first().waitFor({ state: "attached" });
-          await click("กลับโหมดประชุม");
+          await click("กลับผัง 2D");
           await p.locator(".meeting-actions summary").click();
           if(role==="staff"){
             await click("รับรองผังที่นั่ง");
