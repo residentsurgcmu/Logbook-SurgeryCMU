@@ -1,13 +1,15 @@
 // ==UserScript==
 // @name         RCST Assistant · Pilot
 // @namespace    rc.cmu.pilot.phase1f
-// @version      1.0.0
+// @version      1.1.0
 // @description  Private pilot · local CSV review, manual fill, no submission
 // @match        https://www.rcst.or.th/logbook/op/op_new.php
 // @match        https://www.rcst.or.th/logbook/op/op_input_c.php
 // @updateURL    https://raw.githubusercontent.com/residentsurgcmu/Logbook-SurgeryCMU/rcst-install-lab/rcst-lab/pilot.user.js
 // @downloadURL  https://raw.githubusercontent.com/residentsurgcmu/Logbook-SurgeryCMU/rcst-install-lab/rcst-lab/pilot.user.js
 // @run-at       document-end
+// @grant        GM_getValue
+// @grant        GM_setValue
 // @grant        GM_getTab
 // @grant        GM_saveTab
 // @sandbox      DOM
@@ -101,9 +103,9 @@ button{cursor:pointer}button:disabled{opacity:.48;cursor:default}button#fill{col
 label{display:block;margin:8px 0}nav{justify-content:flex-start;margin-top:10px}
 #msg{font-weight:600;margin-top:10px;color:#8c440b}#msg.ok{color:#04634c}#detail{overflow-wrap:anywhere;margin-top:6px}
 [hidden]{display:none!important}</style>
-<section><header><b>RCST · Pilot 1.0.0　/　หน้า ${second?2:1}</b><button id="clear">ล้างและปิด</button></header>
+<section><header><b>RCST · Pilot 1.1.0　/　หน้า ${second?2:1}</b><button id="clear">ล้างและปิด</button></header>
 <small>ใช้เฉพาะบัญชีและรายการที่ได้รับอนุญาต · ตรวจค่าก่อนกด Next หรือ Confirm เอง</small>
-<label id="unlock" hidden>เปิดใช้ด้วยไฟล์ Pilot　<input id="permit" type="file" accept=".json"></label>
+<div id="device" style="overflow-wrap:anywhere;user-select:all"></div><label id="unlock" hidden>เปิดใช้ด้วยไฟล์ Pilot　<input id="permit" type="file" accept=".json"></label>
 <label id="choose" hidden>เลือก CSV 16 ช่อง　<input id="csv" type="file" accept=".csv"></label>
 <select id="pick" aria-label="เลือกเคส" hidden></select><div id="detail"></div>
 <nav><button id="inspect" hidden>ตรวจฟอร์มเปล่า</button><button id="fill" hidden>กรอกเคสนี้</button><button id="verify" hidden>ตรวจซ้ำ</button><button id="undo" hidden>คืนค่าเดิม</button></nav>
@@ -117,6 +119,23 @@ const expired='หมดเวลาหรือเปลี่ยนเคส �
 const get=()=>new Promise(resolve=>GM_getTab(t=>resolve(t?.pilotF)))
 const clear=()=>GM_saveTab({})
 const digest=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('')
+const decode64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))
+const encode=s=>new TextEncoder().encode(s)
+let device,authorization
+const invalidPermit='ไฟล์เปิดใช้ไม่ตรงรุ่น หรือไม่ได้ออกให้เครื่องนี้'
+function validTime(){
+ const c=authorization?.claims
+ guard(c&&Date.now()>=c.issued&&Date.now()<c.expires,'สิทธิ์หมดอายุหรือเวลาเครื่องไม่ตรง · ขอไฟล์ใหม่')
+}
+async function authorize(proof){
+ const {claims:c,signature:s}=proof||{}
+ guard(c?.scope==='rcst-1g'&&c.device===device&&c.configHash==='034d06d4e86b3c6c01188ebb90cad17f78eeb74e1d8f56f77905b66e40218e73'&&
+   Number.isSafeInteger(c.issued)&&c.expires===c.issued+86400000&&typeof s==='string',invalidPermit)
+ const key=await crypto.subtle.importKey('spki',decode64('MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE7XxQalrPdiq2GahmI589LOFN5+CwGRKk1cKGPXnKdSJ84b082qx9/QWpyvuaSrKCFGwTBzgJtRR661bh3PpRcw=='),{name:'ECDSA',namedCurve:'P-256'},false,['verify'])
+ guard(await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,decode64(s),encode(JSON.stringify(c))),invalidPermit)
+ authorization={claims:c,signature:s}
+ validTime()
+}
 function close(){
  dead=true;clearTimeout(timer);clearTimeout(deadline);clear()
  rows=[];selected=applied=ticket=reference=details=groups=null;root.replaceChildren();host.remove()
@@ -176,6 +195,7 @@ function fieldsOk(c,v,label){
  guard(opts.length===1&&label&&norm(opts[0].text)===norm(label),'ตัวเลือกหน้า 2 ไม่ตรงชื่อหรือรหัส')
 }
 async function prepare(){
+ validTime()
  checkPage()
  if(second){
   const staff=ticket?.other?await roster(true):null
@@ -200,14 +220,15 @@ async function verify(){
  const [cs,vs]=await prepare()
  guard(applied&&same(cs,applied)&&cs.every((c,i)=>c.type==='hidden'||(c.value===vs[i]&&c.validity.valid)),'ค่าถูกแก้ไข · กรุณาตรวจด้วยตนเอง')
  if(!second){
-  const salt=crypto.randomUUID(),until=Date.now()+600000
+  const salt=crypto.randomUUID(),until=Math.min(authorization.claims.expires,Date.now()+600000)
   const proof=await signature(salt,vs.map((v,i)=>i===10?'':v))
   guard(!dead&&applied&&same(inspectOne(),applied),'ฟอร์มเปลี่ยน · หยุด')
-  const link={salt,proof,until,next:selected.slice(13),other:selected[9]==='0',operation:details[selected[13]],index:q('pick').selectedIndex}
+  validTime()
+  const link={authorization,salt,proof,until,next:selected.slice(13),other:selected[9]==='0',operation:details[selected[13]],index:q('pick').selectedIndex}
   GM_saveTab({pilotF:link})
   const saved=await get()
   guard(saved?.salt===salt&&same(inspectOne(),applied),'จำเคสไม่ได้ กรุณาตรวจแท็บ')
-  clearTimeout(timer);timer=setTimeout(()=>{if(!dead){clear();say(expired)}},600000)
+  clearTimeout(timer);timer=setTimeout(()=>{if(!dead){clear();say(expired)}},until-Date.now())
  }
  say('ตรง '+cs.length+'/'+cs.length+' ช่อง · ยังไม่ได้ส่ง'+(second?' · ตรวจอีกครั้งก่อน Confirm':' · ไปหน้า 2 ในแท็บเดิมภายใน 10 นาที'),true)
 }
@@ -215,6 +236,7 @@ q('fill').onclick=task(async()=>{
  guard(!applied)
  const [cs,vs]=await prepare()
  checkPage()
+ validTime()
  guard(second||rows[Number(q('pick').value)]===selected,'แถวเปลี่ยน · โปรดเลือกใหม่')
  guard(cs.every(c=>c.value===initial(c)&&(c.type!=='text'||!c.value)),'มีข้อมูลอยู่แล้ว · ไม่เขียนทับ')
  const before=snapshot(cs)
@@ -246,16 +268,22 @@ q('permit').onchange=task(async e=>{
  const invalid='ไฟล์เปิดใช้ไม่ตรงรุ่น'
  guard(file.size<=100000,invalid)
  const bytes=await file.arrayBuffer()
- guard(await digest(bytes)==='10fc8405a8e54fbd7e1bfab06d3331941f8639d02ad867f2e8609627ec9269bf',invalid)
- const cfg=JSON.parse(new TextDecoder().decode(bytes))
+ let fileData
+ try{fileData=JSON.parse(new TextDecoder().decode(bytes))}catch{throw Error(invalid)}
+ await authorize(fileData)
+ const cfg=fileData.config
+ guard(await digest(encode(JSON.stringify(cfg)))===fileData.claims.configHash,invalid)
  reference=cfg.reference;details=cfg.details;groups=cfg.groups
  reference.nteacher=await roster();inspectOne()
+ validTime()
+ q('device').textContent='ใช้ได้ถึง '+new Date(authorization.claims.expires).toLocaleString('th-TH')
  q('unlock').hidden=true;q('choose').hidden=false
  say('เปิดใช้ Pilot แล้ว · เลือก CSV เมื่อพร้อม',true)
 })
 q('csv').onchange=task(async e=>{
  const file=e.target.files[0];e.target.value=''
  if(!file||applied)return
+ validTime()
  guard(file.size>0&&file.size<=10000000,'ใช้ไฟล์ CSV ไม่เกิน 10 MB')
  rows=parse(await file.text());checkPage()
  const list=q('pick');list.replaceChildren(new Option('เลือกเคสจาก '+rows.length+' รายการ',''))
@@ -276,15 +304,23 @@ q('pick').onchange=task(async e=>{
 })
 async function begin(){
  checkPage()
+ const storage='rcstInstallV1'
+ if(!GM_getValue(storage))GM_setValue(storage,crypto.randomUUID())
+ const seed=GM_getValue(storage)
+ guard(typeof seed==='string'&&seed.length===36,'บันทึกรหัสติดตั้งไม่ได้')
+ device=(await digest(encode(seed))).slice(0,32)
+ guard(![].includes(await digest(encode(device))),'ยกเลิกสิทธิ์ติดตั้งนี้แล้ว')
  if(second){
   ticket=await get();clear()
   guard(ticket&&ticket.until<=Date.now()+600000,expired)
+  await authorize(ticket.authorization)
   await prepare()
   q('detail').textContent='แถว #'+ticket.index+' · '+ticket.operation
   q('fill').hidden=false;say('ข้อมูลตรงกับหน้า 1 · รอกดกรอก',true)
   timer=setTimeout(()=>{if(!dead){ticket=null;q('fill').hidden=true;say(expired)}},Math.max(1,ticket.until-Date.now()))
  }else{
   clear();await roster();inspectOne()
+  q('device').textContent='รหัสติดตั้ง · '+device
   q('unlock').hidden=q('inspect').hidden=false
   say('หน้า 1 โครงสร้างตรง · อาจารย์ 73 ตัวเลือก',true)
  }
