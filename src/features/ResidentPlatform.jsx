@@ -1,3 +1,6 @@
+import SystemSwitcher, { ExternalArrow, SystemLink, systems } from "./systemSwitcher/SystemSwitcher";
+import { canSwitch } from "./systemSwitcher/systems.mjs";
+import studentIcon from "./systemSwitcher/student.svg?inline";
 import IphoneToolbar from "./IphoneToolbar";
 import { iphoneHomeScreen } from "./iphoneNavigation";
 import AdminNavigation from "./adminHome/AdminNavigation";
@@ -953,6 +956,7 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
   const [readError, setReadError] = useState("");
   const inboxItems = useMemo(() => buildAssessmentInbox(workspace, workspace.notifications, readReceipts), [workspace, readReceipts]);
   const unreadCount = inboxItems.filter(item => item.isUnread).length;
+  const showSwitcher = canSwitch(workspace.user.role, systems.student.url);
   const isAdmin = workspace.user.role === "admin";
   const { worklist, refresh: refreshFollowup } = useAdminFollowup(renderModulePreview ? null : workspace);
   const overview = useOverview(isAdmin && !renderModulePreview ? workspace.user.id : null, tab === "home");
@@ -1194,6 +1198,9 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
           <button type="button" ref={closeMenuButton} className="icon-button app-menu-close" onClick={() => setMenuOpen(false)} aria-label="ปิดเมนู"><XIcon /></button>
         </div>
         <nav className="app-nav" aria-label="เมนู Resident Corner">
+          {showSwitcher && <SystemLink className="os-shortcut" to="student" onClick={() => setMenuOpen(false)}>
+            <img width="24" height="24" alt="" src={studentIcon}/>ไป Logbook นศพ. <ExternalArrow/>
+          </SystemLink>}
           {groupNav(nav, workspace.user.role).map(([group, items]) => (
             <div className="app-nav-group" key={group}>
               <div className="app-nav-title">{group}</div>
@@ -1235,6 +1242,7 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
             <RelayMark theme={theme} className="corner-mobile-logo" play={playLogo && mobileMenu} /><span>Resident Corner</span>
           </button> {tab !== "home" && <span>/ {titles[tab]}</span>}</div>
           <div className="app-user">
+            {showSwitcher && <SystemSwitcher current="rc"/>}
             <button type="button" className="corner-bell" onClick={() => navigate("notifications")}
               aria-label={`เปิดการแจ้งเตือน${bellCount == null ? "" : ` · ${bellCount} รายการ`}`}
               aria-current={notificationsOpen ? "page" : undefined} title={isAdmin ? "งานที่ Admin ต้องติดตาม" : "การแจ้งเตือน"}>

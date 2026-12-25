@@ -58,8 +58,8 @@ export default function IphoneToolbar({ tab, nav, user, role, conference, guardE
 
   return <>
     <Tool label="ย้อนกลับ" path="M15 5l-7 7 7 7" disabled={!back} onClick={back}/>
-    <Tool label="ไปข้างหน้า" path="M9 5l7 7-7 7" disabled={!forward} onClick={forward}/>
-    <Tool label="โหลดใหม่" onClick={() => setPanel("reload")}><RefreshIcon size={22}/></Tool>
+    <Tool data-compact-action="forward" label="ไปข้างหน้า" path="M9 5l7 7-7 7" disabled={!forward} onClick={forward}/>
+    <Tool data-compact-action="reload" label="โหลดใหม่" onClick={() => setPanel("reload")}><RefreshIcon size={22}/></Tool>
     <Tool label="แชร์ลิงก์หน้าแรก RC" path="M12 15V2m-5 5 5-5 5 5M7 10H4v11h16V10h-3" onClick={share}/>
     <Tool label="เพิ่มเติม" aria-haspopup="dialog" onClick={() => setPanel("more")}>
       <svg width="24" height="24" fill="currentColor" aria-hidden="true">
@@ -72,6 +72,12 @@ export default function IphoneToolbar({ tab, nav, user, role, conference, guardE
     </ActionDialog> : panel && <CaseModal title={panel === "more" ? "เพิ่มเติม" : "ลิงก์หน้าแรก RC"}
       className="iphone-options" onClose={close}>
       {panel === "more" && <p>{user} · {role}{conference && <><br/>กำลังประชุม · {conference}</>}</p>}
+      {panel === "more" && <>
+        <button className="secondary-button" type="button" data-compact-action="forward" disabled={!forward}
+          onClick={() => { close(); forward?.(); }}>ไปข้างหน้า</button>
+        <button className="secondary-button" type="button" data-compact-action="reload"
+          onClick={() => setPanel("reload")}>โหลดใหม่</button>
+      </>}
       {panel === "manual" ? <label>แตะค้างเพื่อคัดลอกลิงก์
         <input readOnly value={home.url} onFocus={e => e.target.select()}/>
       </label> : <button type="button" className="secondary-button" onClick={copy} aria-live="polite">

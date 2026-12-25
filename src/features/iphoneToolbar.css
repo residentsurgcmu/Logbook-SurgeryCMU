@@ -39,3 +39,12 @@
   /* Landscape with a permanent sidebar already exposes navigation. */
   .corner-shell[data-iphone-toolbar] .app-topbar .app-menu-button { display: none; }
 }
+
+.corner-shell .iphone-options [data-compact-action] { display:none }
+@media (max-width: 479px) {
+  .corner-shell[data-iphone-toolbar]:has(.os-trigger) .app-topbar .iphone-tool[data-compact-action] { display:none }
+  .corner-shell[data-iphone-toolbar]:has(.os-trigger) .iphone-options [data-compact-action] { display:flex }
+}
+@media (max-width: 389px) {
+  .corner-shell[data-iphone-toolbar] .app-topbar:has(.os-trigger) .app-crumb { display:none }
+}

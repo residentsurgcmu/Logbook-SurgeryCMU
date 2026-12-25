@@ -1,3 +1,8 @@
 {
+  "build": {
+    "env": {
+      "VITE_STUDENT_LOGBOOK_ORIGIN": "https://logbook-surgery-website.vercel.app"
+    }
+  },
   "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
 }

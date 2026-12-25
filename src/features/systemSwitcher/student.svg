@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="1024" height="1024" role="img" aria-label="Student Logbook — Open Book">
+<rect width="256" height="256" fill="#143F34"/>
+<path fill="#F4BFC1" d="M26 68Q81 60 128 86Q175 60 230 68V201Q176 193 128 217Q80 193 26 201Z"/>
+<path fill="#FFFFFF" d="M38 51Q85 49 122 72V193Q86 173 38 177Z"/>
+<path fill="#FFFFFF" d="M218 51Q171 49 134 72V193Q170 173 218 177Z"/>
+<path fill="#C9AEDD" d="M57 51Q71 51 85 56V111L71 99L57 108Z"/>
+<path fill="none" stroke="#143F34" stroke-linecap="round" stroke-linejoin="round" stroke-width="16" d="M154 121 168 134 199 97"/>
+<path d="M128 76V198" stroke="#143F34" stroke-width="11"/></svg>

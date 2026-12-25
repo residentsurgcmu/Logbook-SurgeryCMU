@@ -14,7 +14,8 @@ let css=outputs.filter(item=>item.type==='asset' && item.fileName.endsWith('.css
 const font='data:font/ttf;base64,'+(await readFile(path.join(root,'public/fonts/NotoSansThai.ttf'))).toString('base64');
 css=css.replaceAll('/fonts/NotoSansThai.ttf',font);
 const logo='data:image/png;base64,'+(await readFile(path.join(root,'public/surgery-cmu-logo.png'))).toString('base64');
-const js=code.replaceAll('/surgery-cmu-logo.png',logo).replace(/<\/script/gi,'<\\/script');
+const relay='data:image/svg+xml;base64,'+(await readFile(path.join(root,'public/rc-relay-v1.svg'))).toString('base64');
+const js=code.replaceAll('/rc-relay-v1.svg',relay).replaceAll('/surgery-cmu-logo.png',logo).replace(/<\/script/gi,'<\\/script');
 const html=`<!doctype html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'"><title>Resident Corner — Local preview</title><style>${css.replace(/<\/style/gi,'<\\/style')}</style></head><body><div id="root"></div><script>${js}</script></body></html>`;
 await mkdir(path.dirname(out),{recursive:true});
 await writeFile(out,html);

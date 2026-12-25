@@ -1,0 +1,43 @@
+.os-trigger, .os-dialog {
+  --os-accent: var(--brand, #225c41);
+  --os-border: var(--line, #ccd9ce);
+  --os-soft: var(--brand-soft, #e5f1e8);
+  box-sizing: border-box;
+}
+button.os-trigger {
+  display:inline-flex; align-items:center; justify-content:center; gap:5px;
+  min-height:44px; flex:none; padding:0 9px; font:inherit; font-size:14px;
+  font-weight:700; color:var(--os-accent); background:var(--os-soft);
+  border:1px solid var(--line-strong,#a2bbac); border-radius:11px; white-space:nowrap; cursor:pointer;
+}
+dialog.os-dialog {
+  position:fixed; inset:var(--os-top) var(--os-right) auto auto;
+  margin:0; width:min(370px,calc(100vw - 24px)); padding:0; border:0;
+  max-height:calc(100dvh - var(--os-top) - 10px); overflow:auto;
+  color:var(--text,#19372d); background:var(--surface,#fff); white-space:normal;
+  border-radius:18px; box-shadow:0 12px 40px #00191030; text-align:left;
+  font-size:16px; line-height:1.45; overscroll-behavior:contain;
+}
+.os-dialog::backdrop { background:#071d195c }
+body:has(.os-dialog[open]) { overflow:hidden }
+.os-body { padding:12px 16px 20px }
+.os-heading, .os-item { display:flex; gap:10px; align-items:center; justify-content:space-between }
+.os-heading { font-size:18px }
+.os-heading button { background:none; border:none; color:inherit; width:44px; height:44px; font-size:26px; cursor:pointer }
+.os-dialog .os-item {
+  margin-top:10px; padding:14px 10px; border:1px solid var(--os-border);
+  border-radius:14px; text-decoration:none; color:inherit; font-size:15px;
+}
+.os-item img { border-radius:10px; flex:none }
+.os-item span { flex:1 }
+.os-item small, .os-body p { display:block; color:var(--text-muted,#50675c); font-size:13px; font-weight:400 }
+.os-body p { margin:14px 0 0 }
+.os-item b { color:var(--os-accent); font-size:20px }
+.os-item[aria-current] b { font-size:13px }
+.os-dialog .os-item[aria-current], .os-dialog a.os-item:hover { background:var(--os-soft) }
+@media(max-width:900px) {
+  button.os-trigger { font-size:13px; padding-inline:7px }
+  dialog.os-dialog { inset:auto 0 0; width:100%; max-width:none; max-height:90dvh; border-radius:20px 20px 0 0 }
+  .os-body { padding-bottom:calc(22px + env(safe-area-inset-bottom,0px)) }
+  .os-body::before { content:""; display:block; width:40px; height:4px; border-radius:4px; background:var(--os-border); margin:0 auto 4px }
+}

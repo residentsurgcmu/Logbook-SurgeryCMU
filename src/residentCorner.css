@@ -265,3 +265,19 @@
 .rc-monthly article {border-top:1px solid currentColor;padding-block:1rem;overflow-wrap:break-word}
 .rc-monthly progress {display:block;width:100%;accent-color:var(--accent,#28644f)}
 .rc-monthly input[type=checkbox] {width:auto}
+
+.corner-shell .app-nav .os-shortcut {
+  display:flex; align-items:center; gap:8px; min-height:44px; margin:6px 0;
+  border:1px solid var(--line); border-radius:10px; padding:8px 12px;
+  color:var(--nav-text); font-weight:700; text-decoration:none;
+}
+.corner-shell .os-shortcut img { border-radius:6px }
+.corner-shell .os-shortcut:hover { background:var(--nav-active) }
+@media(max-width:500px) {
+  .corner-shell .app-user:has(.os-trigger) .header-user-name { display:none }
+  .corner-shell .app-user:has(.os-trigger) { justify-content:flex-end }
+}
+@media(max-width:360px) {
+  .corner-shell .app-user:has(.os-trigger) .role-chip { display:none }
+  .corner-shell .app-topbar:has(.os-trigger) { padding-inline:6px }
+}
