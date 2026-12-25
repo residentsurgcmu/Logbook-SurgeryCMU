@@ -1,0 +1,1461 @@
+const el=id=>document.getElementById(id), modalBox=el('modal'), B=(label,fn,cls='',off=false)=>`<button class="${cls}" onclick="${fn}" ${off?'disabled':''}>${label}</button>`, S=(opts,v,fn)=>`<select onchange="${fn}">${opts.map((o,i)=>`<option value="${i}" ${v===i?'selected':''}>${o}</option>`).join('')}</select>`
+const ops=['เลือกหัตถการ','Laparoscopic cholecystectomy','Open cholecystectomy','Appendectomy','Indirect inguinal hernia repair','Ventral / incisional hernia repair','Direct inguinal hernia repair'],codes=['','23 → 100','7 → 51','22 → 41','9 → 67','9 → 68','9 → 163'],roles=['ยืนยันบทบาท','Surgeon','First Assistant','Assistant'],teachers=['เลือกอาจารย์','Staff A','Staff B','Staff C'],causes=['Disease','Trauma'],outcomes=['Complete recovery','Improved','Not improved','Against advice','Death']
+const dictionary=[["10 → 72", "Laparotomy for abscess, drainage", null], ["10 → 71", "Laparotomy for trauma", null], ["10 → 70", "Laparotomy staging", null], ["9 → 163", "Direct inguinal hernia, operation", "*"], ["9 → 67", "Indirect inguinal hernia, operation", "*"], ["9 → 66", "Tumor excision", null], ["9 → 69", "Umbilical hernia, operation", null], ["9 → 68", "Ventral / incisional hernia, operation", null], ["12 → 88", "Above knee (AK)", "*"], ["12 → 87", "Below knee (BK)", "*"], ["12 → 89", "Upper extremity", null], ["22 → 41", "Appendectomy", null], ["2 → 147", "Axillary surgery (ALND/SLN)", "*"], ["2 → 14", "Modified radical mastectomy", "*"], ["2 → 11", "Partial mastectomy", "*"], ["2 → 13", "Radical mastectomy", "*"], ["2 → 12", "Simple mastectomy", "*"], ["2 → 15", "Adrenalectomy", null], ["2 → 10", "Excision benign tumor", null], ["2 → 16", "Pancreatic endocrine tumor, enucleation / resection", null], ["6 → 39", "Abdomino-perineal resection", "*"], ["6 → 149", "Anal fissure, operation", "*"], ["6 → 46", "Ano-rectal abscess, I & D", "*"], ["6 → 38", "Anterior / low anterior resection", "*"], ["6 → 161", "Cecectomy", "*"], ["6 → 162", "Cecostomy", "*"], ["6 → 37", "Colostomy", "*"], ["6 → 157", "Extended left hemicolectomy", "*"], ["6 → 156", "Extended right hemicolectomy", "*"], ["6 → 44", "Fistulotomy / fistulectomy", "*"], ["6 → 43", "Hemorrhoidectomy", "*"], ["6 → 45", "Lateral internal sphincterotomy", "*"], ["6 → 155", "Left hemicolectomy", "*"], ["6 → 40", "Other sphincter saving operation", "*"], ["6 → 36", "Partial/segmental colectomy", "*"], ["6 → 42", "Prolapsed rectum, operation", "*"], ["6 → 154", "Right hemicolectomy", "*"], ["6 → 160", "Sigmoidectomy", "*"], ["6 → 158", "Subtotal colectomy", "*"], ["6 → 159", "Total colectomy", "*"], ["13 → 92", "Colonoscopy", null], ["13 → 94", "Cystoscopy", null], ["13 → 97", "Endoscopic sclerosing injection", null], ["13 → 98", "Endoscopic variceal ligation", null], ["13 → 96", "ERCP", null], ["13 → 99", "PEG", null], ["13 → 95", "Retrograde pyelography", null], ["13 → 91", "Sigmoidoscopy", null], ["13 → 90", "Upper GI scopy", null], ["3 → 22", "Anti-reflux procedure", null], ["3 → 23", "Diaphragmatic hernia, operation", null], ["3 → 20", "Esophageal dilatation", null], ["3 → 17", "Esophageal myotomy", null], ["3 → 21", "Esophageal perforation, operation", null], ["3 → 19", "Esophagectomy", null], ["3 → 18", "Excision leiomyoma", null], ["21 → 142", "Near / total thyroidectomy", "*"], ["21 → 141", "Subtotal thyroidectomy", "*"], ["21 → 7", "Thyroid lobectomy", "*"], ["21 → 143", "Benign lesion of lip, oral mucosa, tongue; operation", null], ["21 → 4", "Branchial cleft, operation", null], ["21 → 8", "Parathyroidectomy", null], ["21 → 6", "Parotidectomy", null], ["21 → 9", "Radical neck dissection", null], ["21 → 144", "Salivary gland, operation", null], ["21 → 5", "Thyroglossal duct, operation", null], ["7 → 49", "Hepatic lobectomy", "*"], ["7 → 150", "Hepatic segmentectomy", "*"], ["7 → 151", "Hepatic wedge resection", "*"], ["7 → 47", "Liver cyst, operation", "*"], ["7 → 51", "Open cholecystectomy", "*"], ["7 → 48", "Partial hepatectomy", "*"], ["7 → 56", "Resection hilar cholangiocarcinoma", "*"], ["7 → 52", "CBD exploration", null], ["7 → 53", "Cholecysto-jejunostomy", null], ["7 → 50", "Cholecystostomy", null], ["7 → 54", "Choledocho-enterostomy", null], ["7 → 60", "Distal pancreatectomy", null], ["7 → 55", "Excision, choledochal cyst", null], ["7 → 58", "Pancreatic necrosectomy", null], ["7 → 59", "Pancreatic pseudocyst drainage", null], ["7 → 62", "Pancreaticoduodenectomy", null], ["7 → 63", "Pancreaticojejunostomy", null], ["7 → 57", "Porta-systemic shunt", null], ["7 → 61", "Subtotal pancreatectomy", null], ["23 → 100", "Laparoscopic cholecystectomy", "*"], ["23 → 146", "Laparoscopic inguinal herniorrhaphy", "*"], ["23 → 145", "Laparoscopic appendectomy", null], ["23 → 164", "Laparoscopic herniorrhaphy, other than inguinal type", null], ["23 → 93", "Laparoscopy", null], ["1 → 1", "Excision skin / subcutaneous tumor", null], ["1 → 2", "Revision scar", null], ["1 → 3", "Skin graft", null], ["5 → 33", "Entero-enterostomy", "*"], ["5 → 34", "Enterostomy", "*"], ["5 → 153", "Ileostomy", "*"], ["5 → 152", "Jejunostomy", "*"], ["5 → 35", "Small bowel resection", "*"], ["5 → 32", "Lysis adhesion", null], ["8 → 64", "Splenectomy", null], ["8 → 65", "Splenorrhaphy", null], ["4 → 24", "Closure perforation", "*"], ["4 → 25", "Gastrectomy", "*"], ["4 → 148", "Gastro-intestinal anastomosis", "*"], ["4 → 27", "Gastrojejunostomy bypass", "*"], ["4 → 28", "Gastrostomy", "*"], ["4 → 31", "Parietal cell vagotomy", "*"], ["4 → 26", "Radical gastrectomy", "*"], ["4 → 30", "Vagotomy & antrectomy", "*"], ["4 → 29", "Vagotomy & pyloroplasty", "*"], ["24 → 167", "Kidney transplantation (cadaveric)", null], ["24 → 168", "Kidney transplantation (living)", null], ["24 → 166", "Liver transplantation (living)", null], ["24 → 165", "Liver transplantation (OLT)", null], ["11 → 75", "A-V fistula, operation", "*"], ["11 → 76", "A-V shunt", "*"], ["11 → 81", "Abdominal aortic aneurysm, operation", "*"], ["11 → 84", "Carotid endarterectomy", "*"], ["11 → 73", "Embolectomy", "*"], ["11 → 83", "Renovascular disease, operation", "*"], ["11 → 74", "Thrombectomy", "*"], ["11 → 86", "Varicose vein, operation", "*"], ["11 → 82", "Vascular bypass graft", "*"], ["11 → 85", "Vascular trauma, operation", "*"], ["11 → 80", "Visceral Aneurysm, operation", "*"], ["11 → 77", "Cervical sympathectomy", null], ["11 → 169", "Endovascular aneurysm repair (EVAR)", null], ["11 → 79", "First rib resection", null], ["11 → 78", "Lumbar sympathectomy", null], ["11 → 171", "Peripheral angioplasty & stenting", null], ["11 → 170", "Thoracic endovascular aortic repair (TEVAR)", null], ["20 → 138", "Drainage Bartholin abscess", null], ["20 → 140", "Hysterectomy", null], ["20 → 139", "Salphingo-oophorectomy", null], ["18 → 130", "Burr hole craniotomy", null], ["18 → 131", "Intracranial hematoma, operation", null], ["18 → 129", "Skull traction", null], ["17 → 123", "Application plaster cast", null], ["17 → 127", "Carpal tunnel release", null], ["17 → 120", "Closed reduction, fracture / dislocation", null], ["17 → 128", "Fasciotomy", null], ["17 → 125", "Fixation simple finger fracture", null], ["17 → 124", "Hand infection, operation", null], ["17 → 126", "Simple repair tendon injury", null], ["17 → 122", "Skeletal traction", null], ["17 → 121", "Skin traction", null], ["14 → 104", "Anoplasty", null], ["14 → 103", "Circumcision", null], ["14 → 107", "Intussusception, operation", null], ["14 → 101", "Ladd's operation", null], ["14 → 102", "Pyloromyotomy", null], ["14 → 105", "Rectal polypectomy", null], ["14 → 106", "Testicular exploration", null], ["16 → 118", "Care of major burn wound", null], ["16 → 117", "Revision scar", null], ["16 → 119", "Skin graft", null], ["19 → 135", "Median sternotomy", null], ["19 → 137", "Repair injury", null], ["19 → 136", "Rib resection", null], ["19 → 132", "Thoracostomy", null], ["19 → 133", "Thoracotomy", null], ["19 → 134", "Tracheostomy", null], ["15 → 114", "Circumcision", null], ["15 → 108", "Drainage renal / perirenal abscess", null], ["15 → 109", "Exploration & repair KUB injury", null], ["15 → 113", "High ligation spermatic vessels", null], ["15 → 115", "Hydrocelectomy", null], ["15 → 110", "Nephrostomy", null], ["15 → 116", "Orchidectomy", null], ["15 → 111", "Suprapubic cystostomy", null], ["15 → 112", "Vasectomy", null]]
+for(const [code,label] of dictionary)if(!codes.includes(code)){codes.push(code);ops.push(label)}
+const starred=i=>dictionary.some(([c,l,m])=>c===codes[i]&&m==='*'),mark=i=>starred(i)?'<b class=star title="Essential · Value.xlsx">*</b>':''
+const choices=ops.map((o,i)=>i?(starred(i)?'* ':'')+o:o)
+teachers.push('ยังไม่ทราบ')
+let page=0,loaded=false,filter=0,pick=new Set(),active=-1,stage=0,filled=false
+
+
+
+
+
+function go(n){page=n;draw();window.scrollTo(0,0)}
+function table(head,body){return `<article><table><thead><tr>${head.split('|').map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${body}</tbody></table></article>`}
+function draw(){V.lab(page);el('combo12')?.remove();
+
+el('steps').innerHTML=(page===0||page===4||page===5||page===6)?B('01　Full Import','go(0)',page===0?'on':'')+B('02　Team Review','go(4)',page===4?'on':'',!localRows.length)+B('03　Final Review','go(5)',page===5?'on':'',!localRows.length)+B('04　RCST Preview','go(6)',page===6?'on':'',!localRows.length):['Import','Auto Mapping','Review','RCST Assistant'].map((s,i)=>B('0'+(i+1)+'　'+s,'go('+i+')',page===i?'on':'',i>0&&!loaded)).join('')
+el('view').innerHTML=[start4,null,null,null,audit4,final12,page13][page]()}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+function pop(html){modalBox.innerHTML=html;if(!modalBox.open)modalBox.showModal()}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+let localRows=[],bucket=0,offset=0,query='',busy=false
+const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")
+function csvRead(s){
+s=s.replace(/^\uFEFF/,'')
+if(/[\u0000\uFFFD]/.test(s))throw Error('กรุณาบันทึกใหม่เป็น CSV UTF-8')
+let all=[],row=[],v='',quoted=false,closed=false
+function push(){row.push(v);v='';closed=false}
+for(let i=0;i<s.length;i++){
+let c=s[i]
+if(quoted){if(c==='"'){if(s[i+1]==='"'){v+='"';i++}else{quoted=false;closed=true}}else v+=c;continue}
+if(c===','){push();continue}
+if(c==='\r'||c==='\n'){push();if(row.length>1||row[0].trim())all.push(row);row=[];if(c==='\r'&&s[i+1]==='\n')i++;continue}
+if(c==='"'&&!v&&!closed){quoted=true;continue}
+if(c==='"'||closed)throw Error('เครื่องหมายคำพูดไม่สมบูรณ์ที่รายการ '+(all.length+1))
+v+=c
+}
+if(quoted)throw Error('ปิดเครื่องหมายคำพูดไม่ครบ')
+if(row.length||v||closed){push();all.push(row)}
+return all}
+const norm=x=>x.normalize('NFKC').toLowerCase().trim().replace(/\./g,' ').replace(/\s+/g,' ').trim()
+const aliases={'lap chole':'23 → 100','lap cholecystectomy':'23 → 100','laparoscopic chole':'23 → 100','lap appendectomy':'23 → 145','open appendectomy':'22 → 41','egd':'13 → 90','esophagogastroduodenoscopy':'13 → 90','total thyroidectomy':'21 → 142','evar':'11 → 169','tevar':'11 → 170','low anterior resection':'6 → 38','adhesiolysis':'5 → 32'}
+const clues=[
+[/\blc\b|\bcholecystectomy\b/,'23 → 100'],[/\bopen cholecystectomy\b/,'7 → 51'],[/\b(?:lap|laparoscopic) appendectomy\b/,'23 → 145'],[/\bappendectomy\b/,'22 → 41'],[/\b(?:egd|gastroscopy)\b/,'13 → 90'],[/\bpeg\b/,'13 → 99'],[/\bavf\b|arteriovenous fistula/,'11 → 75'],[/\baka\b|above knee/,'12 → 88'],[/\bbka\b|below knee/,'12 → 87'],[/\b(?:tapp|tep)\b/,'23 → 146'],[/\b(?:adhesiolysis|lysis of adhesions)\b/,'5 → 32'],[/\b(?:small bowel|small intestine) resection\b/,'5 → 35'],[/\b(?:stsg|skin graft)\b/,'1 → 3'],[/\btotal thyroidectomy\b/,'21 → 142'],[/\b(?:evar)\b/,'11 → 169'],[/\btevar\b/,'11 → 170']]
+function classify(raw){
+let s=norm(raw),exact=dictionary.filter(([k,name])=>norm(name)===s)
+if(exact.length===1||Object.hasOwn(aliases,s)){let op=codes.indexOf(exact.length?exact[0][0]:aliases[s]);if(op>0)return {kind:1,initial:op,options:[op],why:exact.length?'ตรงทั้งชื่อ':'ตรงคำเรียกในกฎ'}}
+let hits=new Set()
+for(let [re,k] of clues)if(re.test(s))hits.add(codes.indexOf(k))
+for(let [k,name] of dictionary){let w=norm(name);if(w.length>=4&&(' '+s.replace(/[^a-z0-9]+/g,' ')+' ').includes(' '+w+' '))hits.add(codes.indexOf(k))}
+if(hits.has(codes.indexOf('22 → 41'))&&hits.has(codes.indexOf('23 → 145')))hits.delete(codes.indexOf('22 → 41'))
+if(hits.has(codes.indexOf('7 → 51')))hits.delete(codes.indexOf('23 → 100'))
+hits.delete(-1)
+return {kind:hits.size?2:3,initial:0,options:[...hits],why:!s?'ช่องว่าง':hits.size?'พบคำบางส่วน · ตรวจบริบท':'ไม่มีกฎตรงกัน'}}
+const groups5=['V4 ไม่พบคู่','ทรวงอก / ทางเดินหายใจ','หลอดเลือด','ไส้เลื่อน / Mesh','ช่องท้อง','แผล / กระดูก','อื่น ๆ']
+function triage(raw){
+let v=classify(raw)
+if(v.kind!==3)return {...v,group:-1}
+let s=norm(raw)
+function flag(group,why,...pairs){
+let options=pairs.map(k=>codes.indexOf(k)).filter(x=>x>0)
+return {...v,group,why,options,kind:options.length?2:3}}
+if(/vats|thoracotomy|trach[eo]+stomy|tacheostomy|bronchosco/.test(s))return flag(1,'ตรวจขอบเขตตารางเดิม')
+if(/\b(rt|right|lt|left) hemicolectomy\b/.test(s)&&!/extended|subtotal|total|bilateral/.test(s))return flag(4,'ตรวจข้างและขอบเขต',/\b(rt|right) hemi/.test(s)?'6 → 154':'6 → 155')
+if(/spleenectomy/.test(s))return flag(4,'สะกดใกล้เคียง · ตรวจหัตถการหลัก','8 → 64')
+if(/stripping/.test(s)&&/ligation/.test(s)&&/leg|vein|venous/.test(s))return flag(2,'ตรวจว่าเป็น varicose vein หรือไม่','11 → 86')
+if(/\bstent\b/.test(s)&&/\bleg\b/.test(s))return flag(2,'ตรวจตำแหน่งและชนิด stent','11 → 171')
+if(/artery|arterial/.test(s))return flag(2,'ต้องตรวจสาเหตุและชนิดการซ่อม')
+if(/hernio|hernia|mesh/.test(s))return flag(3,'ตรวจตำแหน่ง ชนิด และวิธีผ่าตัด')
+if(/explore ?lap|laparoscop/.test(s))return flag(4,'แยกทางเข้ากับหัตถการหลัก')
+if(/debridement|fasciotomy|fracture/.test(s))return flag(5,'ตรวจขอบเขตตารางเดิม')
+return flag(6,'รายละเอียดไม่พอหรือไม่มีคู่ตรง')}
+function group5(g){query='';filter4(8+g)}
+async function pause5(){
+let a=list4().filter(r=>!r.done&&!r.accepted&&!r.skip&&r.kind===3)
+if(bucket<9||!a.length)return
+if(await ask('พัก '+a.length+' แถวที่ยังไม่มีคำแนะนำในกลุ่มนี้ รวมทุกหน้าตามตัวกรอง? ไม่มีการยืนยันหรือลบเคส')){a.forEach(r=>{r.skip=true;r.paused=true});draw()}}
+function undo5(){list4().filter(r=>r.paused&&r.skip).forEach(r=>{r.skip=r.paused=false});draw()}
+function panel5(){
+let a=localRows.filter(r=>r.group>=0),n=a.filter(r=>r.kind===2).length
+return `<div class=card><b>จาก ${a.length} แถวที่ V4 ไม่พบคู่ · มีคำแนะนำตอนนี้ ${n} แถว</b><p class=sub>จัดกลุ่มจากคำใน a_op เพื่อช่วยค้น ไม่ใช่ข้อสรุปว่าอยู่นอกเกณฑ์ · กดกลุ่มเพื่อดูเฉพาะรายการ</p>
+<div class=bar>${groups5.map((g,i)=>{let count=a.filter(r=>i===0||r.group===i).length;return count?B(g+' '+count,'group5('+i+')',bucket===8+i?'on':''):''}).join('')}</div>
+${bucket>=9&&bucket<15?`<div class=bar style="margin-top:10px">${B('พักทั้งกลุ่มเฉพาะที่ไม่มีคำแนะนำ','pause5()','',!list4().some(r=>!r.done&&!r.accepted&&!r.skip&&r.kind===3))}${B('คืนแถวที่พักเป็นกลุ่ม','undo5()','',!list4().some(r=>r.skip&&r.paused))}</div>`:''}</div>`}
+
+const local6=[
+[/\bblebectomy\b/,'Blebectomy'],
+[/\b(partial )?decortication\b/,'Decortication'],
+[/\bpleural biopsy\b/,'Pleural biopsy'],
+[/\bchest wall reconstruction\b/,'Chest wall reconstruction'],
+[/\b(tracheostomy|trachoestomy|tacheostomy)\b/,'Tracheostomy'],
+[/\b(metastectomy|metastasectomy)\b/,'Metastasectomy'],
+[/\bdebridement\b/,'Debridement'],
+[/\bfasciotomy\b/,'Fasciotomy'],
+[/\b(intra[- ]?op(erative)? )?angiogram\b/,'Angiography'],
+[/\bhepatorrhaphy\b/,'Hepatorrhaphy'],
+[/\bduodenectomy\b/,'Duodenectomy'],
+[/\bperihepatic packing\b/,'Perihepatic packing'],
+[/\btemporary abdominal closure\b/,'Temporary abdominal closure'],
+[/\bclosed reduction\b/,'Closed reduction'],
+[/\b(radical )?nephrectomy\b/,'Nephrectomy'],
+[/\b(remove|removal of) tenckhoff catheter\b/,'Tenckhoff catheter removal'],
+[/\bherniotomy\b/,'Herniotomy'],
+[/\bhernioplasty\b/,'Hernioplasty'],
+[/\b(artery ligation|ligate [a-z ]{1,40}artery)\b/,'Arterial ligation'],
+[/\brepair [a-z ]{0,36}artery\b/,'Arterial repair'],
+[/\btracheotomy\b/,'Tracheotomy']]
+function enrich6(raw,dx=''){
+let m=triage(raw),s=norm(raw),x=norm(dx),base=m.kind
+let local=local6.filter(([re])=>re.test(s)).map(([,name])=>name)
+let hint='',pair='',note=''
+const neg=/\b(no|not|without|possible|suspected|suspect|exclude|denies|history|planned|cancelled|r\/o|rule out|previous|prior|aborted|s\/p)\b|[?]|สงสัย|ปฏิเสธ/
+if(neg.test(s))return {...m,base,local:[],kind:3,initial:0,options:[],hint:'',note:'ตรวจคำปฏิเสธหรือแผนผ่าตัด',why:'ต้องอ่านบริบท'}
+if(base===3&&!neg.test(x)){
+if(/\bherni(otomy|oplasty|orrhaphy|a repair)\b/.test(s)&&!/\b(lap|laparoscopic|tapp|tep|robotic)\b/.test(s)){
+if(/\bindirect inguinal hernia\b/.test(x)&&!/\bdirect\b/.test(x)){pair='9 → 67';hint='Dx ระบุ indirect inguinal hernia'}
+else if(/\bdirect inguinal hernia\b/.test(x)&&!/\bindirect\b/.test(x)){pair='9 → 163';hint='Dx ระบุ direct inguinal hernia'}
+else if(/\biih\b/.test(x))note='พบ IIH · ยืนยันความหมายก่อนเลือกรหัส'
+}
+if(/\bmesh\b/.test(s)&&/\b(ventral|incisional) hernia\b/.test(x)&&!/\b(laparoscopic|tapp|tep)\b/.test(s)){pair='9 → 68';hint='Mesh + Dx ไส้เลื่อนผนังหน้าท้อง · ยืนยันว่าซ่อมจริง'}
+if(/\bartery\b/.test(s)&&/\b(ligation|ligate|repair)\b/.test(s)&&/\b(vascular|arterial|artery) inj(ury)?\b/.test(x)){pair='11 → 85';hint='ทำหัตถการหลอดเลือด + Dx ระบุ vascular injury'}
+if(/\bexplore ?lap\b/.test(s)&&/\b(blunt|penetrating|trauma|injury)\b/.test(x)){pair='10 → 71';hint='Explore lap + Dx บาดเจ็บ · ตรวจว่าเป็น laparotomy และเลือกหัตถการหลัก'}
+}
+if(pair&&codes.indexOf(pair)>0)m={...m,kind:2,options:[codes.indexOf(pair)],why:'Dx ช่วยเสนอ'}
+return {...m,base,local,hint,note,why:note||m.why}}
+const filters6=['รู้ชื่อ · รอรหัส','ยังไม่ชัด','Dx ช่วยเพิ่ม','คำย่อรอตรวจ','รับชื่อไว้แล้ว']
+function isLocal6(r){return r.kind===3&&r.local.length>0}
+function localFilter6(r,b){return [isLocal6(r),r.kind===3&&!r.local.length,!!r.hint,r.note.startsWith('พบ IIH'),!!r.accepted][b-15]}
+function show6(r){
+return `${r.local.length?`<div class=loc><small>ชื่อที่พบ · ตรวจบริบท</small><br>${r.local.map(esc).join(' · ')}</div>`:''}${r.hint?`<div class=tag>${r.hint}</div>`:''}${r.note?`<div class=warn>${r.note}</div>`:''}${r.dx?`<details><summary>ดู Dx</summary>${esc(r.dx)}</details>`:''}`}
+function accept6(i){let r=localRows[i];if(!isLocal6(r)||r.op)return;r.accepted=!r.accepted;r.skip=r.paused=false;draw()}
+function summary6(){
+let cnt=f=>localRows.filter(f).length,total=localRows.length,old=cnt(r=>r.base!==3),now=cnt(r=>r.kind!==3),local=cnt(isLocal6)
+return `<div class="card compare"><div class=eyebrow>V5 → V6　 /　 ผลก่อนแก้ไข</div><h2>มีรหัสให้ตรวจ ${old} → ${now} จาก ${total} แถว</h2><p>มี Dx ${cnt(r=>r.dx.trim())} แถว · รู้ชื่ออย่างน้อยหนึ่งหัตถการ แต่ยังไม่มีรหัสเสนอ ${local} · ยังไม่ชัด ${total-now-local}</p><div class=bar>${filters6.map((name,i)=>B(name+' '+cnt(r=>localFilter6(r,i+15)),`query=String();filter4(${15+i})`,bucket===15+i?'on':'')).join('')}</div><p class=sub>Dx ให้คำแนะนำเท่านั้น · รอรหัสหมายถึงยังจับคู่กับตารางเดิมไม่ได้ ไม่ได้แปลว่า RCST ไม่มีรหัส · ชื่อที่พบอาจเป็นเพียงส่วนหนึ่งของเคส</p></div>`}
+
+function parseClean(text){
+let [h,...a]=csvRead(text)
+if(!h||!a.length)throw Error('ไม่มีแถวข้อมูล')
+h=h.map(x=>x.trim().toLowerCase())
+if(!h.includes('a_op')||new Set(h).size!==h.length||h.some(x=>!['ลำดับ','อายุ','เพศ','วันที่','a_op','dx','surgeon'].includes(x)))throw Error('รับเฉพาะ Clean CSV ที่มี a_op และไม่มีหัวซ้ำหรือคอลัมน์นอกชุดที่กำหนด')
+if(a.length>10000)throw Error('รองรับครั้งละ 10,000 แถว')
+let j=h.indexOf('a_op'),seen=new Set()
+return a.map((row,i)=>{
+if(row.length!==h.length)throw Error('จำนวนช่องไม่ตรงหัวตารางที่รายการ '+(i+1)+' · ตรวจ comma และเครื่องหมายคำพูด')
+let key=JSON.stringify(row),dup=seen.has(key);seen.add(key)
+let raw=row[j],dx=row[h.indexOf('dx')]||'',m=enrich6(raw,dx)
+return {...extra13(row,h),...m,...screen7(raw,dx,m,dup),...team9(row[h.indexOf("surgeon")]),i,raw,dx,dup,op:m.initial,done:false,skip:false}
+})}
+const [header8,sub8]=[["ลำดับ", "HN", "TXN", "ชื่อ - สกุล", "อายุ", "เพศ", "สิทธิการรักษา", "รพ หลัก", "pid", "วันที่", "เริ่ม", "สิ้นสุด", "ห้อง", "แผนก", "หอผู้ป่วย", "a_op", "pp_op", "Dx", "Surgeon", "Anes_doc", "Anes_scrub", "icd9", "icd9 name", "icd10", "icd10 name", "ค่า dru", "ค่า lab", "ค่า rad", "ค่า etc", "รวม", "adm", "d_c", "surg", "surg", "surg", "surg", "surg", "surg", "surg", "surg", "surg", "surg", "surg"], ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "gi", "vascular", "hbp", "hnb", "chest", "cvt", "neuro", "uro", "plastic", "pediatric", "trauma"]]
+let report8=''
+function fail8(s){let e=new Error(s);e.safe8=true;throw e}
+const tidy8=x=>String(x??'').replace(/[\s\u200b\ufeff]+/g,'').toLowerCase()
+function corrupt13(v){
+return /[\uFFFD\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]|(?:เ[ธน][\s\S]){3}|(?:à[¸¹].){2}/.test(v)
+}
+function decode13(bytes,choice='auto'){
+const decode=e=>new TextDecoder(e).decode(bytes)
+if(bytes[0]===255&&bytes[1]===254)return [decode('utf-16le'),'UTF-16LE']
+if(bytes[0]===254&&bytes[1]===255)return [decode('utf-16be'),'UTF-16BE']
+const utf=decode('utf-8')
+if(choice==='UTF-8'||(choice==='auto'&&!utf.includes('\uFFFD')))return [utf,'UTF-8']
+const tis=choice==='TIS-620'||(choice==='auto'&&/charset\s*=\s*["']?tis[-_]?620/i.test(utf.slice(0,8192)))
+const legacy=decode('windows-874')
+if(choice==='auto'){
+let thai=(utf.match(/[ก-๛]/g)||[]).length,bad=(utf.match(/\uFFFD/g)||[]).length
+if(thai>=3&&(thai>bad*2||corrupt13(legacy)&&/(?:เ[ธน].){3}/.test(legacy)))return [utf,'UTF-8 · มีไบต์ผิดรูปแบบ']
+}
+return [legacy,tis?'TIS-620':'Windows-874']
+}
+function html8(bytes,choice){
+let [s,encoding]=decode13(bytes,choice)
+if(!/<table[\s>]/i.test(s))fail8('ไม่พบตาราง HTML ที่อ่านได้ · ตรวจรูปแบบไฟล์')
+const t=document.createElement('template')
+t.innerHTML=s
+let tables=[...t.content.querySelectorAll('table')]
+return {kind:'HTML .xls · '+encoding,sheets:tables.map(table=>{
+let grid=[],span=[]
+if(table.rows.length>10030)fail8('ตารางยาวเกิน 10,000 รายการ')
+for(let tr of table.rows){
+let row=[],held=span.map(n=>n>0)
+row.block=new Set()
+held.forEach((v,k)=>{if(v)row.block.add(k)})
+span=span.map(n=>Math.max(0,n-1))
+for(let c of tr.cells){
+while(held[row.length])row.push('')
+let height=c.rowSpan||table.rows.length
+for(let j=0;j<c.colSpan;j++){
+let k=row.length+j
+if(held[k])row.overlap=true
+if(height>1)span[k]=height-1
+if(height>1||c.colSpan>1||c.querySelector('table'))row.block.add(k)
+}
+if(row.length+c.colSpan>256)fail8('จำนวนคอลัมน์ผิดรูปแบบ')
+c=c.cloneNode(true);for(let nested of c.querySelectorAll('table,script,style'))nested.remove();for(let br of c.querySelectorAll("br"))br.replaceWith("\n");row.push(c.textContent.trim());for(let j=1;j<c.colSpan;j++)row.push('')
+}
+while(held[row.length])row.push('');if(held.slice(row.length).some(Boolean))row.overlap=true;grid.push(row)}
+return grid})}}
+function binary8(bytes){
+let book=XLSX.read(bytes,{type:'array',dense:true,cellHTML:false,cellText:false,cellFormula:true,bookVBA:false})
+return {kind:'Excel .xls · BIFF',sheets:book.SheetNames.map(name=>{
+let sh=book.Sheets[name]
+if(!sh['!ref'])return []
+let end=XLSX.utils.decode_range(sh['!ref']).e
+if(end.r>10030||end.c>255)fail8('ชีตเกินขนาดที่รองรับ · กรุณาแบ่งไฟล์')
+const grid=Array.from({length:end.r+1},(_,i)=>Array.from({length:end.c+1},(_,j)=>{
+let c=sh['!data']?.[i]?.[j]||sh[XLSX.utils.encode_cell({r:i,c:j})]
+if(c?.f||c?.t==='e')return '\u0000FORMULA'
+return String(c?.v??'').trim()}))
+for(let m of sh['!merges']||[]){
+if(m.s.r===m.e.r&&m.s.c===m.e.c)continue
+for(let i=m.s.r;i<=Math.min(m.e.r,end.r);i++){
+let blocked=grid[i].block??=new Set()
+for(let k=m.s.c;k<=Math.min(m.e.c,end.c);k++)blocked.add(k)
+}}
+grid.date1904=!!book.Workbook?.WBProps?.date1904;return grid})}}
+function import8(bytes,onGrid,choice){
+const isBin=[208,207,17,224,161,177,26,225].every((v,i)=>bytes[i]===v)
+let {kind,sheets}=isBin?binary8(bytes):html8(bytes,choice)
+if(onGrid)onGrid(sheets,kind,isBin);return extract12(sheets,kind,isBin)}
+function extract12(sheets,kind,isBin,manual,configOnly=false){
+const key=x=>tidy8(x).normalize('NFKC').replace(/[\u00ad\u200e\u200f\u0000]/g,'').replace(/[_\-.\u200c\u200d\u2060:]/g,'')
+const req=['aop','dx','surgeon'],labels=['a_op','Dx','Surgeon']
+let hits=[],best=null
+for(let grid of sheets)grid.slice(0,100).forEach((row,i)=>{
+let cols=row.map(key),counts=req.map(k=>cols.filter(c=>c===k).length),score=counts.filter(Boolean).length
+if(!best||score>best.score)best={score,counts,i,width:row.length}
+if(score===3)hits.push({grid,i,counts,cols,width:row.length})})
+if(manual){
+let {grid,start,end,width,idx}=manual
+return rows12(grid,start,end,width,...idx,isBin,kind+' · แถว '+(start+1)+'–'+end+' · a_op / Dx / Surgeon = '+idx.map(n=>XLSX.utils.encode_col(n)).join(' / '))}
+if(!hits.length){
+if(!best||!best.score)fail8(kind+' · ไม่พบหัว a_op, Dx, Surgeon ใน 100 แถวแรก')
+fail8(kind+' · หัวแถว '+(best.i+1)+' มี '+best.width+' ช่อง · ขาด '+labels.filter((_,j)=>!best.counts[j]).join(', '))}
+if(hits.length!==1)fail8('พบหัวครบหลายชุด · กรุณาแยกตารางก่อน')
+let {grid,i,counts,cols,width}=hits[0]
+if(counts.some(n=>n!==1))fail8('หัวซ้ำ: '+labels.filter((_,j)=>counts[j]!==1).join(', ')+' · ไม่เดาตำแหน่ง')
+let [op,diag,team]=req.map(k=>cols.indexOf(k)),next=grid[i+1]||[]
+let parts=next.map(key).filter(Boolean),hasSub=parts.length>=2&&parts.every(v=>sub8.slice(32).map(key).includes(v))
+const info=kind+' · หัวแถว '+(i+1)+' · '+width+' ช่อง · a_op '+XLSX.utils.encode_col(op)+' / Dx '+XLSX.utils.encode_col(diag)+' / Surgeon '+XLSX.utils.encode_col(team)
+let start=i+(hasSub?2:1),end=grid.length
+while(start<end&&!grid[start].some(tidy8))start++
+while(end>start&&(!grid[end-1].some(tidy8)||footer13(grid[end-1])))end--
+if(configOnly)return {grid,start,end,width,idx:[op,diag,team],info}
+return rows12(grid,start,end,width,op,diag,team,isBin,info)}
+function footer13(row){
+let a=row.find(tidy8)||''
+return /^(?:รวม(?:ทั้งหมด|ทั้งสิ้น|ยอด|จำนวน)?|สรุป(?:ยอด)?|(?:grand\s*)?total)(?:\s*[:：]?\s*[\d, .]+(?:ราย|เคส|cases?)?)?$/i.test(a.trim())
+}
+function rows12(grid,start,end,width,op,diag,team,isBin,info){
+let seen=new Set(),items=[],issues=[],blank=0
+let heads=grid.slice(0,Math.min(start,100)).map(r=>r.map(tidy8)).filter(r=>r[op]==='a_op'&&r[diag]==='dx'&&r[team]==='surgeon')
+let extraHead=heads.length===1?heads[0]:[]
+for(let p=start;p<end;p++){
+let row=grid[p],cols=[op,diag,team],bad=why=>issues.push({n:p+1,why})
+if(!row.some(tidy8)&&!cols.some(k=>row.block?.has(k))){blank++;continue}
+if(footer13(row)){bad('แถวสรุป');continue}
+if(row.overlap||row.length!==width){bad('โครงสร้างไม่ตรง · พบ '+row.length+' จาก '+width+' ช่อง');continue}
+let blocked=cols.filter(k=>row.block?.has(k))
+if(blocked.length){bad('เซลล์รวมหรือซ้อนที่ '+blocked.map(k=>XLSX.utils.encode_col(k)).join(', '));continue}
+let raw=row[op],dx=row[diag]
+if(cols.some(k=>row[k]==='\u0000FORMULA')){bad('สูตรหรือข้อผิดพลาดของ Excel');continue}
+if(cols.some(k=>corrupt13(row[k]))){bad('อักขระผิดปกติ · ตรวจรหัสภาษา');continue}
+if(!tidy8(raw)){bad('ไม่มี Operation');continue}
+if(/^(a_?op|operation|procedure)$/i.test(raw)||/^surgeon$/i.test(row[team])){bad('อาจเป็นหัวตาราง');continue}
+let key=JSON.stringify(row),dup=seen.has(key);seen.add(key)
+let m=enrich6(raw,dx),q=screen7(raw,dx,m,dup)
+items.push({...extra13(row,extraHead,isBin,grid.date1904),...m,...q,...team9(row[team]),i:items.length,sourceRow:p+1,raw,dx,dup})
+}
+if(items.length>10000)fail8('รองรับสูงสุด 10,000 แถว')
+return {items,issues,blank,info:info+' · อ่านได้ '+items.length+' · แยกตรวจ '+issues.length+' · ว่าง '+blank}}
+let issues13=[]
+function queue13(issues){
+if(!issues.length)return ''
+return '<details style="margin:12px 0;padding:12px;background:#fff4da;color:#673d08;border-radius:12px"><summary style="cursor:pointer">ยังไม่ได้นำเข้า '+issues.length+' แถว · ดูสาเหตุ</summary><p>ตรวจเลขแถวในตารางต้นทาง แก้ไฟล์สำเนาแล้วนำเข้าใหม่ก่อนเริ่มตรวจทีม</p><div style="max-height:220px;overflow:auto">'+issues.map(x=>'<div>แถว '+x.n+' · '+esc(x.why)+'</div>').join('')+'</div></details>'
+}
+function manual12(sheets,kind,isBin,bytes,choice='auto',restore){
+let auto,warning=''
+try{auto=extract12(sheets,kind,isBin,null,true)}catch(e){warning=e.safe8?e.message:'เลือกตำแหน่งเอง'}
+const list=sheets.map((grid,i)=>{
+let widths=new Map()
+grid.forEach(r=>{if(r.length>=3&&r.some(tidy8))widths.set(r.length,(widths.get(r.length)||0)+1)})
+let width=[...widths].sort((a,b)=>b[1]-a[1])[0]?.[0]||0
+if(auto?.grid===grid)return {grid,i,width:auto.width,rank:Infinity};return {grid,i,width,rank:(widths.get(width)||0)*Math.min(width,43)}
+}).filter(x=>x.width).sort((a,b)=>b.rank-a.rank)
+if(!list.length){el('err').textContent+=' · ไม่พบแถวข้อมูลที่แยกช่องได้ ลองเปิดใน Excel แล้ว Save As → Excel 97–2003 Workbook (.xls)';return}
+const box=document.createElement('section');box.id='pick12';box.className='card';el('err').closest('.grid').before(box)
+box.innerHTML=`<h2 id=heading16>เลือกข้อมูลจากไฟล์</h2><p id=help16>เลือกคอลัมน์ที่ตรงกับข้อมูล แล้วกดดูตัวอย่าง</p>
+<div id="preview12" style="overflow:auto;overflow-wrap:anywhere"></div>
+<div class=flex16><button id="apply12" disabled>ตรวจทีมผ่าตัด →</button><button id="cancel12">เลือกไฟล์อื่น</button></div>
+<details id="adjust16"><summary>ชื่ออ่านไม่ออกหรือข้อมูลผิดช่อง?</summary>
+<div id="notice13"></div><p><span class="tag" id="format13"></span> <label id="encWrap">รหัสภาษา <select id="enc13"><option value="auto">อัตโนมัติ</option><option>UTF-8</option><option>Windows-874</option><option>TIS-620</option></select></label></p>
+<p>ตรวจตำแหน่งกับต้นฉบับก่อนยืนยัน · นับแถวจาก 1 ภายในตารางที่เลือก ข้ามหัวตารางและตัดแถวสรุปออก</p>
+<select id="sheet12" aria-label="ตาราง"></select>
+<div style="display:flex;flex-wrap:wrap;gap:12px;margin:16px 0">
+<label>แถวข้อมูลแรก<br><input id="first12" type=number min=1 style="width:95px"></label>
+<label>แถวสุดท้าย<br><input id="end12" type=number min=1 style="width:95px"></label>
+<label>Operation<br><select id="op12"></select></label>
+<label>Dx<br><select id="dx12"></select></label>
+<label>Surgeon<br><select id="team12"></select></label></div>
+<p id="status12" role=alert></p><button id="view12">ดูตัวอย่างอีกครั้ง</button></details>`
+const sel=el('sheet12'),first=el('first12'),last=el('end12'),fields=['op12','dx12','team12'].map(el),msg=el('status12'),view=el('preview12'),apply=el('apply12')
+list.forEach(({grid,i,width},n)=>sel.add(new Option('ตาราง '+(i+1)+' · '+grid.length+' แถว · ส่วนใหญ่ '+width+' ช่อง',n)))
+let enc=el('enc13'),ready,custom=false
+el('format13').textContent=kind
+el('notice13').textContent=warning||'พบหัวตาราง · ตรวจชื่อภาษาไทยและช่วงแถวก่อนนำเข้า'
+el('encWrap').hidden=isBin||kind.includes('UTF-16')
+enc.value=choice
+enc.onchange=()=>{
+try{
+let result=html8(bytes,enc.value)
+if(!result.sheets.some(g=>g.some(r=>r.length>=3)))fail8('ไม่พบตาราง')
+let next=enc.value,prior=custom?{i:list[+sel.value].i,start:first.value,end:last.value,idx:fields.map(f=>f.value)}:null
+box.remove();manual12(result.sheets,result.kind,false,bytes,next,prior)
+}catch(e){enc.value=choice;msg.textContent='อ่านไม่ได้ด้วยรหัสนี้ · ยังคงใช้ค่าเดิม'}}
+function clear(){ready=null;apply.disabled=true;el('heading16').textContent='เลือกข้อมูลจากไฟล์';el('help16').textContent='เลือกคอลัมน์ที่ตรงกับข้อมูล แล้วกดดูตัวอย่าง';el('adjust16').open=true;view.replaceChildren();msg.textContent=''}
+function init(){
+clear();custom=false
+let {width,grid}=list[+sel.value],known=auto?.grid===grid
+let n=grid.findIndex(r=>r.length===width&&r.some(tidy8)),end=grid.length
+while(end>0&&(!grid[end-1].some(tidy8)||footer13(grid[end-1])))end--
+first.value=known?auto.start+1:n+1;last.value=known?auto.end:end
+fields.forEach((f,j)=>{f.replaceChildren();for(let k=0;k<width;k++)f.add(new Option(XLSX.utils.encode_col(k),k));f.value=known?auto.idx[j]:width>=19?[15,17,18][j]:j})
+if(known&&auto.end>auto.start)el('view12').click()
+else msg.textContent=known?'อ่านหัวตารางสำเร็จ · ไม่มีแถวข้อมูล':'กรุณาเลือกแถวแรกและตรวจตำแหน่งเอง'
+}
+function config(){
+let {grid,width}=list[+sel.value],start=+first.value-1,end=+last.value,idx=fields.map(f=>+f.value)
+if(!Number.isInteger(start)||!Number.isInteger(end)||start<0||start>=end||end>grid.length)fail8('ตรวจช่วงแถวอีกครั้ง')
+if(new Set(idx).size!==3)fail8('เลือก 3 คอลัมน์ที่ไม่ซ้ำกัน')
+return {grid,start,end,width,idx}
+}
+sel.onchange=()=>{init();custom=true};[first,last,...fields].forEach(f=>f.oninput=()=>{custom=true;clear()})
+el('cancel12').onclick=()=>box.remove()
+let checked=''
+el('view12').onclick=()=>{
+clear()
+try{
+let {grid,start,end,width,idx}=config()
+ready=extract12([],kind,isBin,{grid,start,end,width,idx})
+msg.textContent=ready.info+' · นอกช่วง '+(grid.length-end+start)+' แถว (รวมหัวตาราง)'
+view.innerHTML=queue13(ready.issues)
+if(!ready.items.length){el('heading16').textContent='ยังอ่านเคสไม่ได้';if(!ready.issues.length)msg.textContent+=' · ไม่พบเคส';return}
+let table=document.createElement('table')
+let h=table.insertRow()
+for(let label of ['แถว','หัตถการ','การวินิจฉัย','ทีมผ่าตัด'])h.appendChild(document.createElement('th')).textContent=label
+for(let item of ready.items.slice(0,3)){
+let tr=table.insertRow()
+for(let v of [item.sourceRow,...idx.map(k=>grid[item.sourceRow-1][k]||'—')])tr.insertCell().textContent=String(v).slice(0,160)
+}
+for(let tr of [...table.rows].slice(1))for(let td of tr.cells)td.dataset.l=h.cells[td.cellIndex].textContent
+view.append(table)
+el('heading16').textContent='อ่านได้ '+ready.items.length+' เคส'
+el('help16').textContent='ลองดู '+Math.min(3,ready.items.length)+' เคสแรก ถ้าหัตถการและชื่อทีมอ่านถูกต้อง ไปตรวจทีมต่อได้เลย'
+el('adjust16').open=false
+checked=[sel.value,start,end,...idx].join();apply.disabled=false
+}catch(e){msg.textContent=e.safe8?e.message:'ตรวจตำแหน่งอีกครั้ง'}}
+apply.onclick=async()=>{
+try{let cfg=config()
+if(!ready||checked!==[sel.value,cfg.start,cfg.end,...cfg.idx].join())return clear()
+if(ready.issues.length&&!await ask('แยกไว้ '+ready.issues.length+' แถว · นำเข้าเฉพาะ '+ready.items.length+' แถวที่อ่านได้?'))return
+accept12(ready)
+}catch(e){msg.textContent=e.safe8?e.message:'อ่านช่วงนี้ไม่ได้'}}
+if(restore&&list.some(x=>x.i===restore.i&&restore.idx.every(v=>+v<x.width))){
+sel.value=list.findIndex(x=>x.i===restore.i)
+init();custom=true;first.value=restore.start;last.value=restore.end
+fields.forEach((f,j)=>f.value=restore.idx[j])
+el('view12').click()
+}else init()
+box.scrollIntoView()
+}
+async function accept12(result){
+if(localRows.length&&!await ask('ล้างผลเดิมและเริ่มชุดใหม่?'))return
+V.newFile();issues13=result.issues||[];localRows=result.items;report8=result.info;reset10();bucket=localRows.some(r=>fit9(r,0))?0:5;order9=0;offset=0;query='';go(4)}
+async function readLocal(file){
+if(!file||busy)return
+el('pick12')?.remove();let err=el('err');err.textContent='กำลังตรวจรูปแบบ…';busy=true
+try{
+if(!/\.(csv|xls)$/i.test(file.name)||file.size>10000000)fail8('เลือกไฟล์ .xls หรือ .csv ไม่เกิน 10 MB')
+let full=/\.xls$/i.test(file.name)
+if(full){
+let bytes=new Uint8Array(await file.arrayBuffer()),bin=[208,207,17,224,161,177,26,225].every((v,i)=>bytes[i]===v)
+let parsed=bin?binary8(bytes):html8(bytes)
+err.textContent='';manual12(parsed.sheets,parsed.kind,bin,bytes)
+}else accept12({items:parseClean(await file.text()),info:'Clean CSV · ทีมตามข้อมูลที่พบ'})
+}catch(e){err.textContent=e.safe8||/\.csv$/i.test(file.name)?e.message:'อ่านไฟล์ไม่ได้ · ตรวจว่าเป็น .xls ที่ไม่เข้ารหัส หรือ HTML แบบตาราง'}finally{busy=false}}
+
+function start4(){return '<div class="grid intro" style="display:block"><h2>เตรียมเคสจากโรงพยาบาล</h2><p>เลือกไฟล์ Excel (.xls) หรือ Clean CSV</p><label class=fileBtn>เลือกไฟล์จากเครื่อง<input hidden type=file accept=".xls,.csv" onchange="readLocal(this.files[0]);this.value=String()"></label><p id=err role=alert></p>'+'</div>'}
+
+function screen7(raw,dx,m,dup){
+let s=norm(raw),x=norm(dx),hits=m.options.filter(starred),why='',cat=3
+if(hits.length){
+cat=m.kind===1?0:1
+why=m.hint||m.why
+if(/\b(colostomy|ileostomy|stoma)\b/.test(s)&&/\b(clos(e|ure)|reversal|take ?down|revision)\b/.test(s)){cat=2;why='ตรวจการปิดหรือแก้ไข stoma ไม่เท่ากับการสร้าง'}
+else if(dup||m.options.length>1){cat=2;why=dup?'ข้อมูลซ้ำทั้งแถว':'มีหลายตัวเลือก'}
+}else{
+if(/\bhernio(plasty|tomy|rrhaphy)\b/.test(s)&&/\biih\b/.test(x))why='Dx ใช้ IIH · ตรวจชนิดไส้เลื่อน'
+else if(/\b(hepatectomy|hepatic resection)\b/.test(s))why='ตรวจขอบเขตการตัดตับและหัตถการหลัก'
+else if(/\b(artery|arterial)\b/.test(s)&&/\b(ligat(e|ion)|repair)\b/.test(s)&&/\b(injury|trauma)\b/.test(x))why='ตรวจความเกี่ยวข้องกับ vascular trauma'
+if(why)cat=2
+}
+return {cat,hits,reason:why||'ยังไม่พบหลักฐานพอในรายการติดดาว',decision:null}}
+const names7=['ตรงทั้งชื่อ / alias','มีคำแนะนำ *','ตรวจเพิ่ม','พักไว้ก่อน','คิวตรวจ','รับเป็น Essential','ยังสรุปไม่ได้','ทั้งหมด','เลือกต่างจากที่เสนอ','ไม่เข้าเกณฑ์รอบนี้']
+const starIDs=ops.map((_,i)=>i).filter(starred)
+function decide7(i,v){if(v!==null&&v!==-1&&v!==0&&!starIDs.includes(v))return;let r=localRows[i];let old=op9(r);r.decision=v;if(old!==op9(r)){if(edits13.has(i)){let e=edits13.get(i);e.sig=[op9(r),r.me,r.role9,r.mentor].join(':');e.note='';e.omit=true}r.checked9=r.selected9=false;notice10='เปลี่ยนหัตถการแล้ว · เก็บข้อมูลทีมเดิมไว้ โปรดตรวจบทบาทและอาจารย์ก่อนยืนยัน'}modalBox.close();draw()}
+let frozen12=null,focus12=null
+const cats12={"0": "N/A", "1": "Skin and subcutaneous tissue", "2": "Breast & endocrine", "3": "Esophagus & diaphragm", "4": "Stomach", "5": "Small intestine", "6": "Colon, rectum, anus", "7": "Hepatobiliary & pancreas", "8": "Spleen", "9": "Abdominal wall", "10": "Abdominal cavity", "11": "Vascular", "12": "Amputation", "13": "Endoscopy", "14": "Pediatric surgery", "15": "Urology", "16": "Plastic surgery", "17": "Orthopaedics", "18": "Neuro surgery", "19": "Thoracic surgery", "20": "Gynecology", "21": "Head & neck", "22": "Appendix", "23": "Laparoscopy", "24": "Transplantation"}
+const category12=k=>cats12[parseInt(codes[k])]||'อื่น ๆ'
+function find7(i,q){
+let r=localRows[i],g=el('cat12').value,txt=norm(q)
+let keys=starIDs.filter(k=>(!g||category12(k)===g)&&norm(ops[k]).includes(txt))
+let likely=keys.filter(k=>r.hits.includes(k)),other=keys.filter(k=>!likely.includes(k))
+let btn=k=>B(esc(ops[k])+' *','decide7('+i+','+k+')','option4')
+el('res4').innerHTML=(likely.length?'<h3>น่าจะตรง · ตรวจอีกครั้ง</h3>'+likely.map(btn).join(''):'')+[...new Set(other.map(category12))].sort().map(c=>'<h3>'+esc(c)+'</h3>'+other.filter(k=>category12(k)===c).map(btn).join('')).join('')||'ไม่พบหัตถการในหมวดนี้'}
+function choose7(i){
+let r=localRows[i]
+pop(`<div class=bar><b>แถว ${r.sourceRow??i+1} · หัตถการหลัก *</b>${B('ปิด','modalBox.close()','push')}</div>
+<p class=source>${esc(r.raw)}</p><p>Dx · ${esc(r.dx||'—')}</p><small>${esc(r.reason)} · คงชื่อ บทบาท และอาจารย์ไว้ · หากเปลี่ยนหัตถการ ให้ตรวจและยืนยันอีกครั้ง</small>
+<div class=bar><input type=search id=q4 class=search4 placeholder="ค้นหาหัตถการ" oninput="find7(${i},this.value)">
+<select id=cat12 onchange="find7(${i},el('q4').value)"><option value="">ทุกหมวด</option>${[...new Set(starIDs.map(category12))].sort().map(c=>'<option>'+esc(c)+'</option>').join('')}</select></div>
+<div id=res4 style="overflow:auto;max-height:44vh"></div>
+<div class=bar>${B('ไม่เข้าเกณฑ์รอบนี้','decide7('+i+',0)')}${B('ยังสรุปไม่ได้','decide7('+i+',-1)')}${B('คืนค่า','decide7('+i+',null)')}</div>`)
+find7(i,'');el('q4').focus()}
+const fold121=v=>clean11(v).replace(/[\u0e48-\u0e4b]/g,'')
+function similarity121(a,b){
+if(!a||!b)return 0
+if(a===b)return 1
+const n=Math.max(a.length,b.length)
+if(Math.min(a.length,b.length)<4||n>80||Math.abs(a.length-b.length)>n/4)return 0
+let prev=Array.from({length:b.length+1},(_,i)=>i)
+for(let i=1;i<=a.length;i++){
+let row=[i]
+for(let j=1;j<=b.length;j++)row[j]=Math.min(prev[j]+1,row[j-1]+1,prev[j-1]+(a[i-1]!==b[j-1]?1:0))
+prev=row}
+return 1-prev[b.length]/n}
+function search121(s,q){
+let a=fold121(s),b=fold121(q)
+if(a.includes(b))return true
+return b.length>=4&&[a,...s.trim().split(/\s+/).map(fold121)].some(x=>similarity121(x,b)>=.75)}
+function suggest12(r,t){if(!t.code||display61(t)!==t.name)return 0;
+if(same11(r,t.id))return 0
+let first=fold121(t.name.split(/\s/)[0]),full=fold121(t.name),best=0
+for(let j=0;j<r.people.length;j++){
+if(j+1===r.me)continue
+let p=r.people[j],a=fold121(p)
+if(clean11(p)===clean11(t.name))return 2
+if(a.length<3)continue
+let score=Math.max(similarity121(a,full),similarity121(a,first))
+if(score>=.75)best=Math.max(best,score)}
+return best}
+function pick11(r){
+let t=teacher11(r.mentor),i=r.i
+let best=!r.mentor?faculty11.filter(x=>suggest12(r,x)).sort((a,b)=>suggest12(r,b)-suggest12(r,a)):[]
+return `<button class=mentor style="width:100%;text-align:left" ${r.checked9?'disabled':''} onclick="picker12(${i},this)">${esc(name11(r.mentor))} ▾</button>
+${t?'<small>'+(found11(r,t)?'ชื่อตรงกับทีม':'เลือกจากรายชื่อ')+'</small>':r.mentor<0?'<small>พักไว้ · เลือกภายหลัง</small>':best.length?'<small>น่าจะตรง · กดเพื่อเลือก</small>'+best.slice(0,3).map(x=>B(esc(display61(x))+(suggest12(r,x)<2?' (ชื่อใกล้เคียง)':''),'set11('+i+','+x.id+')','link')).join(''):''}`}
+function picker12(i,b){
+let r=localRows[i],list=faculty11.filter(t=>!same11(r,t.id))
+let box=document.createElement('div');box.id='combo12';box.className='card';box.style.cssText='position:fixed;z-index:1500;width:min(345px,96vw);padding:12px;box-shadow:0 8px 38px #102b4140'
+let rect=b.getBoundingClientRect()
+box.style.left=Math.max(4,Math.min(rect.left,innerWidth-350))+'px'
+box.style.top=Math.max(4,Math.min(rect.bottom,innerHeight-390))+'px'
+box.innerHTML='<input type=search class=search4 placeholder="พิมพ์ชื่ออาจารย์" style="width:100%"><div style="max-height:min(300px,60vh);overflow:auto"></div>'
+document.body.append(box)
+let field=box.firstChild,body=box.lastChild
+function show(){
+let groups=[[],[],[],[]]
+for(let t of list)if(search121(t.name,field.value)){
+let score=suggest12(r,t);groups[score===2?0:score?1:pin11(t)?2:3].push(t)}
+body.innerHTML=(!field.value?[-1,-2,0].map(v=>B(v===0?'ล้างค่า':name11(v),'set11('+i+','+v+')','link')).join(''):'')+groups.map((a,j)=>a.length?'<p class=sub>'+['พบชื่อนี้ในทีม','ชื่อใกล้เคียง · ตรวจนามสกุล','ปักหมุด','รายชื่ออาจารย์'][j]+'</p>'+a.map(t=>B(esc(display61(t)),'set11('+i+','+t.id+')','option4')).join(''):'').join('')
+if(!body.innerHTML)body.textContent='ไม่พบชื่อ'
+body.scrollTop=0}
+field.oninput=show;show();field.focus()}
+document.addEventListener('pointerdown',e=>{let x=el('combo12');if(x&&!x.contains(e.target))x.remove()})
+document.addEventListener('keydown',e=>{if(e.key==='Escape')el('combo12')?.remove()})
+const headers13='nbday,nbmonth,nbyear,np_age,nageunit,ncause,ndiagnosis,nopgr,nostatus,nteacher_p1,nother,noutcome,npatho,nopdetail,noperation,nteacher_p2'.split(',')
+const labels13=['วัน','เดือน','ปี','อายุ','หน่วยอายุ','สาเหตุ','Diagnosis','กลุ่มหัตถการ','บทบาท','อาจารย์ หน้า 1','สถาบัน / อื่น ๆ','ผลการรักษา','พยาธิวิทยา','หัตถการย่อย','Operation เพิ่มเติม','อาจารย์ หน้า 2']
+let prefs13={},edits13=new Map(),pos13=0
+function resetExport13(){prefs13={};edits13.clear();pos13=0}
+function age17(row,h){
+let cols=h.flatMap((k,i)=>/^(?:อายุ|age|np_age|อายุ\(ปี\)|age\(years?\)|อายุ\(เดือน\)|อายุ\(วัน\))$/.test(tidy8(k))?[i]:[])
+let bad=ageHint=>({age13:'',ageHint})
+if(!cols.length)return bad('ไม่พบหัวช่องอายุในไฟล์')
+let i=cols[0]
+if(cols.length!==1||row.block?.has(i))return bad('ช่องอายุซ้ำหรือถูกรวมไว้')
+let a=String(row[i]??'').trim().replace(/[๐-๙]/g,c=>c.charCodeAt(0)-3664).toLowerCase()
+if(!a)return bad('ช่องอายุในไฟล์ว่าง')
+let parts=a.replace(/[\s\u200b\ufeff]+/g,'').match(/^(?:(\d{1,3})ปี)?(?:(\d{1,3})เดือน)?(?:(\d{1,3})วัน)?$/)
+if(parts&&parts.slice(1).filter(v=>v!==undefined).length>1){
+ let [y,m,d]=parts.slice(1).map(v=>Number(v||0))
+ if(y>130||m>11||d>30)return bad('ตรวจจำนวนปี เดือน และวันจากต้นฉบับ')
+ let u=y?1:m?2:parts[3]!==undefined?3:2
+ return {age13:String([y,m,d][u-1]),sourceUnit:String(u),ageHint:'จากไฟล์: '+[y+' ปี',m+' เดือน',d+' วัน'].filter((_,k)=>parts[k+1]!==undefined).join(' ')}
+}
+let m=a.match(/^(\d{1,3})(?:\.0+)?\s*(ปี|เดือน|วัน|years?|yrs?|y|months?|mos?|m|days?|d)?\.?$/)
+if(!m)return bad('อ่านอายุไม่ได้ · ตรวจจากต้นฉบับ')
+let unit=s=>!s?'':/^(ปี|y)/.test(s)?'1':/^(เดือน|m)/.test(s)?'2':'3'
+let u=unit(m[2]),def=unit(tidy8(h[i]).match(/\((.+)\)/)?.[1])
+if(u&&def&&u!==def||+(m[1])>130)return bad('ตรวจค่าและหน่วยอายุจากต้นฉบับ')
+return {age13:String(+m[1]),sourceUnit:u||def||undefined,ageHint:u||def?'อ่านอายุและหน่วยจากไฟล์แล้ว':'อ่านตัวเลขจากไฟล์แล้ว · ตรวจหน่วยอายุ'}
+}
+
+function extra13(row,h,binary=false,epoch=false){
+let find=k=>{let n=h.indexOf(k);return n>=0&&n===h.lastIndexOf(k)&&!row.block?.has(n)?String(row[n]??'').trim():''}
+let d=find('วันที่'),date=''
+if(binary&&/^\d{5}(?:\.\d+)?$/.test(d)){let dt=XLSX.SSF.parse_date_code(+d,{date1904:epoch});if(dt)d=dt.y+'-'+dt.m+'-'+dt.d}
+let m=d.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/),n=d.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/)
+if(m||n){
+let [y,mo,day]=m?m.slice(1).map(Number):n.slice(1).reverse().map(Number)
+if(y>=2400)y-=543
+let t=new Date(Date.UTC(y,mo-1,day))
+if(y>=1900&&y<=2100&&t.getUTCFullYear()===y&&t.getUTCMonth()===mo-1&&t.getUTCDate()===day)date=t.toISOString().slice(0,10)}
+return {date13:date,...age17(row,h)}}
+function eligible13(){return localRows.filter(r=>r.checked9&&!problems9(r).length)}
+function draft13(r){
+let sig=[op9(r),r.me,r.role9,r.mentor].join(':')
+let old=edits13.get(r.i)
+if(old&&old.sig!==sig){old.sig=sig;old.second='';old.omit=true}
+if(!old)edits13.set(r.i,{sig,date:r.date13||'',age:r.age13||'',unit:r.sourceUnit,dx:r.dx?.trim()||'',cause:'1',out:'1',path:'',note:'',second:'',omit:false})
+return edits13.get(r.i)}
+// Local UI roles are independent of the historical RCST option values.
+const historicalRole=r=>r.role9===1?'2':r.role9===3?'1':''
+const outcomes132=['ยังไม่ทราบ · แยกไว้','Complete Recovery','Improved','Not Improved','Against Advice','Death']
+function hold132(r){
+let d=draft13(r),why=[]
+if(teacher11(r.mentor)?.code===0&&!teachersP2.some(([v])=>v===d.second))why.push('เลือกอาจารย์ Other department หน้า 2')
+if(d.note.length>250)why.push('Procedure (add) เกิน 250 ตัวอักษร')
+if(d.omit)why.push('พักไว้')
+if(!historicalRole(r))why.push('First Assistant · รอตรวจรหัส')
+if(!/^[1-5]$/.test(d.out))why.push('ผลการรักษา')
+if(!d.date)why.push('วันผ่าตัด')
+if(!d.age)why.push('อายุ')
+if(!['1','2','3'].includes(d.unit??prefs13.unit))why.push('หน่วยอายุ')
+if(!['1','2'].includes(d.cause))why.push('สาเหตุ')
+if(!d.dx.trim())why.push('Diagnosis');else if(risk18(d.dx))why.push('ลบข้อมูลที่อาจระบุตัวผู้ป่วยใน Diagnosis')
+if(!valid13(d))why.push('รูปแบบวันที่หรืออายุ')
+if(values13(r).some(unsafe13))why.push('ข้อความขึ้นต้นเหมือนสูตร')
+return why.join(' · ')}
+function values13(r){
+let d=draft13(r),p=prefs13,[y,m,day]=d.date.split('-'),[g,k]=codes[op9(r)].split('→').map(s=>s.trim()),teacher=teacher11(r.mentor).code
+return [day&&String(+day),m&&String(+m),y&&p.year?(p.year==='be2'?String(+y+543).slice(-2):String(+y+(p.year==='be'?543:0))):'',d.age,d.age?(d.unit??p.unit):'',d.cause,d.dx,g,historicalRole(r),teacher,d.org??p.org,d.out,d.path,k,d.note,teacher===0?d.second:''].map(x=>String(x??'').trim())}
+const unsafe13=x=>/^[\s\uFEFF]*[=+@\-＝＋＠－]|[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(x)
+function csv13(rows){
+return '\uFEFF'+headers13.join(',')+'\r\n'+rows.map(row=>row.map(v=>/[",\r\n]/.test(v)?'"'+v.replaceAll('"','""')+'"':v).join(',')+'\r\n').join('')}
+function download13(template=false){
+if(!template&&!staffRefReady){inform('กรุณาเปิด Logbook ของฉัน แล้วเลือกไฟล์รายชื่ออาจารย์ก่อนส่งออก');return}
+if(!template&&eligible13().some(r=>!hold132(r)&&!valid13(draft13(r))))return;
+let rows=eligible13().filter(r=>!hold132(r)).map(values13)
+if(!template&&(!rows.length||!el('ack13')?.checked||rows.some(a=>a.some(unsafe13))))return
+let fmt=template?'':prefs13.file17
+if(fmt&&(!Object.hasOwn(legacyHead17,fmt)||eligible13().some(r=>!hold132(r)&&checkLegacy17(r))))return
+let a=document.createElement('a'),url=URL.createObjectURL(new Blob([pack17(template?[]:rows,fmt)],{type:'text/csv;charset=utf-8'}))
+a.href=url;a.download=template?'RCST-16-template.csv':(V.isDemo()?'TEST-ONLY-':'')+(fmt?'RCST-14-'+fmt+'-':'RCST-DRAFT-')+rows.length+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
+if(!template&&fmt){el('done13').textContent='สร้างไฟล์ 14 ช่องแล้ว · สำหรับรูปแบบเดิมเท่านั้น';el('ack13').checked=false;el('dl13').disabled=true;return}
+if(!template){V.exported(rows);el('done13').innerHTML='สร้าง CSV แล้ว · เปิด RCST แยกเพื่อตรวจและบันทึกเอง '+B('วิธีติดตั้งตัวช่วย','V.open(7)')+B('จำลองกรอกสองหน้า','V.replay()')+B('ดูประวัติหลังลงแล้ว','V.open(5)');el('ack13').checked=false;el('dl13').disabled=true}}
+async function legacy13(){
+if(!await ask('ใช้ปี พ.ศ. 2 หลัก และหน่วยอายุ 1 เฉพาะช่องตั้งค่าที่ยังว่าง ยืนยันว่าอายุในชุดนี้เป็นปีทั้งหมด?'))return
+if(!prefs13.year)prefs13.year='be2'
+if(!String(prefs13.unit||'').trim())prefs13.unit='1'
+draw()}
+function fillOld13(){
+let a=eligible13().filter(r=>!draft13(r).omit)
+pop(`<div class=bar><h2>เติมหลายเคส · เฉพาะช่องว่าง</h2>${B('ปิด','modalBox.close()','push')}</div>
+<p>เลือกค่าที่ตรวจแล้ว จากนั้นติ๊กเฉพาะเคสที่ตรงกันทุกข้อที่เลือก</p>
+<div class=bar><label>สาเหตุตั้งต้น <select id=oldCause><option value="">ไม่เติม</option><option value="1">Disease</option><option value="2">Trauma</option></select></label>
+<label>ผลตั้งต้น <select id=oldOutcome>${outcomes132.map((x,i)=>`<option value="${i||''}">${i?x:'ไม่เติม'}</option>`).join('')}</select></label></div>
+<p class=sub>ใช้เฉพาะเคสที่ยืนยันว่าผลตรงกับค่าที่เลือก · ข้ามช่องที่แก้รายเคสแล้ว</p>
+<label class=line><input type=checkbox id=oldTeacher> ยืนยันว่าอาจารย์หน้า 2 เหมือนหน้า 1 ของแต่ละเคส</label>
+<p><label><input type=checkbox id=allOld onchange="modalBox.querySelectorAll('.oldRow').forEach(b=>b.checked=this.checked)"> เลือกทั้งหมดที่ไม่ได้พัก (${a.length})</label></p>
+<div style="overflow:auto;max-height:36vh">${a.map(r=>{let d=draft13(r);return `<label class=line><input class=oldRow type=checkbox value="${r.i}"> แถว ${r.sourceRow??r.i+1} · ${esc(ops[op9(r)])}<br><small>Dx ที่ตรวจแล้ว: ${esc(d.dx||'—')} · อาจารย์: ${esc(name11(r.mentor))} · สาเหตุ ${esc(d.cause||'—')} · ผล ${esc(d.out||'—')}</small></label>`}).join('')}</div>
+<p id=oldCount></p><button class=go id=oldApply disabled onclick="saveOld13()">ยืนยันค่าที่เลือกและเติม</button>`)
+modalBox.onchange=countOld13;modalBox.addEventListener('close',()=>modalBox.onchange=null,{once:true});countOld13()}
+function oldChanges13(){
+let opts=[['oldCause','cause',el('oldCause').value],['oldOutcome','out',el('oldOutcome').value],['oldTeacher','second',el('oldTeacher').checked?'same':'']].filter(x=>x[2])
+let changes=[]
+for(let b of modalBox.querySelectorAll('.oldRow:checked')){
+let r=localRows[+b.value],d=draft13(r)
+if(!r.checked9||problems9(r).length||d.omit)continue
+for(let [,k,v] of opts)if(d[k]===''&&!d.manual?.[k])changes.push([d,k,v])}
+return changes}
+function countOld13(){
+if(!el('oldApply'))return
+let a=oldChanges13()
+el('oldCount').textContent='จะเติม '+a.length+' ช่อง ใน '+new Set(a.map(x=>x[0])).size+' เคส · คงค่าเดิมที่มีอยู่'
+el('oldApply').disabled=!a.length}
+function saveOld13(){
+let a=oldChanges13();if(!a.length)return
+for(let [d,k,v] of a)d[k]=v
+modalBox.onchange=null;modalBox.close();modalBox.innerHTML='';draw()
+el('oldDone').textContent='เติมแล้ว '+a.length+' ช่อง · ตรวจที่ตัวอย่าง CSV ด้านล่าง'}
+
+const legacyHead17={"68": ["nbday", "nbmonth", "nbyear", "np_age", "nageunit (year = 1)", "ncause", "ndiagnosis", "nopgr", "nopdetail", "nostatus", "nteacher", "nother", "noutcome", "npatho"], "67": ["nbday", "nbmonth", "nbyear", "np_age", "nageunit (year = 1)", "ncause (disease =1, trauma = 2)", "ndiagnosis", "nopgr", "nopdetail", "nostatus", "nteacher", "nother", "noutcome", "npatho"]}
+async function dx17(){
+let r=eligible13()[pos13],f=el('dx13')
+if(!r.dx||!f)return
+if(f.value.trim()&&f.value!==r.dx&&!await ask('แทนที่ Diagnosis ที่แก้ไว้ด้วยข้อความจากไฟล์?'))return
+f.value=r.dx;change13('dx',f.value);f.focus()}
+function checkLegacy17(r){
+let d=draft13(r),v=values13(r)
+return teacher11(r.mentor).code===0||d.note.trim()||v[4]!=='1'||prefs13.year!=='be2'}
+function pack17(rows,format){
+if(!format)return csv13(rows)
+let legacy=rows.map(v=>[...v.slice(0,8),v[13],v[8],v[9],v[10],v[11],v[12]])
+return csv13(legacy).replace(headers13.join(','),legacyHead17[format].map(v=>v.includes(',')?'"'+v+'"':v).join(','))}
+function format17(){
+let a=eligible13().filter(r=>!hold132(r))
+let old=prefs13.file17
+let blocked=old&&a.some(checkLegacy17)
+return `<label>ใช้ไฟล์กับ <select id=fmt17 onchange="prefs13.file17=this.value;refresh13()">${[['','RCST Pilot · 16 ช่อง'],['68','ตัวอย่างปี 68 · 14 ช่อง'],['67','ตัวอย่างปี 67 · 14 ช่อง']].map(([k,l])=>`<option value="${k}" ${k===(old||'')?'selected':''}>${l}</option>`).join('')}</select></label>
+${blocked?'<p class=todo17>ใช้แบบ 16 ช่องเพื่อเก็บข้อมูลครบ แบบเดิมใช้ปี พ.ศ. สองหลัก อายุเป็นปี และไม่มีช่องอาจารย์แผนกอื่นหรือหัตถการเพิ่มเติม</p>':old?'<p>ใช้สำหรับไฟล์รูปแบบเดิมเท่านั้น · V11.1 ต้องเลือก 16 ช่อง</p>':''}`}
+
+
+function unit17(v,change,id){
+return `<select id="${id}" onchange="${change}">${['เลือกหน่วย','ปี','เดือน','วัน'].map((t,i)=>`<option value="${i||''}" ${String(i||'')===v?'selected':''}>${t}</option>`).join('')}</select>`}
+function risk18(dx){
+return /(?:\b(?:hn|an\s*[:#]|mrn|pid|patient\s*name|tel|phone)\s*[:#-]?\s*[0-9๐-๙]|(?:ชื่อผู้ป่วย|นามสกุล|เลขบัตร|เบอร์โทร|นาย|นางสาว|นาง|ด\.ช\.|ด\.ญ\.)|[0-9๐-๙]{6,}|[0-9๐-๙]{3}[- ][0-9๐-๙]{3}[- ][0-9๐-๙]{3,}|@)/i.test(dx)}
+function showAge181(d){
+let u=({1:'ปี',2:'เดือน',3:'วัน'})[d.unit??prefs13.unit]
+return d.age!==''&&u?d.age+' '+u:'ตรวจอายุ'}
+function quick18(a){
+return `<section class="card quick18"><h2>ตรวจทั้งชุด · แก้เฉพาะเคสที่ต่าง</h2>
+<p>Diagnosis มาจากไฟล์แต่ละเคส · ค่าตั้งต้น <b>Disease</b> และ <b>Complete Recovery</b> ต้องตรวจให้ตรงกับผลจริง ถ้ายังไม่ทราบผลให้เลือก “ยังไม่ทราบ” เพื่อข้ามเคสนั้น</p>
+<div class=list18>${a.map((r,i)=>{
+let d=draft13(r)
+return `<div class=line18>
+<button class=link onclick="pos13=${i};step13(0)">${i+1}. ${esc(ops[op9(r)])}<br><small>${esc(d.date||'เติมวันผ่าตัด')} · แถว ${r.sourceRow??r.i+1}<br>${esc(showAge181(d))}</small></button>
+<label>Diagnosis<textarea rows=2 id=quickDx${i} oninput="fast18(${i},'dx',this.value)">${esc(d.dx)}</textarea></label>
+<label>Cause<select id=quickCause${i} onchange="fast18(${i},'cause',this.value)">${['เลือกสาเหตุ','Disease','Trauma'].map((x,k)=>`<option value="${k||''}" ${d.cause===String(k||'')?'selected':''}>${x}</option>`).join('')}</select></label>
+<label>Outcome<select id=quickOut${i} onchange="fast18(${i},'out',this.value)">${outcomes132.map((x,k)=>`<option value="${k||''}" ${d.out===String(k||'')?'selected':''}>${x}</option>`).join('')}</select></label>
+<small id=state18${i}>${state18(r)}</small></div>`}).join('')}</div>
+<div class=flex16>${B('ดูสรุปก่อนดาวน์โหลด','el(\'review13\').scrollIntoView()','go')}<small>กดชื่อหัตถการเพื่อแก้ข้อมูลอื่นของเคสนั้น</small></div></section>`}
+function state18(r){let why=hold132(r);return why?'ยังไม่รวม · '+esc(why):'<span class=tag15>ครบ</span>'}
+function fast18(i,k,v){
+let a=eligible13(),d=draft13(a[i]);(d.manual??={})[k]=true;d[k]=v
+if(i===pos13){el(k+'13').value=v;refresh13()}
+else{el('state18'+i).innerHTML=state18(a[i]);el('review13').innerHTML=summary13(a)}}
+function sync18(a){let d=draft13(a[pos13])
+for(let k of ['dx','cause','out']){let input=el('quick'+k[0].toUpperCase()+k.slice(1)+pos13);if(input&&input.value!==d[k])input.value=d[k]}
+el('state18'+pos13).innerHTML=state18(a[pos13])
+el('state18'+pos13).parentElement.querySelector('button small').textContent=(d.date||'เติมวันผ่าตัด')+' · แถว '+(a[pos13].sourceRow??a[pos13].i+1)+' · '+showAge181(d)}
+
+
+function settings13(){
+return `<div class=flex16>${B('เติมเฉพาะช่องว่างหลายเคส','fillOld13()')}<small role=status id=oldDone></small></div>
+<details class=opt17><summary>ตั้งค่าทั้งชุด · ปี พ.ศ. 2 หลัก และหน่วยอายุ</summary>
+<div class=fields17><label>ปีในไฟล์<select id=year13 onchange="prefs13.year=this.value;refresh13()">${[['be2','พ.ศ. 2 หลัก'],['be','พ.ศ. 4 หลัก'],['ce','ค.ศ. 4 หลัก']].map(([v,t])=>`<option value="${v}" ${prefs13.year===v?'selected':''}>${t}</option>`).join('')}</select></label>
+<label>หน่วยสำหรับอายุที่ไม่มีหน่วยในไฟล์${unit17(prefs13.unit||'','prefs13.unit=this.value;step13(0)','unit13')}</label>
+<label>สถาบัน (ถ้ามี)<select id=org13 onchange="prefs13.org=this.value;refresh13()">${institutes61(prefs13.org)}</select></label></div>
+<small>การตั้งหน่วยรวมไม่เปลี่ยนหน่วยที่อ่านได้จากไฟล์หรือที่แก้รายเคสแล้ว</small></details>`}
+function page13(){
+let a=eligible13();pos13=Math.max(0,Math.min(pos13,a.length-1));prefs13.year||='be2'
+return `<div class=flex16><h1>เตรียมไฟล์สำหรับ RCST</h1>${B('กลับไปดูสรุป','go(5)')}</div>
+<p>ยืนยันทีมแล้ว ${a.length} จาก ${localRows.length} เคส · ตรวจเฉพาะข้อมูลที่ต้องแก้ก่อนดาวน์โหลด</p>
+${!a.length?'ยังไม่มีเคสที่ยืนยัน':settings13()+quick18(a)+'<section class=card id=case13>'+editor13(a)+'</section><section class=card id=review13>'+summary13(a)+'</section>'}`}
+function todo17(r){
+let why=hold132(r)
+return why?`<div class=todo17>${draft13(r).omit?'ข้ามเคสนี้ในไฟล์รอบนี้':'ยังไม่เข้าไฟล์ · ตรวจ '+esc(why)}</div>`:'<p class=tag15>ข้อมูลพร้อมสำหรับไฟล์ร่าง</p>'}
+function editor13(a){
+let r=a[pos13],d=draft13(r)
+return `<div class=flex16><h2>เคส ${pos13+1} จาก ${a.length}</h2>${B('ก่อนหน้า','step13(-1)','',!pos13)}
+<select aria-label="เลือกเคส" onchange="pos13=+this.value;step13(0)" style="max-width:min(250px,100%)">${a.map((x,i)=>`<option value="${i}" ${i===pos13?'selected':''}>แถว ${x.sourceRow??x.i+1} · ${esc(ops[op9(x)])}</option>`).join('')}</select>${B('ถัดไป','step13(1)','',pos13===a.length-1)}</div>
+<b>${esc(ops[op9(r)])}</b> · ${roles[r.role9]} · ${esc(name11(r.mentor))}　${B('แก้ทีม','open12('+r.i+')','link')}
+<div id=todo17>${todo17(r)}</div>
+<div class=fields17>
+<label>วันผ่าตัด<input type=date id=date13 value="${esc(d.date)}" onchange="change13('date',this.value)"></label>
+<label>อายุ ณ วันผ่าตัด<input type=number min=0 max=130 step=1 id=age13 value="${esc(d.age)}" oninput="change13('age',this.value)"><small>${esc(r.ageHint||'ตรวจอายุจากต้นฉบับ')}</small></label>
+<label>หน่วยอายุ${unit17(d.unit??prefs13.unit??'',"change13('unit',this.value)",'caseUnit17')}</label>
+<label>สาเหตุ<select id=cause13 onchange="change13('cause',this.value)"><option value="">เลือกสาเหตุ</option><option value="1" ${d.cause==='1'?'selected':''}>Disease</option><option value="2" ${d.cause==='2'?'selected':''}>Trauma</option></select></label>
+<label>ผลการรักษา<select id=out13 onchange="change13('out',this.value)">${outcomes132.map((x,i)=>`<option value="${i||''}" ${d.out===String(i||'')?'selected':''}>${x}</option>`).join('')}</select></label>
+${teacher11(r.mentor).code===0?`<label>อาจารย์ Other department<select id=second13 onchange="change13('second',this.value)"><option value="">เลือกอาจารย์</option>${legacy61.map(t=>`<option value="${t.code}" ${String(t.code)===d.second?'selected':''}>${esc(t.display||t.name)}</option>`).join('')}</select></label>`:''}
+</div>
+<label class=diag17>Diagnosis<textarea id=dx13 rows=2 oninput="change13('dx',this.value)">${esc(d.dx)}</textarea></label>
+<small>ตรวจและตัดชื่อหรือเลขผู้ป่วยออกก่อนใช้ข้อความจากต้นฉบับ</small>
+<details ${!d.dx&&r.dx?"open":""}><summary>ดู Diagnosis และหัตถการจากไฟล์</summary><p>Diagnosis: ${esc(r.dx||'ไม่มี Diagnosis')}</p>${r.dx?B('คืนค่า Dx จากไฟล์','dx17()'):''}<p>Operation: ${esc(r.raw)}</p></details>
+<details ${d.note||d.path||d.org?'open':''}><summary>ข้อมูลเพิ่มเติม (ถ้ามี) · Pathology, Procedure (add), สถาบัน</summary>
+<div class=fields17><label>Pathology<input id=path13 value="${esc(d.path)}" oninput="change13('path',this.value)"></label><label>Procedure (add)<input id=note13 value="${esc(d.note)}" oninput="change13('note',this.value)"></label><label>สถาบันรายเคส<select id=orgcase onchange="change13('org',this.value)">${institutes61(d.org??prefs13.org)}</select></label></div></details>
+<label><input type=checkbox ${d.omit?'checked':''} onchange="change13('omit',this.checked)"> ข้ามเคสนี้ ไม่ใส่ในไฟล์รอบนี้</label>
+<details><summary>ดูตัวอย่างฟอร์ม RCST สองหน้า</summary><div id=preview13>${preview13(r)}</div></details>`}
+function summary13(a){
+let rest=a.filter(hold132),n=a.length-rest.length,blocked=prefs13.file17&&a.some(r=>!hold132(r)&&checkLegacy17(r))
+return `<h2>พร้อมดาวน์โหลด ${n} จาก ${a.length} เคส</h2>
+${rest.length?`<details><summary>ยังไม่รวม ${rest.length} เคส · ดูเหตุผลและแก้ไข</summary>${rest.map(r=>`<div class=flex16>${B('แถว '+(r.sourceRow??r.i+1),'pos13='+a.indexOf(r)+';step13(0)')}${esc(hold132(r))}</div>`).join('')}</details>`:''}
+<div ${n?'':'hidden'}>${format17()}<p><label><input id=ack13 type=checkbox ${blocked?"disabled":""} onchange="el('dl13').disabled=!this.checked"> ตรวจ Diagnosis, Cause และ Outcome ตามจริงทุกเคสที่จะดาวน์โหลด และลบข้อมูลระบุตัวผู้ป่วยแล้ว</label></p>
+<button class=go id=dl13 disabled onclick="download13()">ดาวน์โหลด CSV · ${n} เคส</button> <span id=done13></span></div>
+<details ${prefs13.file17?"hidden":""}><summary>หลังดาวน์โหลดแล้วทำอย่างไร?</summary>เปิด RCST เลือกไฟล์นี้ในหน้า New ตรวจข้อมูลก่อนกด Next และ Confirm ด้วยตนเอง จากนั้นจึงเปิด Report เพื่อตรวจประวัติ</details>`}
+
+const labels14=['Day · วัน','Month · เดือน','Year · ปี','Age · อายุ','Unit · หน่วย','Cause · สาเหตุ','Diagnosis · การวินิจฉัย','Operative group · กลุ่มหัตถการ','Status · บทบาท','Teacher · อาจารย์','Institute / Other','Outcome · ผลการรักษา','Pathology','Procedure · หัตถการ','Procedure (add) · รายละเอียดเพิ่ม','Teacher · อาจารย์หน้า 2']
+function layout14(n){
+let f=document.createElement('form')
+f.setAttribute('action',n===1?'op_input_c.php':'op_input.php')
+headers13.forEach((key,i)=>{
+if((i<13)!==(n===1))return
+let c=document.createElement(i===13||options14[i]?'select':'input')
+c.name=[9,15].includes(i)?'nteacher':key;c.dataset.k=i
+if(c.tagName==='SELECT'){c.add(new Option('—',''));for(let [v,t] of options14[i]||[])c.add(new Option(t,v))}
+f.append(c)})
+return f}
+const rcGroups={"10": [72, 71, 70, 0], "9": [163, 67, 66, 69, 68, 0], "12": [88, 87, 89, 0], "22": [41, 0], "2": [147, 14, 11, 13, 12, 15, 10, 16, 0], "6": [39, 149, 46, 38, 161, 162, 37, 157, 156, 44, 43, 45, 155, 40, 36, 42, 154, 160, 158, 159, 0], "13": [92, 94, 97, 98, 96, 99, 95, 91, 90, 0], "3": [22, 23, 20, 17, 21, 19, 18, 0], "21": [142, 141, 7, 143, 4, 8, 6, 9, 144, 5, 0], "7": [49, 150, 151, 47, 51, 48, 56, 52, 53, 50, 54, 60, 55, 58, 59, 62, 63, 57, 61, 0], "23": [100, 146, 145, 164, 93, 0], "1": [1, 2, 3, 0], "5": [33, 34, 153, 152, 35, 32, 0], "8": [64, 65, 0], "4": [24, 25, 148, 27, 28, 31, 26, 30, 29, 0], "24": [167, 168, 166, 165, 0], "11": [75, 76, 81, 84, 73, 83, 74, 86, 82, 85, 80, 77, 169, 79, 78, 171, 170, 0], "20": [138, 140, 139, 0], "18": [130, 131, 129, 0], "17": [123, 127, 120, 128, 125, 124, 126, 122, 121, 0], "14": [104, 103, 107, 101, 102, 105, 106, 0], "16": [118, 117, 119, 0], "19": [135, 137, 136, 132, 133, 134, 0], "15": [114, 108, 109, 113, 115, 110, 116, 111, 112, 0], "0": [75, 76, 81, 39, 88, 149, 46, 38, 147, 87, 84, 161, 162, 24, 37, 163, 73, 33, 34, 157, 156, 44, 25, 148, 27, 28, 43, 49, 150, 151, 153, 67, 152, 100, 146, 45, 155, 47, 14, 142, 51, 40, 31, 48, 11, 36, 42, 26, 13, 83, 56, 154, 160, 12, 35, 158, 141, 74, 7, 159, 30, 29, 86, 82, 85, 80, 15, 104, 22, 41, 123, 143, 4, 130, 118, 127, 52, 77, 53, 50, 54, 103, 114, 120, 92, 94, 23, 60, 138, 108, 97, 98, 169, 96, 20, 17, 21, 19, 10, 18, 1, 55, 109, 128, 79, 125, 124, 113, 115, 140, 131, 107, 167, 168, 101, 145, 164, 93, 72, 71, 70, 166, 165, 78, 32, 135, 110, 116, 16, 58, 59, 62, 63, 8, 6, 99, 171, 57, 102, 9, 105, 137, 95, 117, 2, 136, 144, 139, 91, 126, 122, 119, 3, 121, 129, 64, 65, 61, 111, 106, 170, 132, 133, 5, 134, 66, 69, 89, 90, 112, 68, 0]};const rcNames={"75": "*A-V fistula, operation", "76": "*A-V shunt", "81": "*Abdominal aortic aneurysm, operation", "39": "*Abdomino-perineal resection", "88": "*Above knee (AK)", "149": "*Anal fissure, operation", "46": "*Ano-rectal abscess, I & D", "38": "*Anterior / low anterior resection", "147": "*Axillary surgery (ALND/SLN)", "87": "*Below knee (BK)", "84": "*Carotid endarterectomy", "161": "*Cecectomy", "162": "*Cecostomy", "24": "*Closure perforation", "37": "*Colostomy", "163": "*Direct inguinal hernia, operation", "73": "*Embolectomy", "33": "*Entero-enterostomy", "34": "*Enterostomy", "157": "*Extended left hemicolectomy", "156": "*Extended right hemicolectomy", "44": "*Fistulotomy / fistulectomy", "25": "*Gastrectomy", "148": "*Gastro-intestinal anastomosis", "27": "*Gastrojejunostomy bypass", "28": "*Gastrostomy", "43": "*Hemorrhoidectomy", "49": "*Hepatic lobectomy", "150": "*Hepatic segmentectomy", "151": "*Hepatic wedge resection", "153": "*Ileostomy", "67": "*Indirect inguinal hernia, operation", "152": "*Jejunostomy", "100": "*Laparoscopic cholecystectomy", "146": "*Laparoscopic inguinal herniorrhaphy", "45": "*Lateral internal sphincterotomy", "155": "*Left hemicolectomy", "47": "*Liver cyst, operation", "14": "*Modified radical mastectomy", "142": "*Near / total thyroidectomy", "51": "*Open cholecystectomy", "40": "*Other sphincter saving operation", "31": "*Parietal cell vagotomy", "48": "*Partial hepatectomy", "11": "*Partial mastectomy", "36": "*Partial/segmental colectomy", "42": "*Prolapsed rectum, operation", "26": "*Radical gastrectomy", "13": "*Radical mastectomy", "83": "*Renovascular disease, operation", "56": "*Resection hilar cholangiocarcinoma", "154": "*Right hemicolectomy", "160": "*Sigmoidectomy", "12": "*Simple mastectomy", "35": "*Small bowel resection", "158": "*Subtotal colectomy", "141": "*Subtotal thyroidectomy", "74": "*Thrombectomy", "7": "*Thyroid lobectomy", "159": "*Total colectomy", "30": "*Vagotomy & antrectomy", "29": "*Vagotomy & pyloroplasty", "86": "*Varicose vein, operation", "82": "*Vascular bypass graft", "85": "*Vascular trauma, operation", "80": "*Visceral Aneurysm, operation", "15": "Adrenalectomy", "104": "Anoplasty", "22": "Anti-reflux procedure", "41": "Appendectomy", "123": "Application plaster cast", "143": "Benign lesion of lip, oral mucosa, tongue; operation", "4": "Branchial cleft, operation", "130": "Burr hole craniotomy", "118": "Care of major burn wound", "127": "Carpal tunnel release", "52": "CBD exploration", "77": "Cervical sympathectomy", "53": "Cholecysto-jejunostomy", "50": "Cholecystostomy", "54": "Choledocho-enterostomy", "103": "Circumcision", "114": "Circumcision", "120": "Closed reduction, fracture / dislocation", "92": "Colonoscopy", "94": "Cystoscopy", "23": "Diaphragmatic hernia, operation", "60": "Distal pancreatectomy", "138": "Drainage Bartholin abscess", "108": "Drainage renal / perirenal abscess", "97": "Endoscopic sclerosing injection", "98": "Endoscopic variceal ligation", "169": "Endovascular aneurysm repair (EVAR)", "96": "ERCP", "20": "Esophageal dilatation", "17": "Esophageal myotomy", "21": "Esophageal perforation, operation", "19": "Esophagectomy", "10": "Excision benign tumor", "18": "Excision leiomyoma", "1": "Excision skin / subcutaneous tumor", "55": "Excision, choledochal cyst", "109": "Exploration & repair KUB injury", "128": "Fasciotomy", "79": "First rib resection", "125": "Fixation simple finger fracture", "124": "Hand infection, operation", "113": "High ligation spermatic vessels", "115": "Hydrocelectomy", "140": "Hysterectomy", "131": "Intracranial hematoma, operation", "107": "Intussusception, operation", "167": "Kidney transplantation (cadaveric)", "168": "Kidney transplantation (living)", "101": "Ladd's operation", "145": "Laparoscopic appendectomy", "164": "Laparoscopic herniorrhaphy, other than inguinal type", "93": "Laparoscopy", "72": "Laparotomy for abscess, drainage", "71": "Laparotomy for trauma", "70": "Laparotomy staging", "166": "Liver transplantation (living)", "165": "Liver transplantation (OLT)", "78": "Lumbar sympathectomy", "32": "Lysis adhesion", "135": "Median sternotomy", "110": "Nephrostomy", "116": "Orchidectomy", "16": "Pancreatic endocrine tumor, enucleation / resection", "58": "Pancreatic necrosectomy", "59": "Pancreatic pseudocyst drainage", "62": "Pancreaticoduodenectomy", "63": "Pancreaticojejunostomy", "8": "Parathyroidectomy", "6": "Parotidectomy", "99": "PEG", "171": "Peripheral angioplasty & stenting", "57": "Porta-systemic shunt", "102": "Pyloromyotomy", "9": "Radical neck dissection", "105": "Rectal polypectomy", "137": "Repair injury", "95": "Retrograde pyelography", "117": "Revision scar", "2": "Revision scar", "136": "Rib resection", "144": "Salivary gland, operation", "139": "Salphingo-oophorectomy", "91": "Sigmoidoscopy", "126": "Simple repair tendon injury", "122": "Skeletal traction", "119": "Skin graft", "3": "Skin graft", "121": "Skin traction", "129": "Skull traction", "64": "Splenectomy", "65": "Splenorrhaphy", "61": "Subtotal pancreatectomy", "111": "Suprapubic cystostomy", "106": "Testicular exploration", "170": "Thoracic endovascular aortic repair (TEVAR)", "132": "Thoracostomy", "133": "Thoracotomy", "5": "Thyroglossal duct, operation", "134": "Tracheostomy", "66": "Tumor excision", "69": "Umbilical hernia, operation", "89": "Upper extremity", "90": "Upper GI scopy", "112": "Vasectomy", "68": "Ventral / incisional hernia, operation", "0": "N/A"}
+function detail14(f,g){
+let c=f.querySelector('[name=nopdetail]')
+c.replaceChildren(new Option('—',''))
+for(let k of rcGroups[g]||[])c.add(new Option(rcNames[k],String(k)))}
+function run14(document,n,record){
+function fire(el) {
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
+  function setInput(el, value) {
+    // Clear first
+    el.value = "";
+    fire(el);
+    // Set (blank stays blank)
+    el.value = value ?? "";
+    fire(el);
+  }
+
+  function setSelect(el, value) {
+    const v = String(value ?? "");
+    // Clear first
+    el.selectedIndex = 0;
+    fire(el);
+    // Blank => keep cleared
+    if (v === "") return;
+
+    const opt = Array.from(el.options).find(o => o.value === v)
+      || Array.from(el.options).find(o => o.text.trim() === v);
+
+    if (!opt) {
+      
+      return;
+    }
+    el.value = opt.value;
+    fire(el);
+  }
+
+  function getValue(record, key) {
+    return (record && Object.prototype.hasOwnProperty.call(record, key)) ? record[key] : "";
+  }
+
+  function fillPage1(record) {
+    // Page 1 real field names:
+    // nbday, nbmonth, nbyear, np_age, nageunit, ncause, ndiagnosis, nopgr, nostatus, nteacher, nother, noutcome, npatho
+    // BUT for teacher we use nteacher_p1 column (fallback to nteacher if you still use it)
+    const teacherValue = getValue(record, "nteacher_p1") || getValue(record, "nteacher");
+
+    const fields = [
+      "nbday","nbmonth","nbyear",
+      "np_age","nageunit",
+      "ncause","ndiagnosis",
+      "nopgr","nostatus",
+      "nother","noutcome","npatho"
+    ];
+
+    for (const name of fields) {
+      const el = document.querySelector(`[name="${CSS.escape(name)}"]`);
+      if (!el) continue;
+      const v = getValue(record, name); // blank clears
+      if (el.tagName.toLowerCase() === "select") setSelect(el, v);
+      else setInput(el, v);
+    }
+
+    // Teacher on Page 1
+    const elTeacher = document.querySelector('[name="nteacher"]');
+    if (elTeacher) setSelect(elTeacher, teacherValue);
+  }
+
+  function fillPage2(record) {
+    // Page 2 editable fields:
+    // nopdetail (select), noperation (text), AND (your screenshot) nteacher (select)
+    const elProc = document.querySelector('[name="nopdetail"]');
+    const elOpAdd = document.querySelector('[name="noperation"]');
+
+    // Teacher on Page 2 uses nteacher_p2 (fallback to nteacher2 / nteacher)
+    const teacher2Value = getValue(record, "nteacher_p2") || getValue(record, "nteacher2") || getValue(record, "nteacher");
+    const elTeacher2 = document.querySelector('select[name="nteacher"]');
+
+    if (elProc) setSelect(elProc, getValue(record, "nopdetail"));
+    if (elOpAdd) setInput(elOpAdd, getValue(record, "noperation"));
+
+    if (elTeacher2) setSelect(elTeacher2, teacher2Value);
+  }
+
+  
+if(n===1)fillPage1(record);else fillPage2(record)}
+function parse14(text){
+function parseCSV(text) {
+    const rows = [];
+    let row = [];
+    let cur = "";
+    let inQuotes = false;
+
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      const next = text[i + 1];
+
+      if (ch === '"' && inQuotes && next === '"') { cur += '"'; i++; }
+      else if (ch === '"') { inQuotes = !inQuotes; }
+      else if (ch === "," && !inQuotes) { row.push(cur); cur = ""; }
+      else if ((ch === "\n" || ch === "\r") && !inQuotes) {
+        if (cur.length || row.length) { row.push(cur); rows.push(row); row = []; cur = ""; }
+      } else cur += ch;
+    }
+    if (cur.length || row.length) { row.push(cur); rows.push(row); }
+
+    return rows.filter(r => r.some(c => c.trim() !== ""));
+  }
+
+  function rowsToObjects(rows) {
+    const header = rows[0].map(h => h.trim());
+    return rows.slice(1).map(r => {
+      const obj = {};
+      header.forEach((key, idx) => obj[key] = (r[idx] ?? "").trim());
+      return obj;
+    }).filter(o => Object.values(o).some(v => v !== ""));
+  }
+
+  
+let rows=csvRead(text)
+if(rows.length<2||rows.length>10001||rows[0].length!==16||rows[0].some((x,i)=>x.trim()!==headers13[i])||rows.some(r=>r.length!==16||!r.some(x=>x.trim())))throw Error('header')
+return rowsToObjects(parseCSV(text)).map(o=>headers13.map(k=>o[k]))}
+function simulate14(vals,prior){
+let a=layout14(1),b=layout14(2),cells=[...a.elements,...b.elements]
+function fill(v){
+let r=Object.fromEntries(headers13.map((k,i)=>[k,v[i]]))
+run14(a,1,r)
+let g=cells[7].value
+if(b.dataset.group!==g){detail14(b,g);b.dataset.group=g}
+run14(b,2,r)
+if(v[9]!=='0')cells[15].value=''}
+if(prior)fill(prior)
+let before=cells.map(c=>c.value)
+fill(vals)
+return cells.map((c,i)=>{
+if(i===15&&vals[9]!=='0'){
+let teacher=teachers14.find(x=>x[0]===vals[9])
+return {state:teacher&&(!vals[15]||vals[15]===vals[9])?'ok':'wrong',v:vals[9],t:(teacher?.[1]||'ตรวจชื่อ')+' · รับจากหน้า 1',want:vals[15],carry:false}}
+let want=vals[i],v=c.value,t=c.selectedOptions?.[0]?.text||v
+let state=!want?(v?'wrong':before[i]?'cleared':'blank'):v===want||t===want?'ok':'wrong'
+if(i===15&&(!v||!teachersP2.some(([k])=>k===want)))state='wrong'
+if(i===13&&(!v||v!==want))state='wrong'
+return {state,v,t:v?t:'',want,carry:!!before[i]&&before[i]===v&&state==='wrong'}})}
+function mock14(vals,prev=null,hold='',live=false){
+let cells=simulate14(vals,prev),count=x=>cells.filter(c=>c.state===x).length,blank=count('blank')+count('cleared')
+let unresolved=cells.some(c=>c.state==='wrong')||!['1','2'].includes(vals[8])||!['1','2','3','4','5'].includes(vals[11])
+function field(i){
+let c=cells[i],wrong=c.state==='wrong',blank=!c.v
+let msg=wrong?(c.carry?'ค่าเดิมค้าง':i===10?'ไม่พบรหัสสถาบันหน้า 1':'ค่าไม่ตรงกับแบบจำลอง'):c.state==='cleared'?'ล้างแล้ว':blank?([10,12,14].includes(i)?'ว่าง · ตรวจถ้าจำเป็น':'รอตรวจ'):''
+return `<div class="field14 ${wrong?'error14':blank?'blank14':''}"><small>${labels14[i]}</small><div class="value14 ${options14[i]||i===13?'sel14':''}">${esc(c.t||'—')}</div>${msg?'<small>'+esc(msg)+(wrong?' · CSV: '+esc(c.want):'')+'</small>':''}</div>`}
+return `<div class="mock14"><div class=bar><b>RCST · ตัวอย่างหลังกรอก</b><span class="${hold||unresolved?'warn':'tag'}">${hold?'ไม่เข้า CSV · '+esc(hold):unresolved?'ตรวจค่าก่อนใช้':'แบบจำลอง · DRAFT'}</span>${live?B('แก้ข้อมูลเคสนี้','edit14()','push'):''}</div>
+<div class=bar><span class=tag>มีค่า ${count('ok')}/16</span><span>ว่าง ${blank}</span><span>ไม่ตรง ${count('wrong')}</span>${prev?'<span>ล้างจากเคสก่อน '+count('cleared')+' · ค้าง '+cells.filter(c=>c.carry).length+'</span>':''}</div>
+<div class=pages14><section><h3>Operative Record <span>1 / 2</span></h3>
+<div class=fields14><div class=date14>${[0,1,2].map(field).join('')}</div><div class=pair14>${field(3)+field(4)}</div>${field(5)+field(6)+field(7)+field(8)+field(9)+field(10)+field(11)+field(12)}</div></section>
+<section><h3>Operative Procedure <span>2 / 2</span></h3><div class=fields14><p class=sub>กลุ่มจากหน้าแรก · ${esc(cells[7].t||'ยังไม่เลือก')}</p>${field(13)+field(14)+field(15)}</div>
+<div class=guide14><b>ตรวจต่อด้วยตัวเอง</b><p>${esc(cells.flatMap((c,i)=>c.state==='wrong'||(!c.v&&![10,12,14].includes(i))?[labels13[i]]:[]).join(' · ')||'ไม่พบช่องหลักว่างในแบบจำลอง')}</p>
+<small>ช่องว่างไม่ได้แปลว่าระบบบังคับกรอก · Procedure (add) ใช้เมื่อมีข้อมูลเพิ่มเท่านั้น</small></div></section></div>
+<p class=sub>อ้างอิงตัวเลือก 25 ธ.ค. 2569 · แบบจำลองเว้นช่องให้เลือกเอง เว็บจริงอาจเลือกตัวแรกไว้แล้ว · วัน เดือน ปี และรายการที่ใช้จริงต้องตรวจใน RCST อีกครั้ง ไม่มีการส่งข้อมูล</p>
+<details><summary>ดูรายละเอียดสำหรับตรวจรหัส</summary>${table('ชื่อช่อง|CSV|ค่าในฟอร์ม',cells.map((c,i)=>'<tr><td>'+headers13[i]+'</td><td>'+esc(c.want||'—')+'</td><td>'+esc(c.v||'—')+'</td></tr>').join(''))}</details></div>`}
+function edit14(){el('case13').scrollIntoView({block:'start'})}
+function preview13(r){
+let a=eligible13(),i=a.indexOf(r)-1
+while(i>=0&&hold132(a[i]))i--
+let seq=i>=0?[values13(a[i]),values13(r)]:[values13(r)]
+let v=parse14(csv13(seq))
+return mock14(v.at(-1),v.at(-2),hold132(r),true)}
+let replay14=[],index14=0
+function open14(a){
+replay14=a;index14=0;pop('<div id="demo14"></div>');modalBox.classList.add('wide14')
+modalBox.addEventListener('close',()=>{modalBox.classList.remove('wide14');replay14=[];if(el('demo14'))modalBox.innerHTML=''},{once:true});move14(0)}
+function move14(n){
+index14+=n
+el('demo14').innerHTML=`<div class=bar><b>ทดสอบในเครื่อง · เคส ${index14+1} / ${replay14.length}</b>${B('ก่อนหน้า','move14(-1)','push',!index14)}${B('ถัดไป','move14(1)','go',index14===replay14.length-1)}${B('ปิด','modalBox.close()')}</div>`+mock14(replay14[index14],replay14[index14-1])
+modalBox.scrollTop=0}
+
+
+
+
+
+
+async function replayFile14(file){
+if(!file)return
+try{if(file.size>10000000)throw Error();open14(parse14(await file.text()))}
+catch{inform('เลือกไฟล์ CSV ร่าง UTF-8 แบบ 16 ช่องจาก V18.1 ขนาดไม่เกิน 10 MB พร้อมหัว 16 ช่องและข้อมูลอย่างน้อย 1 แถว')}}
+function lookup8(){
+pop('<h2>รายการจาก RCST หน้า 2</h2><div class=bar><select id=lookupG onchange="lookupRows8()">'+Object.entries(cats12).map(([k,n])=>'<option value="'+k+'">'+esc(n)+(k==='0'?' · รวมทุกกลุ่ม':'')+'</option>').join('')+'<option value="staff">Other department · 68 รหัส</option></select><input id=lookupQ placeholder="ค้นหาชื่อหรือรหัส" oninput="lookupRows8()">'+B('ปิด','modalBox.close()')+'</div><p class=sub>* ตามที่เว็บแสดง · ไม่ยืนยันเครดิตสอบ</p><div id=lookupList></div>');lookupRows8()}
+function lookupRows8(){
+let k=el('lookupG').value,q=el('lookupQ').value.trim().toLowerCase(),a=k==='staff'?teachersP2:rcGroups[k].map(id=>[id,rcNames[id]])
+el('lookupList').innerHTML=table('รหัส|ชื่อ',a.filter(x=>x.join(' ').toLowerCase().includes(q)).map(([c,n])=>'<tr><td>'+c+'</td><td>'+esc(n)+'</td></tr>').join(''))}
+function tools14(){return `<section class=card><div class=bar><b>RCST · 25 ธ.ค. 2569</b><span>171 หัตถการ · 66 ติดดาว · 68 รหัส Other department</span>${B('ดูรายการหน้า 2','lookup8()','push')}</div></section><section class=card style="margin:14px 0"><div class=bar><b>ทดลองกรอก RCST สองหน้า</b><label class=fileBtn>เปิด CSV ร่าง 16 ช่อง<input type=file accept=".csv" hidden onchange="replayFile14(this.files[0]);this.value=''"></label></div></section>`}
+function valid13(d){
+return (!d.age||(/^\d{1,3}$/.test(d.age)&&+d.age<=130))&&(!d.date||/^\d{4}-\d\d-\d\d$/.test(d.date)&&d.date>='1900-01-01'&&d.date<='2100-12-31')}
+function change13(k,v){let d=draft13(eligible13()[pos13]);(d.manual??={})[k]=true;d[k]=v;refresh13()}
+function refresh13(){let a=eligible13();sync18(a);el('todo17').innerHTML=todo17(a[pos13]);el('preview13').innerHTML=preview13(a[pos13]);el('review13').innerHTML=summary13(a)}
+function step13(n){el("ack13").checked=false;el("dl13").disabled=true;let a=eligible13();pos13=Math.max(0,Math.min(pos13+n,a.length-1));el('case13').innerHTML=editor13(a);for(let i=0;i<a.length;i++){let r=a[i],d=draft13(r);el('state18'+i).innerHTML=state18(r);el('state18'+i).parentElement.querySelector('button small').textContent=(d.date||'เติมวันผ่าตัด')+' · แถว '+(r.sourceRow??r.i+1)+' · '+showAge181(d)}el('review13').innerHTML=summary13(a);el('case13').scrollIntoView({block:'start'})}
+
+function final12(){
+let all=localRows,ok=all.filter(r=>r.checked9&&!problems9(r).length),pending=all.filter(r=>!ok.includes(r)),stars=ok.filter(r=>starred(op9(r)))
+let n=(a,v)=>a.filter(r=>r.role9===v).length
+let groups=[...new Set(stars.map(op9))].sort((a,b)=>ops[a].localeCompare(ops[b]))
+let card=(title,count,sub)=>`<div class=card><b>${title}</b><h1 style="margin:6px 0;color:#087c72">${count}</h1><small>${sub}</small></div>`
+return `<div class=bar><h1>สรุปก่อนส่ง Logbook</h1>${B('เตรียมไฟล์ RCST →','go(6)','go')}${B('← กลับไปตรวจ','go(4)','push')}</div>
+<p>ทั้งชุด · ไม่อิงตัวกรอง · นับหัตถการหลักหนึ่งรายการต่อแถวที่ยืนยันในเครื่อง</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px">
+${card('ยืนยันแล้ว',ok.length+' / '+all.length,'แถวที่นำเข้า')}${card('Surgeon',n(ok,1),'ผู้ผ่าตัด')}${card('Assistant',n(ok,3),'ผู้ช่วย')}${card('Essential *',stars.length,groups.length+' หัตถการไม่ซ้ำ')}</div>
+<p class=sub>รอบนี้เลือกได้เฉพาะรายการ * ใน Value จึงนับ Essential ซ้ำกับยอดตามบทบาท ไม่ใช่เครดิตที่ RCST รับรอง</p>
+<section class=round10><div class=bar><b>ยังไม่ยืนยัน ${pending.length} แถว</b>${B('รอตรวจเพิ่ม '+all.filter(r=>fit9(r,1)).length,'jump12(1)')}${B('พร้อมยืนยัน '+all.filter(can9).length,'jump12(2)')}${B('พักไว้ '+all.filter(r=>fit9(r,4)).length,'jump12(4)')}${B('ยังไม่ระบุอาจารย์ '+pending.filter(r=>!teacher11(r.mentor)).length,'jump12(14)')}</div><small>รายการที่ขาดอาจารย์อาจอยู่ในหลายกลุ่ม · แยกไว้ตอนอ่านไฟล์อีก ${issues13.length} แถว</small></section>
+${queue13(issues13)}
+<h2>แยกตามหัตถการหลัก</h2>
+${groups.length?table('หัตถการ *|Surgeon|Assistant|รวม',groups.map(k=>{let a=stars.filter(r=>op9(r)===k);return '<tr><td>'+esc(ops[k])+'</td><td>'+n(a,1)+'</td><td>'+n(a,3)+'</td><td>'+a.length+'</td></tr>'}).join('')):'<p>ยังไม่มีเคสที่ยืนยัน · กลับไปตรวจทีมแล้วกดยืนยัน</p>'}
+<details open><summary>ตรวจรายเคสที่ยืนยัน (${ok.length})</summary>
+${table('แถว|หัตถการ|บทบาท|อาจารย์|ตรวจซ้ำ',ok.map(r=>`<tr><td>${r.sourceRow??r.i+1}</td><td>${esc(ops[op9(r)])} *</td><td>${roles[r.role9]}</td><td>${esc(name11(r.mentor))}</td><td>${B('เปิดเคส','open12('+r.i+')')}</td></tr>`).join(''))}</details>
+<p class=warn>ยืนยันทีมแล้วไม่เท่ากับผ่านการตรวจ CSV · เคสไม่ทราบผลจะไม่เข้าไฟล์ · ดาวน์โหลดไฟล์ร่างได้ในขั้นตอน 04 CSV</p>`}
+function jump12(k){period15="";page=4;query='';tab7(k);window.scrollTo(0,0)}
+function open12(i){page=4;bucket=5;query='';offset=0;resetSelections();localRows[i].open9=true;frozen12=[localRows[i]];draw();window.scrollTo(0,0)}
+
+function team9(rawTeam=''){
+let people=rawTeam.split(/[,;|\r\n]+/).map(x=>x.trim()).filter(x=>x&&!/^(-|n\/a)$/i.test(x))
+return {rawTeam,people,me:0,mentor:0,role9:0,checked9:false,open9:false,selected9:false}}
+const member9=(r,v)=>r.people[v-1]||''
+function label9(r,v){return v>0?'#'+v+' '+member9(r,v):v===-1?'ยังไม่ทราบ':v===-2?'ไม่อยู่ในทีม':'ยังไม่เลือก'}
+const op9=r=>r.decision===null&&r.cat<2?r.hits[0]:r.decision
+const legacy61=(directory['1430']||[{"name": "อาจารย์ #4087", "code": 4087}, {"name": "อาจารย์ #6747", "code": 6747}, {"name": "อาจารย์ #1963", "code": 1963}, {"name": "อาจารย์ #2222", "code": 2222}, {"name": "อาจารย์ #1962", "code": 1962}, {"name": "อาจารย์ #6748", "code": 6748}, {"name": "อาจารย์ #3389", "code": 3389}, {"name": "อาจารย์ #6746", "code": 6746}, {"name": "อาจารย์ #3203", "code": 3203}, {"name": "อาจารย์ #4508", "code": 4508}, {"name": "อาจารย์ #1959", "code": 1959}, {"name": "อาจารย์ #3388", "code": 3388}, {"name": "อาจารย์ #6405", "code": 6405}, {"name": "อาจารย์ #1584", "code": 1584}, {"name": "อาจารย์ #4717", "code": 4717}, {"name": "อาจารย์ #2542", "code": 2542}, {"name": "อาจารย์ #1964", "code": 1964}, {"name": "อาจารย์ #5280", "code": 5280}, {"name": "อาจารย์ #3315", "code": 3315}, {"name": "อาจารย์ #1958", "code": 1958}, {"name": "อาจารย์ #3201", "code": 3201}, {"name": "อาจารย์ #1965", "code": 1965}, {"name": "อาจารย์ #6362", "code": 6362}, {"name": "อาจารย์ #6359", "code": 6359}, {"name": "อาจารย์ #6360", "code": 6360}, {"name": "อาจารย์ #6358", "code": 6358}, {"name": "อาจารย์ #2964", "code": 2964}, {"name": "อาจารย์ #3200", "code": 3200}, {"name": "อาจารย์ #2904", "code": 2904}, {"name": "อาจารย์ #4174", "code": 4174}, {"name": "อาจารย์ #3087", "code": 3087}, {"name": "อาจารย์ #2965", "code": 2965}, {"name": "อาจารย์ #6363", "code": 6363}, {"name": "อาจารย์ #6361", "code": 6361}, {"name": "อาจารย์ #6364", "code": 6364}, {"name": "อาจารย์ #722", "code": 722}, {"name": "อาจารย์ #6807", "code": 6807}, {"name": "อาจารย์ #3204", "code": 3204}, {"name": "อาจารย์ #685", "code": 685}, {"name": "อาจารย์ #1585", "code": 1585}, {"name": "อาจารย์ #5546", "code": 5546}, {"name": "อาจารย์ #5541", "code": 5541}, {"name": "อาจารย์ #6884", "code": 6884}, {"name": "อาจารย์ #1960", "code": 1960}, {"name": "อาจารย์ #5277", "code": 5277}, {"name": "อาจารย์ #2961", "code": 2961}, {"name": "อาจารย์ #3202", "code": 3202}, {"name": "อาจารย์ #2900", "code": 2900}, {"name": "อาจารย์ #4176", "code": 4176}, {"name": "อาจารย์ #715", "code": 715}, {"name": "อาจารย์ #1907", "code": 1907}, {"name": "อาจารย์ #5284", "code": 5284}, {"name": "อาจารย์ #3527", "code": 3527}, {"name": "อาจารย์ #1955", "code": 1955}, {"name": "อาจารย์ #4877", "code": 4877}, {"name": "อาจารย์ #2966", "code": 2966}, {"name": "อาจารย์ #6745", "code": 6745}, {"name": "อาจารย์ #6457", "code": 6457}, {"name": "อาจารย์ #6406", "code": 6406}, {"name": "อาจารย์ #3199", "code": 3199}, {"name": "อาจารย์ #1956", "code": 1956}, {"name": "อาจารย์ #2626", "code": 2626}, {"name": "อาจารย์ #3386", "code": 3386}, {"name": "อาจารย์ #1961", "code": 1961}, {"name": "อาจารย์ #6806", "code": 6806}, {"name": "อาจารย์ #6456", "code": 6456}, {"name": "อาจารย์ #2215", "code": 2215}, {"name": "อาจารย์ #5283", "code": 5283}])
+const teachersP2=legacy61.map(t=>[String(t.code),t.name])
+
+const org61=[["36", "ม. ศรีนครินทรวิโรฒ"], ["1", "ม.ขอนแก่น"], ["20", "ม.ธรรมศาสตร์"], ["33", "ม.นเรศวร"], ["13", "ม.สงขลานครินทร์"], ["40", "รพ. ชลประทาน"], ["35", "รพ. นครพิงค์"], ["37", "รพ. สมเด็จ ณ ศรีราชา"], ["34", "รพ. สวรรค์ประชารักษ์"], ["39", "รพ. อุดรธานี"], ["17", "รพ.ขอนแก่น"], ["2", "รพ.จุฬาลงกรณ์"], ["3", "รพ.ชลบุรี"], ["22", "รพ.เชียงราย"], ["5", "รพ.ตำรวจ"], ["32", "รพ.นครปฐม"], ["31", "รพ.บุรีรัมย์"], ["23", "รพ.พระปกเกล้า"], ["6", "รพ.พระมงกุฎเกล้า"], ["7", "รพ.พุทธชินราช"], ["8", "รพ.ภูมิพล"], ["16", "รพ.มหาราชนครราชสีมา"], ["30", "รพ.ร้อยเอ็ด"], ["24", "รพ.ราชวิถึ"], ["10", "รพ.รามาธิบดี"], ["27", "รพ.ลำปาง"], ["25", "รพ.เลิดสิน"], ["14", "รพ.สมเด็จพระปิ่นเกล้า"], ["21", "รพ.สรรพสิทธิประสงค์"], ["28", "รพ.สุราษฎร์ธานี"], ["29", "รพ.สุรินทร์"], ["18", "รพ.หาดใหญ่"], ["12", "วชิรพยาบาล"], ["15", "ศิริราชพยาบาล"], ["26", "สำนักการแพทย์ กทม."]]
+const faculty11=(directory['1434']||[["อาจารย์ #695", 695], ["อาจารย์ #286", 286], ["อาจารย์ #289", 289], ["อาจารย์ #889", 889], ["อาจารย์ #259", 259], ["อาจารย์ #265", 265], ["อาจารย์ #269", 269], ["อาจารย์ #276", 276], ["อาจารย์ #3310", 3310], ["อาจารย์ #1738", 1738], ["อาจารย์ #5916", 5916], ["อาจารย์ #441", 441], ["อาจารย์ #5921", 5921], ["อาจารย์ #4507", 4507], ["อาจารย์ #288", 288], ["อาจารย์ #4177", 4177], ["อาจารย์ #4509", 4509], ["อาจารย์ #4974", 4974], ["อาจารย์ #5817", 5817], ["อาจารย์ #5822", 5822], ["อาจารย์ #1894", 1894], ["อาจารย์ #254", 254], ["อาจารย์ #266", 266], ["อาจารย์ #5818", 5818], ["อาจารย์ #578", 578], ["อาจารย์ #277", 277], ["อาจารย์ #679", 679], ["อาจารย์ #713", 713], ["อาจารย์ #7173", 7173], ["อาจารย์ #727", 727], ["อาจารย์ #261", 261], ["อาจารย์ #272", 272], ["อาจารย์ #1293", 1293], ["อาจารย์ #712", 712], ["อาจารย์ #1735", 1735], ["อาจารย์ #3307", 3307], ["อาจารย์ #3308", 3308], ["อาจารย์ #696", 696], ["อาจารย์ #676", 676], ["อาจารย์ #2622", 2622], ["อาจารย์ #258", 258], ["อาจารย์ #255", 255], ["อาจารย์ #278", 278], ["อาจารย์ #2911", 2911], ["อาจารย์ #264", 264], ["อาจารย์ #262", 262], ["อาจารย์ #4871", 4871], ["อาจารย์ #284", 284], ["อาจารย์ #280", 280], ["อาจารย์ #274", 274], ["อาจารย์ #281", 281], ["อาจารย์ #273", 273], ["อาจารย์ #711", 711], ["อาจารย์ #260", 260], ["อาจารย์ #672", 672], ["อาจารย์ #1163", 1163], ["อาจารย์ #275", 275], ["อาจารย์ #257", 257], ["อาจารย์ #3305", 3305], ["อาจารย์ #270", 270], ["อาจารย์ #282", 282], ["อาจารย์ #1170", 1170], ["อาจารย์ #1896", 1896], ["อาจารย์ #267", 267], ["อาจารย์ #290", 290], ["อาจารย์ #5114", 5114], ["อาจารย์ #2922", 2922], ["อาจารย์ #263", 263], ["อาจารย์ #268", 268], ["อาจารย์ #2910", 2910], ["อาจารย์ #3306", 3306], ["อาจารย์ #285", 285], ["Other department", 0]]).map(([name,code],i)=>({name,code,id:i+1}))
+const display61=t=>faculty11.filter(x=>x.name===t.name).length>1?t.name+' · #'+t.code:t.name
+let staffRefReady=false
+async function activateDirectory(input){
+ const status=document.getElementById('refStatus')
+ if(!status||staffRefReady||!input.files[0])return
+ input.disabled=true
+ try{
+  const {main,other}=await readStaffReference(input.files[0])
+  if(!input.isConnected||staffRefReady)return
+  const ordered=(list,actual)=>list.map(t=>{
+    const record=actual.find(r=>r.code===t.code)
+    if(!record)throw Error('unknown staff code')
+    return record
+  })
+  const a=ordered(faculty11,main),b=ordered(legacy61,other)
+  // Keep historical mentor indices stable. Only change presentation, never the selected codes.
+  faculty11.forEach((t,i)=>Object.assign(t,a[i]))
+  legacy61.forEach((t,i)=>Object.assign(t,b[i]))
+  teachersP2.forEach((t,i)=>t[1]=b[i].name)
+  teachers14.forEach((t,i)=>t[1]=a[i].name)
+  staffRefReady=true
+  V.open(0)
+ }catch{status.textContent='ไฟล์ไม่ตรงรุ่น กรุณาเลือก RCST-Staff-1F.json จากชุดทดลอง'}
+ finally{input.disabled=false;input.value=''}
+}
+const teachers14=faculty11.map(t=>[String(t.code),display61(t)])
+function institutes61(v){return '<option value="">ไม่ระบุ</option>'+org61.map(([k,n])=>'<option value="'+k+'" '+(String(v)===k?'selected':'')+'>'+esc(n)+'</option>').join('')}
+const options14={0:Array.from({length:31},(_,i)=>[String(i+1),String(i+1)]),1:Array.from({length:12},(_,i)=>[String(i+1),String(i+1)]),4:[['1','years'],['2','months'],['3','days']],5:[['1','Disease'],['2','Trauma']],7:Object.entries(cats12),8:[['1','Assistant'],['2','Surgeon']],9:teachers14,10:org61,11:outcomes132.slice(1).map((s,j)=>[String(j+1),s]),15:teachersP2}
+
+const units11=['ไม่ระบุ / เวร','Upper GI','HBP','Colo','B&E','Trauma','Vascular','Chest','Ped','อื่น ๆ']
+let rot11=0,pins11={}
+
+
+const teacher11=v=>faculty11[v-1]
+const clean11=v=>key10(v||'').replace(/^(?:(?:อาจารย์|นายแพทย์|แพทย์หญิง|(?:ผศ|รศ|ศ|ดร|อ|พ)\s*\.|นพ\.|พญ\.|dr\.)\s*)+/,'').replace(/\s+/g,'')
+const same11=(r,v)=>r.me>0&&teacher11(v)&&clean11(member9(r,r.me))===clean11(teacher11(v).name)
+const found11=(r,t)=>r.people.some(p=>clean11(p)===clean11(t.name))
+const pin11=t=>(pins11[units11[rot11]]||[]).includes(t.code)
+function name11(v){let t=teacher11(v);return t?display61(t):v===-1?'ยังไม่ทราบ':v===-2?'ไม่พบใน Value':'เลือกอาจารย์'}
+function options11(rows,q='',row=null){
+let groups=[[],[],[]]
+for(let t of faculty11){
+if(!search121(t.name,q))continue
+let hit=rows.some(r=>found11(r,t))
+groups[hit?0:pin11(t)?1:2].push(`<option value="${t.id}" ${row?.mentor===t.id?'selected':''} ${row&&same11(row,t.id)?'disabled':''}>${esc(display61(t))}</option>`)}
+return groups.map((g,j)=>g.length?`<optgroup label="${['ชื่อที่ตรงกับทีม','ปักหมุด · '+units11[rot11],'รายชื่ออื่นใน Value'][j]}">${g.join('')}</optgroup>`:'').join('')}
+function set11(i,v){
+let r=localRows[i];if(r.checked9||same11(r,v)||(!teacher11(v)&&![0,-1,-2].includes(v)))return
+r.mentor=v;r.selected9=false;draw()}
+function settings11(){
+let u=units11[rot11]
+pop(`<h2>ปักหมุดอาจารย์ · ${u}</h2><p>เลือกรายชื่อให้แสดงก่อนสำหรับ Rotation นี้เท่านั้น ไม่ได้ระบุสังกัดจริง</p>
+<input class=search4 placeholder="ค้นหาชื่อ" oninput="for(let x of modalBox.querySelectorAll('.pinRow'))x.hidden=!search121(x.textContent,this.value)">
+<div style="max-height:43vh;overflow:auto">${faculty11.map(t=>`<div class=pinRow><label class=line><input type=checkbox class=pinBox value="${t.id}" ${pin11(t)?'checked':''}> ${esc(name11(t.id))}</label></div>`).join('')}</div>
+<p>จำรายการปักหมุดเฉพาะขณะใช้งาน และในไฟล์พักงานที่เข้ารหัส</p>
+${B('ใช้รายการนี้','save11()','go')} ${B('ยกเลิก','modalBox.close()')} ${B('ลบรายการที่จำไว้ทั้งหมด','forget11()','link')}`)}
+function save11(){
+pins11[units11[rot11]]=[...modalBox.querySelectorAll('.pinBox:checked')].map(x=>teacher11(+x.value).code)
+notice10='ปรับรายการในหน้านี้แล้ว'
+
+modalBox.close();draw()}
+async function forget11(){if(!await ask('ล้างรายการปักหมุดทุกหน่วยในเครื่องนี้?'))return
+
+pins11={};modalBox.close();draw()}
+let defaultRole133=0
+async function applyRole133(){
+if(!defaultRole133)return
+let a=current7().filter(r=>r.me>0&&!r.checked9&&!r.dup&&r.decision!==0&&!r.role9&&!r.skipRole133)
+if(!a.length){notice10='ไม่มีช่องบทบาทว่างที่เลือกชื่อแล้ว';draw();return}
+if(!await ask('เติม '+roles[defaultRole133]+' ให้ '+a.length+' แถวในผลกรองทุกหน้า? ยังต้องตรวจและยืนยันเคส'))return
+let batch=[]
+for(let r of a){r.role9=defaultRole133;r.selected9=false;batch.push({i:r.i,key:'role9',before:0,after:state10(r)})}
+history10.push(batch);notice10='เติมบทบาท '+a.length+' แถว · แก้ได้ทีละเคส';draw()}
+function suggestions17(r){
+if(r.checked9||r.mentor>0)return ''
+let a=faculty11.map(t=>[t,suggest12(r,t)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,2)
+return a.length?'<div class=suggest17><small>แนะนำจากทีม</small>'+a.map(([t,v])=>`<button type=button onclick="set11(${r.i},${t.id})">${esc(display61(t))}${v===2?'':' <small>ชื่อคล้าย</small>'}</button>`).join('')+'</div>':''
+}
+function mark17(i,v){
+let r=localRows[i];r.selected9=can9(r)&&v;draw()
+}
+function approve17(){
+let a=current7().filter(r=>r.selected9&&can9(r))
+if(!a.length)return
+for(let r of a){r.decision=op9(r);r.checked9=true;r.selected9=false}
+frozen12=null
+if(!current7().length){offset=0;bucket=3;frozen12=null;period15=query=''}
+draw();el('msg15').textContent='ยืนยัน '+a.length+' เคสในเครื่องแล้ว · ยังไม่ได้ลง RCST'
+}
+function toolbar11(){
+return `<div class=tools17>
+<label>บทบาทตั้งต้น<select id=roleDefault onchange="defaultRole133=+this.value;draw()">${[0,1,3].map(v=>`<option value="${v}" ${v===defaultRole133?'selected':''}>${v?roles[v]:'เลือกเอง'}</option>`).join('')}</select></label>
+${B('เติมบทบาทในช่องที่ว่าง','applyRole133()','',!defaultRole133)}<small>เฉพาะเคสที่เลือกชื่อแล้ว · แก้รายเคสได้</small>
+<label>เลือกหน่วยที่วน<select id=rot11 onchange="rot11=+this.value;draw()">${units11.map((x,i)=>`<option value="${i}" ${i===rot11?'selected':''}>${x}</option>`).join('')}</select></label>
+${B('เลือก pin อาจารย์ที่จะลง Logbook ('+faculty11.filter(pin11).length+')','settings11()','',!rot11)}
+<div>${localRows.some(r=>!r.checked9&&r.mentor<0)?B('ยังไม่ทราบอาจารย์',"query='';tab7(12)"):'<small>ชื่อที่ปักหมุดจะแสดงก่อนในหน่วยนี้</small>'}</div></div>`}
+
+let one11=-1
+function bulk11(i=-1){
+one11=i
+pop(`<div class=bar><h2>${i<0?'ตั้งอาจารย์หลายเคส':'ค้นหาอาจารย์'} · ${units11[rot11]}</h2>${B('ปิด','modalBox.close()','push')}</div>
+<p>${i<0?'เฉพาะผลกรองทุกหน้า · เว้นเคสที่มีค่าเดิม ยืนยันแล้ว ซ้ำ หรือไม่เข้าเกณฑ์':'แถว '+(localRows[i].sourceRow??i+1)} · ชื่อตรงกับทีมเป็นเพียงคำแนะนำ</p>
+<input class=search4 id=find11 placeholder="ค้นชื่ออาจารย์" oninput="choices11(this.value)">
+<select style="width:100%" id=who11 onchange="preview11()"></select><div id=results11></div>`)
+choices11('')}
+function choices11(q){
+el('who11').innerHTML='<option value="0">เลือกอาจารย์</option>'+(one11<0?'<option value="-1">ยังไม่ทราบ · พักไว้</option>':'')+options11(one11<0?current7():[localRows[one11]],q,one11<0?null:localRows[one11])
+el('results11').innerHTML=''}
+function allowed11(r,v){return !r.checked9&&!r.dup&&r.decision!==0&&!same11(r,v)&&(r.mentor===0||(r.mentor<0&&bucket===12&&v>0))}
+function preview11(){
+let v=+el('who11').value,o=el('results11')
+if(!v){o.innerHTML='';return}
+if(one11>=0){o.innerHTML=B('เลือกชื่อนี้','set11(one11,'+v+');modalBox.close()','go');return}
+let rows=current7(),a=rows.filter(r=>allowed11(r,v)),t=teacher11(v)
+o.innerHTML=`<p>เลือกได้ ${a.length} · เว้นไว้ ${rows.length-a.length} · ตรวจเคสก่อนเติม</p>
+<label><input type=checkbox id=all11 onchange="modalBox.querySelectorAll('.case11').forEach(x=>x.checked=this.checked);count11()"> เลือกทั้งหมดในรายการนี้</label>
+<div style="overflow:auto;max-height:40vh">${a.map(r=>`<label class=line><input type=checkbox class=case11 value="${r.i}" onchange="count11()"> #${r.sourceRow??r.i+1} · ${esc(ops[op9(r)]||r.raw)} ${t&&found11(r,t)?'<span class=tag>ชื่ออยู่ในทีม</span>':''}<br><small>${esc(r.rawTeam||'ไม่มีชื่อทีม')}</small></label>`).join('')}</div>
+<button id=put11 class=go disabled onclick="commit11()">เลือกเคสก่อน</button>`}
+function count11(){let n=modalBox.querySelectorAll('.case11:checked').length
+el('all11').checked=n>0&&n===modalBox.querySelectorAll('.case11').length
+el('put11').disabled=!n;el('put11').textContent='ใช้กับ '+n+' เคส'}
+function commit11(){
+let v=+el('who11').value,batch=[]
+if(v!==-1&&!teacher11(v))return
+for(let b of modalBox.querySelectorAll('.case11:checked')){
+let r=localRows[+b.value];if(!allowed11(r,v))continue
+let before=r.mentor;r.mentor=v;r.selected9=false;batch.push({i:r.i,key:'mentor',before,after:state10(r)})}
+if(batch.length)history10.push(batch)
+notice10=(v<0?'พักไว้ ':'เติมอาจารย์ ')+batch.length+' แถว · ยังไม่ยืนยัน'
+modalBox.close();modalBox.innerHTML='';draw()}
+
+function problems9(r){
+let a=[]
+if(!(op9(r)>0))a.push(r.decision===0?'ไม่เข้าเกณฑ์':r.decision===-1?'รอตรวจ':'เลือกหัตถการ')
+if(!r.me||r.me<0)a.push('เลือกตัวเอง')
+if(!r.role9)a.push('บทบาท')
+if(!teacher11(r.mentor))a.push(r.mentor<0?'รออาจารย์':'อาจารย์')
+for(let v of [r.me])if(v>0&&r.people.filter(x=>norm(x)===norm(member9(r,v))).length>1){a.push('ชื่อซ้ำ · รอยืนยันตัวบุคคล');break}
+if(same11(r,r.mentor))a.push('บุคคลซ้ำ')
+if(r.dup)a.push('แถวซ้ำ')
+return a}
+const can9=r=>!r.checked9&&!problems9(r).length
+function update9(i,key,v){
+let r=localRows[i]
+if(key==='role9'&&![0,1,3].includes(v))return
+if(key!=='role9'&&(v>r.people.length||v< -2))return
+if(r[key]===v)return
+r[key]=v
+if(key==='role9')r.skipRole133=!v
+if(key==='me'){r.role9=v>0?defaultRole133:0;r.skipRole133=false;if(same11(r,r.mentor))r.mentor=0}
+r.checked9=r.selected9=false;draw()}
+function select9(r,key){
+let own=key==='me',other=own?0:r.me
+return `<select aria-label="${own?'ตัวฉัน':'อาจารย์'} แถว ${r.i+1}" class="${key}" onchange="update9(${r.i},'${key}',+this.value)">${[0,...r.people.map((_,i)=>i+1),...(own?[-2]:[-1,-2])].map(v=>`<option value="${v}" ${r[key]===v?'selected':''} ${v>0&&v===other?'disabled':''}>${v===0?(own?'เลือกชื่อ':'เลือกอาจารย์'):esc(label9(r,v))}</option>`).join('')}</select>`}
+function toggle9(i){let r=localRows[i];r.open9=!r.open9;draw()}
+function resetSelections(){localRows.forEach(r=>r.selected9=false)}
+function selectReady9(v){resetSelections();for(let r of current7())if(can9(r))r.selected9=v;draw()}
+function confirm9(i=-1){
+let list=(i<0?current7():[localRows[i]]).filter(can9)
+if(!list.length)return
+pop(`<h2>ตรวจหัตถการและทีม · ${list.length} แถว</h2><p>ยืนยันเฉพาะข้อมูลในเครื่อง ยังไม่ส่งหรือให้เครดิต</p>${i<0?'<label><input type=checkbox checked onchange="modalBox.querySelectorAll(`.ok9`).forEach(x=>x.checked=this.checked)"> เลือกทั้งหมดในรายการนี้</label>':''}${list.map(r=>`<div class=line><label><input class=ok9 type=checkbox checked value="${r.i}"> แถว ${r.sourceRow??r.i+1} · <b>${esc(ops[op9(r)])} *</b></label>${esc(label9(r,r.me))} · ${roles[r.role9]}<br>อาจารย์: ${esc(name11(r.mentor))}<br><small>ต้นฉบับ: ${esc(r.raw)}</small></div>`).join('')}<div class=bar>${B('กลับ','modalBox.close()')}${B('ยืนยันที่เลือก','apply9()','go')}</div>`)}
+function apply9(){for(let box of modalBox.querySelectorAll('.ok9:checked')){
+let r=localRows[+box.value];if(can9(r)){r.decision=op9(r);r.checked9=true;r.selected9=false}}
+modalBox.close();modalBox.innerHTML='';draw()}
+function row9(r){
+let i=r.i,k=op9(r),p=problems9(r),t=teacher11(r.mentor)
+let status=bucket===2&&can9(r)?`<label class=check17><input type=checkbox class=select17 aria-label="เลือกเคส ${i+1}" ${r.selected9?'checked':''} onchange="mark17(${i},this.checked)"> เลือก</label>`:r.checked9?'<span class=tag15>✓ ยืนยันแล้ว</span>':p.length?'<small>'+esc(p[0]==='เลือกตัวเอง'?'เลือกชื่อก่อน':p[0]==='บทบาท'?'เลือกบทบาท':p[0]==='อาจารย์'?'เลือกอาจารย์':p[0])+'</small>':B('ยืนยัน','confirm9('+i+')','go')
+return `<tr data-row="${i}">
+<td><button class="link opLabel" onclick="choose7(${i})">${esc(k>0?ops[k]:r.raw||'เลือกหัตถการ')}${k>0&&starred(k)?' *':''}</button><div class=info16>${r.sourceRow?'แถว '+r.sourceRow:'เคส '+(i+1)} · ${B(r.open9?'ซ่อนทีม':'ดูทีม ('+r.people.length+')','toggle9('+i+')','link')}</div></td>
+<td data-l="ชื่อฉัน">${select9(r,'me')}</td>
+<td data-l="บทบาท"><div class=ticks>${[1,3].map(n=>`<label class="tick ${r.role9===n?'on':''}"><input class=role9 type=checkbox ${r.me>0?'':'disabled'} ${r.role9===n?'checked':''} onchange="update9(${i},'role9',this.checked?${n}:0)"> ${roles[n]}</label>`).join('')}</div></td>
+<td data-l="อาจารย์"><button class=mentor ${r.checked9?'disabled':''} onclick="picker12(${i},this)">${esc(r.mentor?name11(r.mentor):'เลือกอาจารย์')} <span>⌄</span></button>${suggestions17(r)}</td>
+<td data-l="สถานะ">${status}</td></tr>
+${r.open9?`<tr class=raw><td colspan=5><b>ทีมผ่าตัด</b>　${esc(r.rawTeam)||'—'}<br><b>Operation</b>　${esc(r.raw)||'—'}　 ·　<b>Dx</b>　${esc(r.dx)||'—'}<br>${B('แก้หัตถการ / พักไว้','choose7('+i+')')} ${r.checked9?B('ยกเลิกการยืนยัน',`localRows[${i}].checked9=false;draw()`):''}</td></tr>`:''}`}
+
+let person10='',history10=[],pool10=[],mode10='',notice10=''
+function reset10(){period15="";defaultRole133=0;resetExport13();frozen12=null;rot11=0;person10='';history10=[];pool10=[];mode10='';notice10='';modalBox.innerHTML=''}
+const key10=s=>s.trim().normalize('NFC').replace(/\s+/g,' ').toLowerCase()
+function index10(r,s){
+if(!s)return 0
+let found=r.people.flatMap((p,i)=>key10(p)===key10(s)?[i+1]:[])
+return found.length===1?found[0]:found.length?-1:0}
+function reason10(r,s,key){
+if(r.checked9||r.decision===0||r.dup)return 'ป้องกันไว้'
+if(r[key]!==0)return 'มีค่าเดิม'
+let v=index10(r,s)
+if(v<=0)return v===-1?'ชื่อซ้ำ':'ไม่พบชื่อ'
+if(r.people.filter(p=>norm(p)===norm(s)).length!==1)return 'ชื่อคล้าย'
+if(key==='mentor'&&r.me<=0)return 'รอเลือกตัวเอง'
+if(teacher11(r.mentor)&&clean11(s)===clean11(teacher11(r.mentor).name))return 'เลือกคนเดียวกัน'
+return ''}
+function bulk10(mode){if(mode!=='me')return bulk11();
+mode10=mode
+let all=current7(),names=new Map()
+for(let r of all.filter(r=>!r.checked9&&r.me===0))for(let p of new Set(r.people))names.set(p,(names.get(p)||0)+1)
+pool10=[...names].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))
+let mine=mode==='me'
+pop(`<div class=bar><h2>${mine?'เลือกชื่อที่ลง Logbook':'เลือกอาจารย์หลายเคส'}</h2>${B('ปิด','modalBox.close()','push')}</div>
+<p>${filter12()} · ${all.length} แถวในผลกรองทุกหน้า · เติมเฉพาะช่องว่าง</p>
+<p class=sub>${mine?'ชื่อที่ตรงกันเป็นเพียงตัวช่วยค้น โปรดตรวจทีมก่อนเลือก ไม่กำหนดบทบาทหรือเชื่อมบัญชี':'เลือกเฉพาะเคสที่ตรวจแล้วว่าอาจารย์ท่านนี้เกี่ยวข้อง จะไม่แทนที่อาจารย์เดิม'}</p>
+<input class=search4 id=whoSearch placeholder="พิมพ์บางส่วนเพื่อเทียบชื่อสะกดต่างกัน" oninput="choices10(this.value)">
+<select id=who10 style="width:100%" onchange="preview10(+this.value)"></select>
+<div id=preview10></div>`)
+choices10('')
+if(mine&&person10&&pool10.some(a=>a[0]===person10)){el('who10').value=pool10.findIndex(a=>a[0]===person10);preview10(+el('who10').value)}}
+function choices10(q){
+let pool=pool10.filter(([s])=>search121(s,q))
+if(!el('variants12'))el('who10').insertAdjacentHTML('beforebegin','<div id=variants12 style="max-height:145px;overflow:auto"></div>')
+el('variants12').innerHTML=pool.slice(0,15).map(pair=>B(esc(pair[0])+' · '+pair[1]+' แถว','el(\'who10\').value='+pool10.indexOf(pair)+';preview10('+pool10.indexOf(pair)+')','link')).join(' ')
+el('who10').innerHTML='<option value="-1">ชื่อในแถวว่าง</option>'+pool10.map(([s,n],j)=>search121(s,q)?`<option value="${j}">${esc(s)} · ${n} แถว</option>`:'').join('')
+el('preview10').innerHTML=''}
+function preview10(j){
+let s=pool10[j]?.[0],view=el('preview10')
+if(!s){view.innerHTML='';return}
+let a=[],skip=new Map()
+for(let r of current7()){
+let reason=reason10(r,s,mode10)
+if(reason)skip.set(reason,(skip.get(reason)||0)+1);else a.push(r)}
+view.innerHTML=`<div class=line><b>เติมได้ ${a.length} แถว</b> · ${[...skip].map(([k,n])=>k+' '+n).join(' · ')}</div>
+${a.length?`<label class=line><input type=checkbox id=all10 onchange="modalBox.querySelectorAll('.candidate10').forEach(b=>b.checked=this.checked);total10()"> เลือกทุกแถวที่แสดง (${Math.min(100,a.length)})</label>
+<div class=scroller>${a.slice(0,100).map(r=>`<label class=line><input type=checkbox class=candidate10 value="${r.i}" onchange="total10()"> <b>#${r.sourceRow??r.i+1} · ${esc(ops[op9(r)]||r.raw)}</b><br>${r.people.map((p,k)=>k+1===index10(r,s)?'<mark>'+esc(p)+'</mark>':esc(p)).join(' / ')}</label>`).join('')}</div>
+${a.length>100?'<p>ตรวจครั้งละ 100 แถว · ทำซ้ำเพื่อเติมแถวที่เหลือ</p>':''}
+<button id=apply10 class=go disabled onclick="commit10()">เติมที่เลือก (0)</button>`:'<p>ไม่มีช่องที่เติมได้ ลองตรวจรายชื่อในแถวเดิม</p>'}`}
+function total10(){let n=modalBox.querySelectorAll('.candidate10:checked').length
+el('all10').checked=n===modalBox.querySelectorAll('.candidate10').length
+el('all10').indeterminate=!!n&&!el('all10').checked
+el('apply10').disabled=!n;el('apply10').textContent='เติมที่เลือก ('+n+')'}
+function commit10(){
+let s=pool10[+el('who10').value]?.[0]
+if(!s)return
+let batch=[]
+for(let b of modalBox.querySelectorAll('.candidate10:checked')){
+let r=localRows[+b.value];if(reason10(r,s,mode10))continue
+r[mode10]=index10(r,s);r.selected9=false
+if(mode10==='me'){r.role9=defaultRole133;r.skipRole133=false}
+batch.push({i:r.i,key:mode10,after:state10(r)})}
+if(!batch.length)return
+if(mode10==='me')person10=s
+history10.push(batch);notice10='เติม'+(mode10==='me'?'ชื่อตัวเอง':'อาจารย์')+' '+batch.length+' แถว · ยังไม่ยืนยัน'
+modalBox.close();modalBox.innerHTML='';draw()}
+function state10(r){return JSON.stringify([r.me,r.role9,r.mentor,r.decision,r.checked9])}
+function back10(){
+let batch=history10.pop()||[],n=0
+for(let h of batch){let r=localRows[h.i];if(r.checked9||state10(r)!==h.after)continue
+r[h.key]=h.before??0;if(h.key==='me')r.role9=0;r.selected9=false;n++}
+notice10='ย้อนกลับ '+n+' แถว · คงแถวที่แก้ไขหรือยืนยันแล้ว '+(batch.length-n)+' แถว';draw()}
+function banner10(c){
+let a=localRows.filter(r=>fit9(r,0)),missing=a.filter(r=>!r.checked9)
+return `<section class=round10>${toolbar11()}<div class=bar><b>ตรวจทั้งชุด · ${c[0]} เคสในคิว</b> <span class=tag>ยืนยันในเครื่อง ${c[3]}</span><span>พร้อม ${c[2]}</span><span>ยังไม่ครบ ${c[1]}</span><span>พัก ${c[4]}</span>${B('ดูงานค้าง','report10()','push')}</div>
+<div class=bar>${B('เลือกชื่อฉันครั้งเดียว','bulk10(\'me\')','go')}${B('ตั้งอาจารย์หลายเคส','bulk11()')}${history10.length?B('ย้อนการเติมล่าสุด','back10()'):''}<small role=status>${notice10||'ตรวจรายชื่อที่ตรงในผลกรองก่อนเติม · เลือกบทบาทแยกแต่ละเคส'}</small></div></section>`}
+function report10(){let a=localRows.filter(r=>fit9(r,1))
+pop(`<div class=bar><h2>ยังไม่ครบ ${a.length} เคส</h2>${B('ปิด','modalBox.close()','push')}</div><p class=sub>หนึ่งเคสอาจขาดหลายช่อง · กดหัวข้อเพื่อเปิดคิวเฉพาะเรื่องนั้น</p>${issues10.map(([name,fn],j)=>B(name+' · '+a.filter(fn).length,`modalBox.close();query='';tab7(${7+j})`,'option4')).join('')}<hr>${B('เปิดคิวพร้อมยืนยัน',"modalBox.close();query='';tab7(2)",'go')}`)}
+const issues10=[['หัตถการ',r=>!(op9(r)>0)],['ตัวฉัน',r=>!(r.me>0)],['บทบาท',r=>!r.role9],['อาจารย์',r=>!(r.mentor>0)],['ชื่อซ้ำ / แถวซ้ำ',r=>r.dup||new Set(r.people.map(norm)).size<r.people.length]]
+
+
+const filters9=['คิว Essential','รอตรวจเพิ่ม','พร้อมยืนยัน','ยืนยันแล้ว','นอกกลุ่ม Essential / ข้ามไว้','ทั้งหมด','ขาดรายชื่อ']
+function fit9(r,k){if(k===13)return !(r.me>0)&&!r.checked9;if(k===14)return !teacher11(r.mentor)&&!r.checked9;if(k===12)return !r.checked9&&r.mentor<0;if(k>=7)return fit9(r,1)&&issues10[k-7][1](r);
+let target=(r.cat<3&&r.decision!==0)||r.decision>0||r.decision===-1
+return [target,target&&!r.checked9&&!can9(r),can9(r),r.checked9,!target,true,!r.people.length][k]}
+let order9=0
+let period15=''
+const m15=r=>(edits13.get(r.i)?.date??r.date13??'').slice(0,7)||'ไม่ระบุเดือน'
+function current7(){if(frozen12)return frozen12;
+let list=localRows.filter(r=>(!period15||m15(r)===period15)&&fit9(r,bucket)&&(!query||norm([r.raw,r.rawTeam,name11(r.mentor),ops[op9(r)]||''].join(' ')).includes(norm(query))))
+if(order9)list.sort((a,b)=>order9===1?(ops[op9(a)]||a.raw).localeCompare(ops[op9(b)]||b.raw):name11(a.mentor).localeCompare(name11(b.mentor),'th'))
+return frozen12=list}
+function tab7(k){frozen12=null;bucket=k;offset=0;resetSelections();draw()}
+function filter12(){return filters9[bucket]||({12:'รออาจารย์',13:'ยังไม่เลือกชื่อ',14:'ยังไม่ระบุอาจารย์'})[bucket]||issues10[bucket-7][0]}
+function audit4(){for(let r of localRows)r.nteacher=teacher11(r.mentor)?.code??null;
+let count=filters9.map((_,k)=>localRows.filter(r=>fit9(r,k)).length),list=current7(),n=list.filter(can9).length,sel=list.filter(r=>r.selected9&&can9(r)).length
+if(offset>=list.length)offset=Math.max(0,Math.floor((list.length-1)/8)*8)
+let total=localRows.length,remaining=list.filter(r=>!r.checked9),summary=count[3]?B('ดูสรุป '+count[3]+' เคส →','go(5)',n?'':'go'):''
+return `<div class=flex16><h1>ตรวจทีมผ่าตัด</h1>${summary}${n&&bucket!==2?B('ไปที่พร้อมยืนยัน ('+n+')','tab7(2)','go'):''}</div>
+${queue13(issues13)}
+<div class=hint16>${bucket===0?'พบ '+count[0]+' จาก '+total+' เคสที่อาจเป็น Essential *'+(total>count[0]?' · อีก '+(total-count[0])+' เคสอยู่ใน “ทั้งหมด”':''):bucket===5?'แสดงทุกหัตถการ · * คือรายการที่อาจเป็น Essential':filter12()+' · '+list.length+' เคส'}</div>
+<div class=bar16>${[0,5,1,2,3].filter(k=>count[k]||bucket===k||k===5).map(k=>B((k===0?'Essential *':filters9[k])+' '+count[k],'tab7('+k+')',bucket===k?'on':'')).join('')}</div>
+<div class=flex16>${remaining.length?B('เลือกชื่อที่ลง Logbook',"bulk10('me')",remaining.some(r=>r.me<=0)&&!n?'go':'')+B('เลือกอาจารย์หลายเคส','bulk11()'):''}${history10.length?B('ย้อนกลับ','back10()'):''}${B('ตัวเลือกเพิ่มเติม','el("extra16").open=!el("extra16").open'.replaceAll('"',"'"),'link push')}</div>
+<details id=extra16 ontoggle="if(this.isConnected)window.advanced15=this.open" ${window.advanced15?'open':''}><summary style="display:none">ตัวเลือกเพิ่มเติม</summary>
+${toolbar11()}<div class=bar>${B('นอกกลุ่ม Essential / ข้ามไว้','tab7(4)')}
+<select aria-label="เดือนผ่าตัด" onchange="period15=this.value;tab7(bucket)"><option value="">เลือกตามเดือน</option>${[...new Set(localRows.map(m15))].sort().map(m=>'<option '+(m===period15?'selected':'')+'>'+esc(m)+'</option>').join('')}</select><input id=search9 class=search4 style="width:230px" type=search placeholder="หาทีมหรือหัตถการ · Enter" value="${esc(query)}" onkeydown="if(event.key==='Enter'){query=this.value;tab7(bucket)}">${B('ล้างค้นหา',"query='';tab7(bucket)")}${S(['ลำดับไฟล์','ชื่อหัตถการ','อาจารย์'],order9,'frozen12=null;order9=+this.value;offset=0;draw()')}${B(list.length&&list.every(r=>r.open9)?'ซ่อนข้อมูลแต่ละเคส':'แสดงข้อมูลแต่ละเคสทั้งหมด','let a=current7(),v=!a.every(r=>r.open9);a.forEach(r=>r.open9=v);draw()')}</div></details>
+<div class=flex16>${period15||query?B('ล้างตัวกรอง',"query='';period15='';tab7(bucket)"):""}${list.length>8?B('ก่อนหน้า','offset-=8;draw()','',offset===0)+' '+(1+offset/8)+' / '+Math.ceil(list.length/8)+' '+B('ถัดไป','offset+=8;draw()','',offset+8>=list.length):''}${list.some(r=>!fit9(r,bucket))?B('อัปเดตรายการ','tab7(bucket)'):''}</div>
+${bucket===2&&n?`<div class=batch17><label><input type=checkbox id=all17 ${sel===n?'checked':''} onchange="selectReady9(this.checked)"> เลือกทั้งหมด ${n} เคส${n>8?' (ทุกหน้าที่กรองไว้)':''}</label>${B(sel===n?'ยืนยันทั้งหมด '+n+' เคส':'ยืนยันที่เลือก '+sel+' เคส','approve17()','go',!sel)}</div>`:''}
+<div class=cases16>${list.length?table('หัตถการ|ชื่อฉัน|บทบาท|อาจารย์|สถานะ',list.slice(offset,offset+8).map(row9).join('')):'<p style="padding:16px">ไม่มีเคสในกลุ่มนี้ '+B('ดูทุกเคส',"query='';period15='';tab7(5)")+'</p>'}</div>
+<p class=sub>ตรวจเฉพาะหัตถการและบทบาทในเครื่อง · ไม่ผูกบัญชี ไม่ส่งเข้า RC / RCST · ชื่อซ้ำให้พักตรวจ</p>`}
+
+
+const V=(()=>{
+const names={"75": "*A-V fistula, operation", "76": "*A-V shunt", "81": "*Abdominal aortic aneurysm, operation", "39": "*Abdomino-perineal resection", "88": "*Above knee (AK)", "149": "*Anal fissure, operation", "46": "*Ano-rectal abscess, I & D", "38": "*Anterior / low anterior resection", "147": "*Axillary surgery (ALND/SLN)", "87": "*Below knee (BK)", "84": "*Carotid endarterectomy", "161": "*Cecectomy", "162": "*Cecostomy", "24": "*Closure perforation", "37": "*Colostomy", "163": "*Direct inguinal hernia, operation", "73": "*Embolectomy", "33": "*Entero-enterostomy", "34": "*Enterostomy", "157": "*Extended left hemicolectomy", "156": "*Extended right hemicolectomy", "44": "*Fistulotomy / fistulectomy", "25": "*Gastrectomy", "148": "*Gastro-intestinal anastomosis", "27": "*Gastrojejunostomy bypass", "28": "*Gastrostomy", "43": "*Hemorrhoidectomy", "49": "*Hepatic lobectomy", "150": "*Hepatic segmentectomy", "151": "*Hepatic wedge resection", "153": "*Ileostomy", "67": "*Indirect inguinal hernia, operation", "152": "*Jejunostomy", "100": "*Laparoscopic cholecystectomy", "146": "*Laparoscopic inguinal herniorrhaphy", "45": "*Lateral internal sphincterotomy", "155": "*Left hemicolectomy", "47": "*Liver cyst, operation", "14": "*Modified radical mastectomy", "142": "*Near / total thyroidectomy", "51": "*Open cholecystectomy", "40": "*Other sphincter saving operation", "31": "*Parietal cell vagotomy", "48": "*Partial hepatectomy", "11": "*Partial mastectomy", "36": "*Partial/segmental colectomy", "42": "*Prolapsed rectum, operation", "26": "*Radical gastrectomy", "13": "*Radical mastectomy", "83": "*Renovascular disease, operation", "56": "*Resection hilar cholangiocarcinoma", "154": "*Right hemicolectomy", "160": "*Sigmoidectomy", "12": "*Simple mastectomy", "35": "*Small bowel resection", "158": "*Subtotal colectomy", "141": "*Subtotal thyroidectomy", "74": "*Thrombectomy", "7": "*Thyroid lobectomy", "159": "*Total colectomy", "30": "*Vagotomy & antrectomy", "29": "*Vagotomy & pyloroplasty", "86": "*Varicose vein, operation", "82": "*Vascular bypass graft", "85": "*Vascular trauma, operation", "80": "*Visceral Aneurysm, operation", "15": "Adrenalectomy", "104": "Anoplasty", "22": "Anti-reflux procedure", "41": "Appendectomy", "123": "Application plaster cast", "143": "Benign lesion of lip, oral mucosa, tongue; operation", "4": "Branchial cleft, operation", "130": "Burr hole craniotomy", "118": "Care of major burn wound", "127": "Carpal tunnel release", "52": "CBD exploration", "77": "Cervical sympathectomy", "53": "Cholecysto-jejunostomy", "50": "Cholecystostomy", "54": "Choledocho-enterostomy", "103": "Circumcision", "114": "Circumcision", "120": "Closed reduction, fracture / dislocation", "92": "Colonoscopy", "94": "Cystoscopy", "23": "Diaphragmatic hernia, operation", "60": "Distal pancreatectomy", "138": "Drainage Bartholin abscess", "108": "Drainage renal / perirenal abscess", "97": "Endoscopic sclerosing injection", "98": "Endoscopic variceal ligation", "169": "Endovascular aneurysm repair (EVAR)", "96": "ERCP", "20": "Esophageal dilatation", "17": "Esophageal myotomy", "21": "Esophageal perforation, operation", "19": "Esophagectomy", "10": "Excision benign tumor", "18": "Excision leiomyoma", "1": "Excision skin / subcutaneous tumor", "55": "Excision, choledochal cyst", "109": "Exploration & repair KUB injury", "128": "Fasciotomy", "79": "First rib resection", "125": "Fixation simple finger fracture", "124": "Hand infection, operation", "113": "High ligation spermatic vessels", "115": "Hydrocelectomy", "140": "Hysterectomy", "131": "Intracranial hematoma, operation", "107": "Intussusception, operation", "167": "Kidney transplantation (cadaveric)", "168": "Kidney transplantation (living)", "101": "Ladd's operation", "145": "Laparoscopic appendectomy", "164": "Laparoscopic herniorrhaphy, other than inguinal type", "93": "Laparoscopy", "72": "Laparotomy for abscess, drainage", "71": "Laparotomy for trauma", "70": "Laparotomy staging", "166": "Liver transplantation (living)", "165": "Liver transplantation (OLT)", "78": "Lumbar sympathectomy", "32": "Lysis adhesion", "135": "Median sternotomy", "110": "Nephrostomy", "116": "Orchidectomy", "16": "Pancreatic endocrine tumor, enucleation / resection", "58": "Pancreatic necrosectomy", "59": "Pancreatic pseudocyst drainage", "62": "Pancreaticoduodenectomy", "63": "Pancreaticojejunostomy", "8": "Parathyroidectomy", "6": "Parotidectomy", "99": "PEG", "171": "Peripheral angioplasty & stenting", "57": "Porta-systemic shunt", "102": "Pyloromyotomy", "9": "Radical neck dissection", "105": "Rectal polypectomy", "137": "Repair injury", "95": "Retrograde pyelography", "117": "Revision scar", "2": "Revision scar", "136": "Rib resection", "144": "Salivary gland, operation", "139": "Salphingo-oophorectomy", "91": "Sigmoidoscopy", "126": "Simple repair tendon injury", "122": "Skeletal traction", "119": "Skin graft", "3": "Skin graft", "121": "Skin traction", "129": "Skull traction", "64": "Splenectomy", "65": "Splenorrhaphy", "61": "Subtotal pancreatectomy", "111": "Suprapubic cystostomy", "106": "Testicular exploration", "170": "Thoracic endovascular aortic repair (TEVAR)", "132": "Thoracostomy", "133": "Thoracotomy", "5": "Thyroglossal duct, operation", "134": "Tracheostomy", "66": "Tumor excision", "69": "Umbilical hernia, operation", "89": "Upper extremity", "90": "Upper GI scopy", "112": "Vasectomy", "68": "Ventral / incisional hernia, operation", "0": "N/A"}
+const labels={match:'ตรงกัน',check:'ตรวจเพิ่ม',missing:'เฉพาะ CSV',extra:'เฉพาะ RCST',dup:'อาจซ้ำ'}
+const $=id=>document.getElementById(id),panel=$('panel15'),msg=s=>$('msg15').textContent=s
+let s={demo:false,report:null,records:[],exported:[],seen:[],holds:[],mode:'',staff:[]},tab=0,mo='',filter='',q='',ticket=0
+const btn=(t,a,b=false,d=false)=>`<button onclick="V.${a}" class="${b?'active15':''}" ${d?'disabled':''}>${t}</button>`
+const box=(title,body)=>`<div class=box15><h2>${title}</h2>${body}</div>`
+const tiles=a=>'<div class=tiles15>'+a.map(([t,n])=>`<div class=tile15>${t}<b>${n}</b></div>`).join('')+'</div>'
+const role=r=>r.reportedRole==='surgeon'?'Surgeon':r.reportedRole==='assistant'?'Assistant':'—'
+const op=r=>names[r.reportedProcedureCode]||'ไม่พบรหัส'
+const date=r=>r.day+'/'+r.periodBE.split('-').reverse().join('/')
+const key=r=>[r.periodBE,r.day,r.reportedProcedureCode].join('/')
+const metric=a=>tiles([['ทั้งหมด',a.length],['Surgeon',a.filter(r=>role(r)==='Surgeon').length],['Assistant',a.filter(r=>role(r)==='Assistant').length],['ติดดาว *',a.filter(r=>op(r).includes('*')).length]])
+const periods=a=>[...new Set(a.map(r=>r.periodBE))].sort()
+const picker=a=>`<select aria-label="เดือน" onchange="V.month(this.value)"><option value="">เลือกตามเดือน</option>${periods(a).map(m=>`<option ${mo===m?'selected':''}>${m}</option>`).join('')}</select>`
+const monthRows=a=>a.filter(r=>!mo||r.periodBE===mo)
+function nav(n){tab=n;msg('');document.querySelector('main').hidden=!(n>=1&&n<=4)
+$('links15').innerHTML=(n?btn('‹ Logbook ของฉัน','open(0)'):'')+'<span class="tools">'+(n?btn('พักงาน / เปิดต่อ','pause()'):'')+'<button id="clear15" onclick="V.clear()">ล้างงาน</button></span>'
+$('clear15').hidden=!staffRefReady&&!localRows.length&&!s.report&&!s.records.length
+panel.innerHTML=s.demo||s.mode==='demo'?'<p class=amber15>ข้อมูลสมมติ · ใช้ทดลองเท่านั้น</p>':''}
+function open(n){if(n===7){signal('guide');return}ticket++;mo=filter=q='';if(n>=1&&n<=4){go([0,0,4,5,6][n]);return}
+nav(n);panel.innerHTML+=[home15,,,,,sync,records][n]();window.scrollTo(0,0)}
+function lab(n){
+if(![0,4,5,6].includes(n))return
+nav(n?n-2:1)
+
+}
+
+function path15(n,t,h,svg){return `<button class=path onclick="V.open(${n})"><span><svg viewBox="0 0 24 24"><path d="${svg}"/></svg></span><span><b>${t}</b><small>${h}</small></span><em>›</em></button>`}
+function home15(){
+let a=s.records,pending=localRows.length-eligible13().length
+let next=localRows.length?path15(pending?2:3,'ทำต่อจากครั้งที่แล้ว',pending?'เหลืออีก '+pending+' เคสที่ยังไม่ได้ยืนยัน':'ตรวจสรุป '+localRows.length+' เคสก่อนลง RCST','M8 4l11 8-11 8z'):''
+return `<div id=home16><div class=cover><svg viewBox="0 0 420 115" aria-hidden="true"><path fill="#50765d" d="M0 115L102 81 127 83 202 50 224 55 298 20 306 25 318 15 352 40 420 5V115Z"/><path fill="#769578" d="M96 115L196 79 233 81 269 61 310 69 361 38 420 50V115Z"/><path fill="#345f47" d="M76 115L190 96 225 87 296 92 360 72 420 56V115Z"/><path fill="#194536" d="M0 115Q175 85 300 102L420 82V115Z"/></svg><small>My Space　/　กลุ่มทดลอง Pilot</small><h1>Logbook ของฉัน</h1></div>${a.length?metric(a)+btn('ดูประวัติทั้งหมด →','open(6)',true):''}
+<div class=wrap>${next}${path15(5,s.report?'ดูผลจาก RCST':'ดูประวัติที่ลงแล้ว',s.report?'ตรวจรายการที่เปิดไว้':'เปิดไฟล์จาก RCST เพื่อดูยอดผ่าตัด','M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2')}${path15(1,localRows.length?'เริ่มชุดใหม่':'เตรียมเคสไปลง RCST','ใช้ไฟล์จากโรงพยาบาลช่วยเตรียมเคส','M5 3h10l4 4v14H5zM14 3v5h5M9 14h6M12 11v6')}${path15(7,'ติดตั้งตัวช่วยกรอก RCST','คู่มือ 4 ขั้นตอน · Chrome และ Edge บนคอมพิวเตอร์','M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5')}</div>
+<details class="staffRef"><summary>รายชื่ออาจารย์ · ${staffRefReady?'ตรวจไฟล์แล้ว':'เลือกไฟล์ก่อนส่งออก'}</summary>
+<p id="refStatus" role="status">${staffRefReady?'ชุดหลัก 73 ตัวเลือก · Other department 68 ตัวเลือก':"ก่อนส่งออก CSV ให้เลือก RCST-Staff-1F.json จากชุดทดลอง ไฟล์นี้ใช้ตรวจชื่อในเครื่องเท่านั้น ไม่ต้องติดตั้ง"}</p>
+${staffRefReady?'':'<input aria-label="เลือกไฟล์รายชื่อ" type=file accept=".json,.txt" onchange="activateDirectory(this)">'}
+</details><div class=flex15><small>ไฟล์เปิดในเครื่องนี้เท่านั้น</small><button onclick="V.pause()">พักงาน / เปิดต่อ</button></div></div>`}
+function sync(){
+if(!s.report)return `<h1>ประวัติจาก RCST</h1>${box('เลือกไฟล์ประวัติที่ดาวน์โหลดไว้',`<p>เลือก JSON ผลเทียบจาก V11.1 · ต้องใช้ CSV เดิมในการสร้างไฟล์นี้</p><label class=file15 style="display:inline-block">เลือกไฟล์ประวัติ (.json)<input hidden type=file accept=".json" onchange="V.read(this.files[0])"></label><details><summary>ไม่มี CSV เดิม ทำอย่างไร?</summary>ถ้ามีไฟล์ผลเทียบแล้ว เปิดได้เลย ถ้ายังไม่มีไฟล์ผลเทียบ ตอนนี้ V11.1 ยังต้องใช้ CSV เดิมในการสร้างไฟล์นี้ การอ่าน Report อย่างเดียวยังไม่เปิดใช้งาน</details>`)}
+`
+let a=assess(),ready=a.filter(r=>r.flag==='match'),hold=a.filter(r=>r.flag!=='match'),x=s.report
+return `<h1>ประวัติจาก RCST</h1>${box('พบ '+x.counts.report+' เคสในรายงาน',`<small>${x.fromBE} ถึง ${x.toBE}</small>
+${hold.length?`<details><summary>แยกไว้ตรวจ ${hold.length} รายการ</summary>${table15(hold,true)}<small>รายการที่จับคู่ไม่ได้จะแสดงแยกกันทั้งสองฝั่ง</small></details>`:''}
+${ready.length?`<details><summary>ดู ${ready.length} เคสที่จะเก็บ</summary>${brief(ready)}</details><p><label><input id=mine15 type=checkbox onchange="document.getElementById('keep15').disabled=!this.checked"> ตรวจแล้วว่าเป็นประวัติของฉัน</label></p><button class=active15 id=keep15 disabled onclick="V.keep()">เก็บ ${ready.length} เคสในเครื่อง →</button>`:`<p>ไม่มีเคสใหม่ที่พร้อมเก็บ</p>${s.records.length?btn('ดูประวัติของฉัน','open(6)',true):''}`}`)}
+<label class="file15" style="background:transparent;color:#225039;border:0;padding:0">เลือกไฟล์อื่น<input hidden type=file accept=".json" onchange="V.read(this.files[0])"></label>`}
+function brief(a){return '<div style="max-height:50vh;overflow:auto">'+a.map(r=>`<div class=case><small>${date(r)}</small><b>${esc(op(r))}</b><span>${role(r)}</span></div>`).join('')+'</div>'}
+function records(){
+let a=monthRows(s.records).filter(r=>!filter||r.reportedRole===filter)
+return `<h1>ประวัติของฉัน</h1><div class=box15><div class=flex15>${picker(s.records)}${['','surgeon','assistant'].map(k=>btn(k? k[0].toUpperCase()+k.slice(1):'ทั้งหมด',"filter('"+k+"')",filter===k)).join('')}</div><div id=list15>${listing(a)}</div></div>${s.holds.length?`<details><summary>รายการที่พักไว้ ${s.holds.length}</summary>${table15(s.holds,true)}</details>`:''}`}
+function listing(a){return metric(a)+brief(a)+'<details><summary>ดูหัตถการติดดาว *</summary>'+board(a)+'</details>'}
+
+function board(a){let m=new Map();for(let r of a)if(op(r).includes('*'))m.set(op(r),(m.get(op(r))||0)+1)
+return box('Board Progress · หัตถการติดดาว',`<p>พบ ${m.size} ชนิด · นับจากร่างเท่านั้น ยังไม่ยืนยันเครดิตหรือเกณฑ์ขั้นต่ำ</p>`+[...m].map(([k,v])=>`<div class=flex15>${esc(k)}<b class=end15>${v}</b></div>`).join(''))}
+function fresh(d=false){$('view').innerHTML='';s={demo:d,report:null,records:[],exported:[],seen:[],holds:[],mode:'',staff:[]};ticket++}
+
+
+
+
+
+
+
+
+
+function replay(){let a=eligible13().filter(r=>!hold132(r)).map(values13);if(!a.length)return msg('ยังไม่มีเคสที่พร้อม');open14(parse14(csv13(a)))}
+
+
+function verify(x){
+function ok(v){if(!v)throw Error('รูปแบบหรือยอดไม่ครบ')}
+const pos=n=>Number.isSafeInteger(n)&&n>0
+const period=m=>typeof m==='string'&&/^[0-9]{4}-(0[1-9]|1[012])$/.test(m)
+ok(x.format==='RCST-reconciliation-range-PROPOSED-1'&&x.source==='RCST visible Resident report'&&x.ownerBinding==='pending-RC-auth'&&x.staffVerified===false&&x.allPagesRead===true&&Array.isArray(x.records)&&x.records.length<=20000&&Array.isArray(x.months)&&x.months.length>0&&x.months.length<=120)
+let a=x.records,seen=new Set(),csv=new Set(),months=x.months.map(m=>m.periodBE)
+ok(months[0]===x.fromBE&&months.at(-1)===x.toBE&&months.every((m,i)=>period(m)&&(!i||(+m.slice(0,4)-+months[i-1].slice(0,4))*12+(+m.slice(5)-+months[i-1].slice(5))===1)))
+for(let r of a){
+let p=r.csvRow,h=r.reportRow,c=r.reportedProcedureCode
+ok(months.includes(r.periodBE)&&pos(r.day)&&r.day<=new Date(Date.UTC(+r.periodBE.slice(0,4)-543,+r.periodBE.slice(5),0)).getUTCDate())
+ok((p===null||pos(p))&&(h===null||pos(h))&&(p||h)&&['match','check','missing','extra'].includes(r.status))
+ok((r.status!=='match'||p&&h)&&(r.status!=='missing'||p&&!h)&&(r.status!=='extra'||h&&!p))
+ok([null,'surgeon','assistant'].includes(r.reportedRole)&&(c===null||typeof c==='string'&&/^[0-9]{1,6}$/.test(c))&&(r.reason===null||typeof r.reason==='string'&&r.reason.length<500))
+if(h){let id=r.periodBE+':'+h;ok(!seen.has(id));seen.add(id)}
+if(p){ok(!csv.has(p));csv.add(p)}
+}
+function totals(rows,t){for(let k of ['match','check','missing','extra','csv','report'])ok(rows.filter(r=>k==='csv'?r.csvRow:k==='report'?r.reportRow:r.status===k).length===t[k])}
+totals(a,x.counts);let pages=0
+for(let m of x.months){let b=a.filter(r=>r.periodBE===m.periodBE);totals(b,m.counts);ok(b.every(r=>r.reportRow<=m.counts.report)&&m.pages===Math.max(1,Math.ceil(m.counts.report/20)));pages+=m.pages}
+ok(pages===x.pages)
+return x}
+function clean(r){return Object.fromEntries(['periodBE','day','csvRow','reportRow','status','reportedProcedureCode','reportedRole','reason'].map(k=>[k,r[k]]))}
+async function use(x,mode){
+verify(x)
+if((s.demo&&mode==='file')||(s.mode&&s.mode!==mode)||(!s.demo&&localRows.length&&mode==='demo')){
+if(!await ask('แยกข้อมูลทดลองกับไฟล์ของคุณ ต้องล้างรอบปัจจุบันก่อน ต้องการเริ่มใหม่หรือไม่?'))return
+localRows=[];reset10();issues13=[];report8='';fresh()}
+s.mode=mode;s.report={counts:x.counts,pages:x.pages,records:x.records.map(clean),fromBE:x.fromBE,toBE:x.toBE};s.holds=[];open(5)}
+async function read(f){if(!f)return;if((s.demo||s.mode==='demo')&&!await ask('เปิดไฟล์ของคุณแทนชุดทดลอง? งานสมมติจะถูกล้าง'))return
+if(s.demo||s.mode==='demo'){fresh();reset10();localRows=[];issues13=[];report8='';$('view').innerHTML=''}
+let id=++ticket;try{if(f.size>8000000)throw Error();let x=JSON.parse(await f.text());if(id===ticket)await use(x,'file')}catch{if(id===ticket)msg('เปิดไม่ได้ · ตรวจว่าเป็น JSON จาก V11.1 ครบทุกหน้า ยอดรวมตรง และไม่มีแถวอ้างอิงซ้ำ')}}
+function assess(){
+let a=s.report.records,all=new Map(),imported=new Set(s.records.map(key))
+for(let r of a)if(r.reportRow&&r.reportedProcedureCode)all.set(key(r),(all.get(key(r))||0)+1)
+return a.map(r=>{
+let flag=r.status,why=r.reason||''
+if(flag==='match'){
+let row=s.exported[r.csvRow-1]
+if(s.mode==='file'&&s.exported.length&&(!row||+row[0]!==r.day||+row[1]!==+r.periodBE.slice(5)||![r.periodBE.slice(0,4),r.periodBE.slice(2,4),String(+r.periodBE.slice(0,4)-543)].includes(row[2])||row[4]!==r.reportedProcedureCode||row[3]!==({surgeon:'2',assistant:'1'})[r.reportedRole])){flag='check';why='ต่างจาก CSV ล่าสุดในแท็บนี้'}
+else 
+if(!+r.reportedProcedureCode||!Object.hasOwn(names,r.reportedProcedureCode)||!r.reportedRole||why){flag='check';why=why||'ตรวจรหัสหรือบทบาท'}
+else if(imported.has(key(r))||all.get(key(r))>1){flag='dup';why='วันและหัตถการตรงกัน · อาจเป็นคนละเคส'}
+}
+return {...r,flag,why}})}
+function table15(a,review){
+return '<div class=scroll15><table><thead><tr><th>วันที่</th><th>Procedure</th><th>บทบาท</th><th>CSV / Report</th><th>สถานะ</th></tr></thead><tbody>'+a.map(r=>`<tr><td>${date(r)}</td><td>${esc(op(r))}</td><td>${role(r)}</td><td>${r.csvRow||'—'} / ${r.reportRow||'—'}</td><td>${review?`<span class="${r.flag==='match'?'tag15':'amber15'}">${labels[r.flag]}</span> <small>${esc(r.why)}</small>`:'<span class=tag15>ร่างในเครื่อง</span>'}</td></tr>`).join('')+'</tbody></table>'+(a.length?'':'<p>ไม่มีรายการในมุมมองนี้</p>')+'</div>'}
+function keep(){
+if(!$('mine15')?.checked)return
+let a=assess(),ready=a.filter(r=>r.flag==='match')
+if(!ready.length)return msg('ไม่มีคู่ใหม่ที่พร้อมเก็บ')
+s.records.push(...ready.map(clean));s.holds=a.filter(r=>r.flag!=='match');open(6);msg('เก็บร่างในเครื่อง '+ready.length+' เคส · ยังไม่ได้ส่งเข้า RC')}
+
+
+
+
+
+
+
+function pause(){
+pop(`<h2>พักงานในเครื่อง</h2><p>บันทึกเป็นไฟล์เข้ารหัสด้วยรหัสผ่านของคุณ รวมช่องที่ใช้ตรวจ ชื่อทีม และข้อมูลร่าง ไม่รวมไฟล์ต้นฉบับ เก็บไฟล์ไว้ในเครื่องที่ได้รับอนุญาตเท่านั้น</p><p>เมื่อต้องการทำต่อ เปิด My Space → Logbook เลือกไฟล์พักงานแล้วใส่รหัสเดิม หากลืมรหัสจะกู้ไม่ได้</p><input id=pw15 type=password placeholder="อย่างน้อย 12 ตัวอักษร" autocomplete=off style="padding:10px;width:100%"><p>${btn('บันทึกไฟล์พักงาน','save()')}</p><hr><input type=file id=file15 accept=".rc15"><p>${btn('เปิดงานที่เลือก','restore()')}</p><p id=error15 role=status></p><button onclick="modalBox.close()">ปิด</button>`)}
+async function crypt(read){
+let e=$('error15'),enc=new TextEncoder(),pw=$('pw15').value
+if(pw.length<12){e.textContent='กรอกรหัสผ่านอย่างน้อย 12 ตัวอักษร';return}
+try{
+let f=$('file15').files[0]
+if(read&&(!f||f.size>64000000))throw Error()
+e.textContent='กำลังดำเนินการ…'
+let bytes=read?new Uint8Array(await f.arrayBuffer()):crypto.getRandomValues(new Uint8Array(28))
+let salt=bytes.slice(0,16),iv=bytes.slice(16,28),sub=crypto.subtle
+let base=await sub.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey'])
+let k=await sub.deriveKey({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
+let alg={name:'AES-GCM',iv}
+if(read){
+let obj=JSON.parse(new TextDecoder().decode(await sub.decrypt(alg,k,bytes.slice(28))))
+if(obj.s?.demo||obj.s?.mode==="demo"||![0,1,2,3,4,5,6].includes(obj.tab)||obj.v!==15||!Array.isArray(obj.localRows)||obj.localRows.length>10000||!Array.isArray(obj.s.records)||!Array.isArray(obj.edits)||!modalBox.open||e!==$('error15'))throw Error()
+if(!await ask('เปิดร่างที่เลือกแทนงานปัจจุบัน?'))return
+modalBox.close();reset10();localRows=obj.localRows;issues13=obj.issues;report8=obj.info;s=obj.s;edits13=new Map(obj.edits);prefs13=obj.prefs;pins11=obj.pins||{};rot11=obj.rotation;offset=0;query='';bucket=5;open(obj.tab);msg('เปิดงานแล้ว · ตรวจรายการก่อนส่งออก')
+}else{
+let body=enc.encode(JSON.stringify({v:15,tab,s,localRows,issues:issues13,info:report8,edits:[...edits13],prefs:prefs13,rotation:rot11,pins:pins11}))
+if(body.length>63999950)throw Error()
+let blob=new Blob([bytes,await sub.encrypt(alg,k,body)])
+if(!modalBox.open||e!==$('error15'))return
+let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Logbook-'+new Date().toISOString().slice(0,10)+'.rc15';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);modalBox.close();msg('สร้างไฟล์พักงานแล้ว · ตรวจว่าไฟล์อยู่ใน Downloads ก่อนปิด')}
+}catch{e.textContent=read?'เปิดไม่ได้ ตรวจไฟล์และรหัสผ่าน':'บันทึกไม่ได้ ตรวจขนาดไฟล์และเปิดใน Chrome หรือ Edge'}
+finally{if(e===$('error15'))$('pw15').value=''}}
+function repaint(){let y=scrollY;nav(tab);panel.innerHTML+=(tab===5?sync():records());scrollTo(0,y)}
+return {open,lab,fresh,pause,replay,read,keep,hasWork:()=>!!(localRows.length||s.report||s.records.length||issues13.length||busy),save:()=>crypt(false),restore:()=>crypt(true),
+async clear(){if(await ask('ล้างงานทั้งหมดในแท็บนี้? ไฟล์ที่ดาวน์โหลดไว้ยังคงอยู่'))signal('clear')},
+month:m=>{mo=m;repaint()},filter:k=>{filter=k;repaint()},
+search(v){q=v;$('list15').innerHTML=listing(monthRows(s.records).filter(r=>!filter||r.reportedRole===filter))},
+
+newFile(){if(s.demo||s.mode==="demo")fresh();else{s.exported=[];s.report=null}},isDemo:()=>s.demo,exported(rows){s.report=null;s.exported=rows.map(r=>[r[0],r[1],r[2],r[8],r[13]])}}
+})()
+V.open(0)

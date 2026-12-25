@@ -842,6 +842,7 @@ function ShortcutLabel({ label }) {
 }
 
 const exitPrompts = {
+  residentBook: {title:"ยังมีงานใน Logbook",message:"หากออกตอนนี้ งานที่ยังไม่ได้พักไว้จะหายไป",cancel:"ทำต่อ",confirm:"ออกและล้างงาน"},
   monthlyOffice: { title:"ออกจากหน้าเปิดรอบ?", message:"ตารางและทีมที่ยังไม่ได้เปิดจะหายไป", cancel:"ทำต่อ", confirm:"ออกและทิ้งร่าง" },
   monthly: { title:"ออกจากใบประเมินรายเดือน?", message:"หากออกตอนนี้ คะแนนและความเห็นที่ยังไม่ได้เซ็นชื่อในหน้านี้จะหายไป", cancel:"ประเมินต่อ", confirm:"ออกและทิ้งร่าง" },
   edited: { title:"ออกจากใบประเมินที่ยังไม่ได้ลงนาม?", message:"หากออกจากใบประเมินนี้ คะแนนและความเห็นที่กรอกไว้จะหายไป", cancel:"ประเมินต่อ", confirm:"ออกและทิ้งที่กรอก" },
@@ -943,6 +944,7 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
     setMenuOpen(true);
   }
   const [selectedRequest, setSelectedRequest] = useState(null);
+  const bookPause = useRef(null);
   const exitState = useRef("");
   const [pendingExit, setPendingExit] = useState(null);
   function guardExit(next) {
@@ -1360,7 +1362,7 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
         ) : page === "monthly-notice" && workspace.user.role !== "resident" ? (
           <section className="resident-panel"><h2>ผลรายเดือน</h2><p>ไม่พบรายการที่เปิดได้</p></section>
         ) : tab === "myspace" && workspace.user.role === "resident" ? (
-          <ResidentMySpace key={monthlyNotice || "myspace"} monthlyNotice={monthlyNotice} onReadNotice={readNotification}
+          <ResidentMySpace bookPause={bookPause} exitState={exitState} key={monthlyNotice || "myspace"} monthlyNotice={monthlyNotice} onReadNotice={readNotification}
             noticeReadError={readError}
             onNavigate={navigate}
             workspace={workspace}
@@ -1485,6 +1487,7 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
           exitState.current = ""; setPendingExit(null); pendingExit.next();
         }}>
         <p>{pendingExit.prompt.message}</p>
+        {pendingExit.prompt === exitPrompts.residentBook && <button type="button" onClick={()=>{setPendingExit(null);bookPause.current?.()}}>พักงานก่อนออก</button>}
       </ActionDialog>}
       {showQr && <CaseModal title="QR ของฉัน" onClose={() => setShowQr(false)}>
         <ResidentQrCard user={workspace.user} compact />

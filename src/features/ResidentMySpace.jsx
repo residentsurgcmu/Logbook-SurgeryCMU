@@ -15,7 +15,8 @@ import MySpaceLayoutSettings from "./MySpaceLayoutSettings";
 import ResidentStudioCard from "./ResidentStudioCard";
 import { MY_SPACE_CARD_LABELS, MY_SPACE_CARD_ORDER, loadMySpacePreferences, saveMySpacePreferences, withMySpaceCardSize } from "../mySpaceLayouts";
 
-const TABS = [["overview", "ภาพรวม"], ["monthly", "ผลรายเดือน", "รายเดือน"], ["assessment", "EPA / PBA", "EPA/PBA"], ["exams", "ผลสอบ"], ["attendance", "การประชุม", "ประชุม"]];
+const Assistant = React.lazy(() => import("./residentBook/Assistant"));
+const TABS = [["overview", "ภาพรวม"], ["book","Logbook"], ["monthly", "ผลรายเดือน", "รายเดือน"], ["assessment", "EPA / PBA", "EPA/PBA"], ["exams", "ผลสอบ"], ["attendance", "การประชุม", "ประชุม"]];
 function MyExamResults({ workspace }) {
   const [legacy, setLegacy] = useState(false);
   return <>
@@ -100,7 +101,7 @@ export default function ResidentMySpace(props) {
   return <ResidentMySpaceAccount key={props.workspace.user.id} {...props} />;
 }
 
-function ResidentMySpaceAccount({ monthlyNotice, onReadNotice, noticeReadError, workspace, onOpenHistory, onOpenRequest, onOpenSubmittedRequests, submittedRequestsLink, onNavigate }) {
+function ResidentMySpaceAccount({ bookPause, exitState, monthlyNotice, onReadNotice, noticeReadError, workspace, onOpenHistory, onOpenRequest, onOpenSubmittedRequests, submittedRequestsLink, onNavigate }) {
   const [noticeTarget, setNoticeTarget] = useState(monthlyNotice);
   const yearStart = academicYearStart(new Date());
   const [tab, setTab] = useState(monthlyNotice ? "monthly" : "overview"), [filter, setFilter] = useState("all"), [allPba, setAllPba] = useState(false);
@@ -112,7 +113,15 @@ function ResidentMySpaceAccount({ monthlyNotice, onReadNotice, noticeReadError, 
   const id = useId();
   const { layout } = preferences;
   const plain = layout === "board";
-  const sections = TABS;
+  const [started,start] = useState(false);
+  const pilot = workspace.user.role === "resident" && workspace.logbookPilot === true;
+  React.useLayoutEffect(() => {
+    if (!pilot) {
+      start(false);
+      if (tab === "book") setTab("overview");
+    }
+  }, [pilot, tab]);
+  const sections = pilot ? TABS : TABS.filter(([key])=>key!=="book");
   function applyPreferences(next) {
     setPreferences(next);
     setStorageFailed(!saveMySpacePreferences(accountId, next));
@@ -139,6 +148,7 @@ function ResidentMySpaceAccount({ monthlyNotice, onReadNotice, noticeReadError, 
       clearNoticeUrl();
       setNoticeTarget(null);
     }
+    if(next==="book"){ if(!pilot) return; start(true); }
     setTab(next); setFilter("all"); setAllPba(false);
   };
   const openWaiting = () => { setTab("assessment"); setFilter("waiting"); setAllPba(true); };
@@ -172,7 +182,7 @@ function ResidentMySpaceAccount({ monthlyNotice, onReadNotice, noticeReadError, 
   };
 
   return <div className="ms-page">
-    <div className="ms-page-heading">
+    <div className="ms-page-heading" data-logbook-pilot={pilot ? "yes" : undefined}>
       <div>
         <h1>My Space</h1>
         <p>{data.greeting.name || "Resident"}{data.greeting.pgy ? ` · PGY ${data.greeting.pgy}` : ""} · {data.year.label}</p>
@@ -206,6 +216,11 @@ function ResidentMySpaceAccount({ monthlyNotice, onReadNotice, noticeReadError, 
       setDraft(null);
     }} />}
     <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-tab-${tab}`}>
+      {started && pilot && <div hidden={tab!=="book"}>
+        <React.Suspense fallback={<p>กำลังเปิด Logbook…</p>}>
+          <Assistant bookPause={bookPause} exitState={exitState} reveal={()=>changeTab("book")} />
+        </React.Suspense>
+      </div>}
       {!plain && (tab === "assessment" || tab === "overview") && <>
         {counters.waitingUnknown > 0 && <p className="ms-note" role="status">มีคำขอรอประเมินที่ระบุประเภท EPA/PBA ไม่ได้ {counters.waitingUnknown} คำขอ กรุณาตรวจรายการในประวัติหรือติดต่อ Admin</p>}
         {!data.epaAvailable && <p className="ms-note" role="status">ยังโหลดความคืบหน้า EPA ไม่ได้ ลองรีเฟรชหน้านี้ ส่วนอื่นยังใช้ได้ตามปกติ</p>}

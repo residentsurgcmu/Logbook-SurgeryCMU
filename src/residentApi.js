@@ -1,3 +1,4 @@
+import { resolveLogbookPilot } from "./logbookPilot.js";
 import { conferenceDirectory } from "./conferenceDirectory.js";
 import { decodeRoundCmeQr, roundCmeAttendeeUrl, roundCmeSpeakerDestination } from "./roundCme.js";
 import { supabase } from "./supabase";
@@ -232,6 +233,7 @@ export async function loadResidentWorkspace() {
   // The server checks the authenticated session method; this bookkeeping must never block access.
   void supabase.rpc("resident_record_password_activation").then(() => {}, () => {});
   return {
+    logbookPilot: await resolveLogbookPilot(import.meta.env.VITE_RCST_LOGBOOK_PILOT, authData.user, role, profile, supabase),
     user: { ...mapProfile(profile), role: role.role, shortcuts: authData.user.user_metadata?.[`rc_shortcuts_${role.role}`] },
     templates: (templates || []).map((template) => {
       const allCriteria = [...(template.resident_template_criteria || [])].sort(

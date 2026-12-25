@@ -132,6 +132,8 @@ try {
   const firstTab = page.getByRole("tab", { name: "ภาพรวม", exact: true });
   await firstTab.focus();
   await page.keyboard.press("ArrowRight");
+  ok(await page.getByRole("tab",{name:"Logbook"}).evaluate(el=>el===document.activeElement),"Logbook after overview");
+  await page.keyboard.press("ArrowRight");
   ok(await page.getByRole("tab", { name: "ผลรายเดือน", exact: true }).evaluate(el => el === document.activeElement && el.getAttribute("aria-selected") === "true"),
     "keyboard activation moves both focus and selection");
   await open(320, "achiever");
