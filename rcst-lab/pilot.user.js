@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RCST Assistant · Pilot
 // @namespace    rc.cmu.pilot.phase1f
-// @version      1.1.1
+// @version      1.2.1
 // @description  Private pilot · local CSV review, manual fill, no submission
 // @match        https://www.rcst.or.th/logbook/op/op_new.php
 // @match        https://www.rcst.or.th/logbook/op/op_input_c.php
@@ -103,7 +103,7 @@ button{cursor:pointer}button:disabled{opacity:.48;cursor:default}button#fill{col
 label{display:block;margin:8px 0}nav{justify-content:flex-start;margin-top:10px}
 #msg{font-weight:600;margin-top:10px;color:#8c440b}#msg.ok{color:#04634c}#detail{overflow-wrap:anywhere;margin-top:6px}
 [hidden]{display:none!important}</style>
-<section><header><b>RCST · Pilot 1.1.1　/　หน้า ${second?2:1}</b><button id="clear">ล้างและปิด</button></header>
+<section><header><b>RCST · Pilot 1.2.1　/　หน้า ${second?2:1}</b><button id="clear">ล้างและปิด</button></header>
 <small>ใช้เฉพาะบัญชีและรายการที่ได้รับอนุญาต · ตรวจค่าก่อนกด Next หรือ Confirm เอง</small>
 <div id="device" style="overflow-wrap:anywhere;user-select:all"></div><label id="unlock" hidden>เปิดใช้ด้วยไฟล์ Pilot　<input id="permit" type="file" accept=".json"></label>
 <label id="choose" hidden>เลือก CSV 16 ช่อง　<input id="csv" type="file" accept=".csv"></label>
@@ -130,7 +130,8 @@ function validTime(){
 async function authorize(proof){
  const {claims:c,signature:s}=proof||{}
  guard(c?.scope==='rcst-1g'&&c.device===device&&c.configHash==='034d06d4e86b3c6c01188ebb90cad17f78eeb74e1d8f56f77905b66e40218e73'&&
-   Number.isSafeInteger(c.issued)&&c.expires===c.issued+86400000&&typeof s==='string',invalidPermit)
+   Number.isSafeInteger(c.issued)&&Number.isSafeInteger(c.expires)&&
+   [86400000,2592000000].includes(c.expires-c.issued)&&typeof s==='string',invalidPermit)
  const key=await crypto.subtle.importKey('spki',decode64('MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE7XxQalrPdiq2GahmI589LOFN5+CwGRKk1cKGPXnKdSJ84b082qx9/QWpyvuaSrKCFGwTBzgJtRR661bh3PpRcw=='),{name:'ECDSA',namedCurve:'P-256'},false,['verify'])
  guard(await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,decode64(s),encode(JSON.stringify(c))),invalidPermit)
  authorization={claims:c,signature:s}
@@ -276,7 +277,7 @@ q('permit').onchange=task(async e=>{
  reference=cfg.reference;details=cfg.details;groups=cfg.groups
  reference.nteacher=await roster();inspectOne()
  validTime()
- q('device').textContent='ใช้ได้ถึง '+new Date(authorization.claims.expires).toLocaleString('th-TH')
+ q('device').textContent='ใช้ได้ถึง '+new Date(authorization.claims.expires).toLocaleString('th-TH',{timeZone:'Asia/Bangkok'})+' น. (เวลาไทย)'
  q('unlock').hidden=true;q('choose').hidden=false
  say('เปิดใช้ Pilot แล้ว · เลือก CSV เมื่อพร้อม',true)
 })
