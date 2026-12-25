@@ -40,11 +40,28 @@
   .corner-shell[data-iphone-toolbar] .app-topbar .app-menu-button { display: none; }
 }
 
-.corner-shell .iphone-options [data-compact-action] { display:none }
-@media (max-width: 479px) {
-  .corner-shell[data-iphone-toolbar]:has(.os-trigger) .app-topbar .iphone-tool[data-compact-action] { display:none }
-  .corner-shell[data-iphone-toolbar]:has(.os-trigger) .iphone-options [data-compact-action] { display:flex }
-}
-@media (max-width: 389px) {
-  .corner-shell[data-iphone-toolbar] .app-topbar:has(.os-trigger) .app-crumb { display:none }
-}
+.corner-shell[data-iphone-toolbar] .app-topbar .app-user{gap:clamp(0px,calc((100vw - 386px)/5),12px)}
+.corner-shell[data-iphone-toolbar] .app-topbar .app-menu-button{border-radius:12px}
+.corner-shell[data-iphone-toolbar] .app-topbar .app-crumb{display:block}
+.corner-shell[data-iphone-toolbar] .app-topbar .iphone-tool{border-radius:12px}
+.corner-shell .iphone-tool:disabled{opacity:.34}
+.corner-shell .app-user [data-action="back"],.corner-shell .app-user [data-action="refresh"]{background:var(--brand-soft)}
+.corner-shell .app-user [data-action="back"]{border-radius:12px 3px 3px 12px!important;margin-left:2px}
+.corner-shell .app-user [data-action="refresh"]{border-radius:3px 12px 12px 3px!important;margin-left:2px}
+.iosrc-dialog{position:fixed;margin:0;max-height:90dvh;overflow:auto;max-width:100%;width:100%;padding:0;color:var(--text);background:var(--surface);border:1px solid var(--line);box-shadow:0 12px 50px #12251a29;white-space:normal;font:15px 'Corner Thai',sans-serif}
+.iosrc-dialog{inset:var(--menu-top,60px) max(8px,env(safe-area-inset-right)) auto auto;width:min(268px,94vw);border-radius:17px;max-height:calc(100dvh - var(--menu-top,60px) - 10px - env(safe-area-inset-bottom))}
+.iosrc-dialog::backdrop{background:#0c281725}
+.iosrc-inner{padding:9px 14px 13px}
+.iosrc-head{display:flex;align-items:center;justify-content:space-between;gap:9px}
+.iosrc-head{padding:4px 0 10px;border-bottom:1px solid var(--line)}
+.iosrc-head small{display:block;color:var(--text-muted)}
+.iosrc-head button,.iosrc-tools button{display:flex;align-items:center;gap:12px;background:none;border:0;color:inherit;font:inherit;font-weight:600;min-height:46px;padding:3px 5px;cursor:pointer}
+.iosrc-head button{justify-content:center;width:44px}
+.iosrc-tools button{width:100%;border-radius:10px;margin-top:3px}
+.iosrc-tools button:active,.iosrc-tools button:hover{background:var(--brand-soft);color:var(--brand)}
+.iosrc-dialog .iosrc-out{color:#a63832;border-top:1px solid var(--line);border-radius:0}
+@media(max-width:385px){.corner-shell[data-iphone-toolbar] .app-topbar{gap:0}.corner-shell[data-iphone-toolbar] .app-topbar .os-trigger{padding:0 5px;gap:3px}.corner-shell[data-iphone-toolbar] .app-topbar .app-user{gap:0}}
+@media(max-width:369px){.corner-shell[data-iphone-toolbar] .app-topbar .app-crumb{display:none}.corner-shell[data-iphone-toolbar] .app-topbar .os-trigger{font-size:12px}.corner-shell[data-iphone-toolbar] .app-topbar .os-trigger svg{width:15px}}
+ .iosrc-head { overflow-wrap:anywhere; text-align:left }
+.iosrc-head button { flex-shrink:0 }
+.corner-shell[data-workspace-theme="dark"] .iosrc-dialog .iosrc-out{color:#ffb7b0}
