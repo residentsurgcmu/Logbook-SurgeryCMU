@@ -17,7 +17,7 @@ function grouped(rows){
  }
  return [...groups.values()];
 }
-export default function Office({exitState,userId}){
+export default function Office({exitState,userId,selectedMonth,onMonthChange}){
  const [link,setLink]=useState('');
  useEffect(()=>{
    let live=true;
@@ -26,7 +26,7 @@ export default function Office({exitState,userId}){
    }).catch(()=>{});
    return ()=>{live=false};
  },[]);
- const [month,setMonth]=useState(currentMonth),[data,setData]=useState(null);
+ const [month,setMonth]=useState(selectedMonth || currentMonth),[data,setData]=useState(null);
  const [error,fail]=useState(''),[notice,tell]=useState(''),[busy,setBusy]=useState(false);
  const [plans,plan]=useState({}),[text,paste]=useState(''),[rotation,assign]=useState(null);
  const [tab,select]=useState('auto'),[team,edit]=useState(null),[review,preview]=useState(false);
@@ -97,11 +97,12 @@ export default function Office({exitState,userId}){
  <fieldset disabled={busy}>
  <div className="mv-line"><input type="month" aria-label="เดือนที่ประเมิน" disabled={inputLocked} value={month} onChange={e=>{
    if(!e.target.value||e.target.value===month||dirty&&!window.confirm('เปลี่ยนเดือนและล้างรายการที่ยังไม่เปิดรอบ?'))return;
-   reset();setData(null);setMonth(e.target.value);
+   reset();setData(null);setMonth(e.target.value);onMonthChange?.(e.target.value);
  }}/><button disabled={inputLocked} onClick={()=>load()}>โหลดสถานะล่าสุด</button></div>
  {busy&&<p>กำลังตรวจรายการ…</p>}
  {data&&!inputLocked&&<>
  <div className="mv-hero"><div className="mv-line"><b>Resident {residents.length} คน</b><span>เซ็นชื่อครบ {opened.filter(done).length} ใบ</span></div>
+ <span>เดือนที่ประเมิน {new Date(month+'-01T00:00:00Z').toLocaleDateString('th-TH',{month:'long',year:'numeric',timeZone:'UTC'})}</span>
  <nav>{[['auto',auto.length,'แยกตามหน่วย'],['manual',manual.length,'จัดเอง'],['track',openIds.size,'เปิดแล้ว']].map(([key,count,title])=>
  <button key={key} aria-pressed={key===tab} onClick={()=>select(key)}><strong>{count}</strong>{title}</button>)}</nav></div>
  {!rotation&&tab==='auto'&&<section className="mv-box">

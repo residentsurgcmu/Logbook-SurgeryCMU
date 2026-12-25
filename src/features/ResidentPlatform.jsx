@@ -1131,6 +1131,11 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
     return true;
   }
   function openPage(id, startAttendanceScan) {
+    if (isAdmin && overview.tests && id !== "home") {
+      setMenuOpen(false);
+      window.alert("กำลังดูบัญชีทดสอบ กรุณากลับไปเลือก Resident จริงที่หน้าแรกก่อนเปิดงาน");
+      return;
+    }
     if (pushJob) {
       const url=new URL(location.href); url.searchParams.delete("pushEvent");
       window.history.replaceState(window.history.state,"",url); setPushJob(null);
@@ -1349,9 +1354,9 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
         ) : tab === "elective" && workspace.user.role === "admin" ? (
           <ElectiveOffice key={workspace.user.id} api={electiveApi} />
         ) : rcstEnabled && tab === "rcst" && workspace.user.role === "admin" ? (
-          <RcstFern key={workspace.user.id}/>
+          <RcstFern key={workspace.user.id} selectedMonth={overview.period} onMonthChange={overview.setPeriod}/>
         ) : tab === "monthly" && workspace.user.role !== "resident" ? (
-          <MonthlyEvaluation userId={workspace.user.id} key={workspace.user.id} exitState={exitState} role={workspace.user.role} evaluator={workspace.user.name}/>
+          <MonthlyEvaluation selectedMonth={overview.period} onMonthChange={overview.setPeriod} userId={workspace.user.id} key={workspace.user.id} exitState={exitState} role={workspace.user.role} evaluator={workspace.user.name}/>
         ) : page === "monthly-notice" && workspace.user.role !== "resident" ? (
           <section className="resident-panel"><h2>ผลรายเดือน</h2><p>ไม่พบรายการที่เปิดได้</p></section>
         ) : tab === "myspace" && workspace.user.role === "resident" ? (

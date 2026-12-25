@@ -53,7 +53,7 @@ function Review({r,run}) {
    <MonthlyDecisionFields value={d} update={set}/>
    <button>ยืนยันมติเพื่อเซ็นชื่อ</button></form>;
 }
-export default function MonthlyEvaluation({role, evaluator, userId, exitState, noticeId, onReadNotice, onChangePeriod}) {
+export default function MonthlyEvaluation({selectedMonth, onMonthChange, role, evaluator, userId, exitState, noticeId, onReadNotice, onChangePeriod}) {
  const [selected,choose]=useState(null);
  const container=useRef();
  function focus(id){choose(id);requestAnimationFrame(()=>container.current?.scrollIntoView({block:'start'}))}
@@ -140,7 +140,7 @@ export default function MonthlyEvaluation({role, evaluator, userId, exitState, n
  if (noticeId && data?.length === 0) return <section className="ms-card"><h2>ผลรายเดือน</h2><p>ไม่พบรายการที่เปิดได้</p></section>;
  if (personal) return <ResidentMonthlyResults rounds={data} error={error} busy={busy} noticeRound={noticeRound} onChangePeriod={onChangePeriod}
    onRetry={()=>refresh(v=>v+1)} onAcknowledge={(id,source)=>run(id,'ack',{source})} />;
- const rounds=data?.rounds;
+ const rounds=role==='admin'&&selectedMonth?data?.rounds?.filter(r=>r.month?.slice(0,7)===selectedMonth):data?.rounds;
  const visibleSelection=rounds?.some(r=>r.id===selected)?selected:null;
  const target=publication && rounds?.find(r=>r.id===publication.id && r.rev===publication.rev && r.stage==='notified' && r.coordinator);
  async function publish() {
@@ -152,7 +152,7 @@ export default function MonthlyEvaluation({role, evaluator, userId, exitState, n
    }
  }
  return <section ref={container} className="ms-card rc-monthly mv-root"><h2>ประเมินรายเดือน</h2>{error&&<p role="alert">{error}</p>}
- <fieldset disabled={busy} style={{border:0,padding:0,minWidth:0}}>{role==='admin'&&<Office exitState={exitState} userId={userId}/>}
+ <fieldset disabled={busy} style={{border:0,padding:0,minWidth:0}}>{role==='admin'&&<Office selectedMonth={selectedMonth} onMonthChange={onMonthChange} exitState={exitState} userId={userId}/>}
  {visibleSelection&&<button onClick={()=>focus(null)}>‹ กลับรายชื่อ</button>}
  {role==='staff'&&!visibleSelection&&rounds&&<p>รอฉันประเมิน {rounds.filter(r=>r.stage==='collect'&&!r.mine).length} คน · รอเซ็นรับรอง {rounds.filter(r=>r.stage==='sign'&&!r.mine&&!r.my_accept).length} คน</p>}
  {!data&&!error&&<p>กำลังโหลด</p>}{role!=='admin'&&rounds?.length===0&&<p>ยังไม่มีรอบสำหรับคุณ</p>}

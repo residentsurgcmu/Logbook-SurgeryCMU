@@ -1,3 +1,4 @@
+import PriorityCards from './PriorityCards'
 import React,{useEffect,useRef,useState} from 'react'
 import {BookIcon,CalendarIcon,ChartIcon,ChevronIcon,ClipboardIcon,FileIcon,BellIcon,XIcon} from '../../components/Icons'
 import {filters,stageNames,bangkokMonth} from './model'
@@ -82,6 +83,7 @@ function Summary({overview:o,worklist,navigate,canImport}){
   let start=0
   const gradient=stages.map(({n},i)=>{const a=start;start+=n;return colors[i]+' '+100*a/rounds.length+'% '+100*start/rounds.length+'%'}).join(',')
   return <>
+    {!o.tests && rows.length>0 && <PriorityCards o={o} log={log} navigate={navigate} show={show}/>}
     <div className="av-grid">{metrics.map(([Icon,title,n,total,caption,route],i)=>
       <button className="av-box av-metric" data-metric={route} key={title} style={{'--av-accent':colors[[0,2,3,1][i]]}} onClick={()=>navigate(route)}>
         <span><i><Icon/></i>{title}<ChevronIcon size={16}/></span>
@@ -130,9 +132,10 @@ export default function AdminHome({overview:o,worklist,navigate,refreshFollowup,
           <option value="real">Resident จริง</option><option value="test">บัญชีทดสอบ ({o.testCount})</option>
         </select>}
         <button onClick={retry}>โหลดใหม่</button>
-        {canImport&&o.data?.logAccess&&<button className="av-primary" onClick={()=>navigate('rcst')}>นำเข้า Logbook</button>}
+        {!o.tests&&canImport&&o.data?.logAccess&&<button className="av-primary" onClick={()=>navigate('rcst')}>นำเข้า Logbook</button>}
       </div>
     </div>
+    {o.tests&&<p role="status" className="av-box">กำลังดูบัญชีทดสอบ · ดูได้อย่างเดียว <button className="av-link" onClick={()=>o.setTests(false)}>กลับไปดู Resident จริง</button></p>}
     {o.data?<Summary key={o.period+o.year+o.tests} overview={o} worklist={worklist} navigate={navigate} canImport={canImport}/>:
       <section className="av-box"><p role="status">{o.error?'โหลดภาพรวมไม่ได้ กรุณาลองอีกครั้ง หรือเปิดเมนูเดิมด้านล่าง':'กำลังโหลดภาพรวม…'}</p>
         <div className="av-controls">{[['notifications','งานที่ต้องติดตาม'],['admin','จัดการระบบ'],['monthly','ประเมินรายเดือน'],['dashboard','EPA / PBA'],['round-admin','MM & Grand Round'],['exams','การสอบ'],...(canImport?[['rcst','RCST Logbook']]:[])].map(([id,title])=><button key={id} onClick={()=>navigate(id)}>{title}</button>)}</div>

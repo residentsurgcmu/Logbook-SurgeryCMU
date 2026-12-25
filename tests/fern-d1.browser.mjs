@@ -1,0 +1,51 @@
+import {createRequire} from 'node:module'
+import assert from 'node:assert/strict'
+const {chromium}=createRequire(import.meta.url)('playwright')
+const browser=await chromium.launch({executablePath:process.env.RC04_CHROME,args:['--no-sandbox']})
+const base='http://127.0.0.1:5187'
+try{
+ for(const width of [390,320,1440]){
+  const p=await browser.newPage({viewport:{width,height:844},timezoneId:'Asia/Bangkok'})
+  p.setDefaultTimeout(15000)
+  await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.fulfill({json:[]}))
+  const goto=async()=>{await p.goto(base+'/tests/admin-home.html?demo&d1');await p.locator('.av-metric').first().waitFor()}
+  const calls=()=>p.evaluate(()=>window.calls)
+  await goto()
+  const cohort=p.locator('[aria-label="กลุ่มบัญชี"]')
+  await cohort.selectOption('test')
+  const monthly=p.getByText('เปิดหน้าประเมิน ›',{exact:true})
+  let alerts=0
+  p.on('dialog',async d=>{alerts++;await d.dismiss()})
+  await monthly.click()
+  await p.locator('[data-metric=rcst]').click()
+  assert.equal(alerts,2)
+  assert.deepEqual(await calls(),[])
+  await cohort.selectOption('real')
+  const date=p.locator('[aria-label="เดือน"]')
+  const prior=await date.locator('option').nth(1).getAttribute('value')
+  await date.selectOption(prior)
+  await monthly.click()
+  await p.locator('.mv-hero').waitFor()
+  assert.equal(await p.locator('.mv-office input[type=month]').inputValue(),prior)
+  assert.equal((await calls())[0][1],prior+'-01')
+  await goto()
+  await date.selectOption(prior)
+  await p.locator('[data-metric=rcst]').click()
+  const [y,m]=prior.split('-').map(Number)
+  const file=async (month,extra)=>p.locator('.rcst-fern input[type=file]').setInputFiles({name:'demo.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'RCST-local-0.3',mode:'all',extra,complete:true,processed:39,expected:39,period:{be:y+543,month},updated:new Date().toISOString(),done:Array.from({length:39},(_,i)=>({name:'Demo '+i,id:String(i),found:0,pages:1,rows:[]}))}))})
+  await file(m%12+1,true)
+  await p.getByText(/เดือนในไฟล์ไม่ตรง/).waitFor()
+  assert.equal((await calls()).length,1)
+  await file(m,false)
+  const save=p.getByText('ยืนยันนำเข้า',{exact:true})
+  await save.waitFor()
+  assert(await save.isDisabled())
+  await p.getByText('ยกเลิก',{exact:true}).click()
+  await file(m,true)
+  await save.click()
+  await p.getByText('นำเข้า รายเดือน แล้ว').waitFor()
+  assert.deepEqual((await calls()).map(x=>x[1]),['overview','preview','preview','apply','overview'])
+  console.log('PASS D1',width)
+  await p.close()
+ }
+}finally{await browser.close()}

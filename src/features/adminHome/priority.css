@@ -1,0 +1,8 @@
+.av-home .fern-deck{color:white;border-radius:18px;padding:clamp(10px,2vw,22px);margin-bottom:16px;touch-action:pan-y pinch-zoom}
+.fern-deck>div{display:flex;gap:4px;flex-wrap:wrap}
+.av-home .fern-deck button{font:inherit;font-weight:600;color:white;background:#ffffff12;border:0;border-radius:10px;min-height:44px;min-width:44px;padding:4px 9px;cursor:pointer}
+.av-home .fern-deck>div:first-child button{flex:1;font-size:clamp(12px,3.25vw,16px);padding:3px}
+.av-home .fern-deck button[aria-pressed=true],.av-home .fern-deck>div:last-child button:first-child{background:white;color:#194c39}
+.av-home .fern-deck>div:last-child button:first-child{margin-right:auto;padding-inline:18px}
+.fern-deck article{display:grid;gap:4px;padding:20px 4px;min-height:110px}
+.fern-deck article strong{font-size:1.3rem}

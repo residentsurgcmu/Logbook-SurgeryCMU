@@ -27,11 +27,19 @@ function summary(month){
   return {month,sessions:4,logAccess:true,residents:month===bangkokMonth()+'-01'?residents:[]}
 }
 const params=new URLSearchParams(location.search)
+window.calls=[]
 window.homeCalls=0
 supabase.rpc=(name,args)=>{
   if(name==='rc_admin_home_v2'){
     window.homeCalls++
     return {abortSignal:async()=>params.has('error')?{error:true}:{data:summary(args.p_month)}}
+  }
+  if(params.has('d1')&&['rc_monthly_office','rcst_fern_import'].includes(name)){
+    window.calls.push([name,args.p_action||args.p_month])
+    const mapping=Array.from({length:39},(_,i)=>({id:String(i),name:'Demo '+i,mode:i<37?'exact':'withdrawn',pgy:1}))
+    if(name==='rc_monthly_office')return Promise.resolve({data:{people:[],opened:[]}})
+    if(args.p_action==='preview')return Promise.resolve({data:{token:'demo',loss:args.p_data.extra?0:1,changes:args.p_data.reports.map(r=>({id:r.id,month:r.month,next:r.found,old:1}))}})
+    return Promise.resolve({data:{mapping,history:[{live:true,kind:'baseline',revision:1,time:'2026-12-01'}]}})
   }
   const response={data:name==='rc_mailbox'?{support:!params.has('limited')}:name==='rcst_fern_import'?{mapping:[]}:name==='rc_monthly_workspace'?{rounds:[],people:[]}:[]}
   return Object.assign(Promise.resolve(response),{range:async()=>response})

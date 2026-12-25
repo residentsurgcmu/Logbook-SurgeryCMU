@@ -1,13 +1,17 @@
 import React, {useEffect, useState} from 'react'
 import {supabase} from '../../supabase'
 import {prepare} from './prepare.mjs'
+import {bangkokMonth} from '../adminHome/model'
 import './logbook.css'
 
 export const rcstEnabled = import.meta.env.VITE_SUPABASE_URL?.trim().replace(/\/$/, '') === 'https://dyiiivcyoatgmkmvgcnt.supabase.co'
 const number = n => n.toLocaleString('en-US')
 const period = m => new Date(m+'T00:00:00').toLocaleDateString('th-TH',{month:'short',year:'numeric'})
-const kinds = {baseline:'R1 Baseline',essential:'Essential R3–R4'}
+const kinds = {monthly:'รายเดือน',baseline:'R1 Baseline',essential:'Essential R3–R4'}
 const errors = {
+  'stale':'ข้อมูลเดือนนี้มีชุดใหม่กว่าแล้ว กรุณาส่งออกจาก RCST อีกครั้ง',
+  'incomplete':'รายงานไม่ครบ กรุณาตรวจไฟล์ทั้งเดือน',
+  'monthly scope':'เลือกไฟล์เดือนเดียวให้ครบทั้ง 39 คน',
   'manager denied':'บัญชีนี้ไม่มีสิทธิ์นำเข้า Logbook',
   'check baseline':'ตรวจว่ามี Baseline แล้วหรือยัง แล้วโหลดข้อมูลใหม่',
   'duplicate':'นำเข้าไฟล์นี้แล้ว ไม่มีการนับซ้ำ',
@@ -21,16 +25,21 @@ async function request(p_action,p_data={},p_token=null){
   return data
 }
 
-function Review({data,changes,submit,cancel}){
-  const base=data.kind==='baseline'
+function Review({data,changes,loss,submit,cancel}){
+  const base=data.kind!=='essential',monthly=data.kind==='monthly'
   return <section className="rf-review">
     <h3>ตรวจสอบก่อนนำเข้า · {kinds[data.kind]}</h3>
+    {monthly&&<div>
+      <strong>{period(data.reports[0].month)} · เดิม {changes.reduce((s,c)=>s+(c.old||0),0)} เคส → ใหม่ {changes.reduce((s,c)=>s+c.next,0)} เคส</strong>
+      <p>แทนที่รายงานเฉพาะเดือนนี้ · ข้อมูลที่ผูกกับใบประเมินแล้วจะคงเดิม</p>
+      {loss>0&&<p role="alert">บันทึกไม่ได้ เพราะข้อมูลทางคลินิกจะหายไป {loss} รายงาน กรุณาตรวจไฟล์และส่งออกพร้อมข้อมูลทางคลินิกอีกครั้ง</p>}
+    </div>}
     {base ? <p>{number(data.expected)} รายงาน · ข้ามผู้ลาออก {number(data.skipped)} รายงาน · คงเหลือ {number(data.reports.length)} รายงาน รวม {number(data.reports.reduce((s,r)=>s+r.found,0))} เคส · {data.extra?'รวมข้อมูลทางคลินิก':'ไม่มีข้อมูลทางคลินิก'}</p>
       : <p>{new Set(data.items.map(i=>i.id)).size} คน · {data.items.length} รายการ · ต้องตรวจ {data.items.filter(i=>i.needs_review).length} รายการ</p>}
     <div className="rf-scroll"><table><thead><tr><th>รหัส RCST</th><th>{base?'เดือน':'หัตถการ'}</th><th>เดิม</th><th>ใหม่</th></tr></thead>
-      <tbody>{changes.map((x,i)=><tr key={i}><td>{x.id}</td><td>{x.period||period(x.month)}</td><td>{x.old??'—'}</td><td>{x.next} {x.review&&' · ต้องตรวจ'}</td></tr>)}</tbody>
+      <tbody>{changes.map((x,i)=><tr key={i}><td>{x.id}</td><td>{x.period||period(x.month)}</td><td>{x.old??'—'}</td><td>{x.next} {x.pinned&&' · ผูกกับใบประเมินแล้ว'} {x.changed&&' · รายละเอียดเปลี่ยน'} {x.lost&&' · ข้อมูลหาย'} {x.review&&' · ต้องตรวจ'}</td></tr>)}</tbody>
     </table></div>
-    <button type="button" onClick={submit}>ยืนยันนำเข้า</button>
+    <button type="button" disabled={loss>0} onClick={submit}>ยืนยันนำเข้า</button>
     <button className="rf-alt" type="button" onClick={cancel}>ยกเลิก</button>
   </section>
 }
@@ -64,7 +73,8 @@ function Summary({people,reports,items}){
   </>
 }
 
-export function RcstFern(){
+export function RcstFern({selectedMonth=bangkokMonth(),onMonthChange}){
+  const [month,chooseMonth]=useState(selectedMonth)
   const [state,set]=useState(null),[busy,lock]=useState(true),[message,say]=useState('')
   const [preview,show]=useState(null)
   async function task(fn){
@@ -86,10 +96,15 @@ export function RcstFern(){
     let raw
     try{raw=JSON.parse((await file.text()).replace(/^\uFEFF/,''))}catch{throw Error('อ่าน JSON ไม่ได้')}
     if(!ready&&raw?.format!=='RCST-baseline-0.5')throw Error('กรุณาเริ่มด้วย R1 Baseline v0.5')
-    if(ready&&raw?.mode!=='ess')throw Error('มี Baseline แล้ว กรุณาเลือก Essential R3–R4')
+    if(ready&&raw?.format==='RCST-baseline-0.5')throw Error('มีข้อมูลตั้งต้นแล้ว กรุณาเลือกไฟล์รายเดือนหรือ Essential')
     const data=prepare(raw,state.mapping||[])
-    if(data.kind!==(ready?'essential':'baseline'))throw Error('ประเภทไฟล์ไม่ตรงกัน')
-    show({...await request('preview',data),data})
+    if(data.kind==='monthly'){
+      if(data.reports.length!==37||data.expected!==39||data.skipped!==2)throw Error('กรุณาเลือกไฟล์เดือนเดียวแบบทั้ง 39 คน')
+      if(!month||data.reports.some(r=>r.month!==month+'-01'))throw Error('เดือนในไฟล์ไม่ตรงกับเดือนที่เลือก กรุณาตรวจเดือนก่อนนำเข้า')
+    }
+    const result=await request('preview',data)
+    if(!result?.token||!Array.isArray(result.changes)||result.changes.length!==(data.kind==='essential'?data.items:data.reports).length)throw Error('ตรวจยอดไม่สำเร็จ กรุณาโหลดใหม่')
+    show({...result,data})
   }
   async function submit(){
     const {data,token}=preview
@@ -106,9 +121,11 @@ export function RcstFern(){
       {!preview&&<button type="button" className="rf-alt" onClick={()=>task(refresh)}>โหลดใหม่</button>}
       {state&&<>
         <div className="rf-grid">{counts.map(([title,value])=><div key={title}>{title}<strong>{number(value)}</strong></div>)}</div>
-        <p>ทะเบียน {people.length} คน · แยกผู้ลาออก {state.mapping?.filter(p=>p.mode==='withdrawn').length||0} คน · Staff ยังเปิดดูไม่ได้</p>
+        <p>ทะเบียน {people.length} คน · แยกผู้ลาออก {state.mapping?.filter(p=>p.mode==='withdrawn').length||0} คน</p>
         {preview?<Review {...preview} submit={()=>task(submit)} cancel={()=>show(null)}/>:<section className="rf-review">
-          <h3>{ready?'2 · Essential R3–R4':'1 · R1 Baseline v0.5'}</h3>
+          <h3>{ready?'รายเดือน หรือ Essential R3–R4':'1 · R1 Baseline v0.5'}</h3>
+          {ready&&<><label>เดือนของรายงาน <input type="month" value={month} onChange={e=>{chooseMonth(e.target.value);if(e.target.value)onMonthChange?.(e.target.value)}}/></label>
+          <p>ใช้ไฟล์รายเดือนทั้ง 39 คน ระบบจะแยกผู้ลาออก 2 คนให้ · Essential เป็นยอดสะสม ไม่ขึ้นกับเดือนที่เลือก</p></>}
           <p>เลือกไฟล์ JSON ทั้งชุดจาก RCST ระบบจะส่งข้อมูลที่คัดแล้วไปตรวจบนฐานจริง และบันทึกเมื่อกดยืนยันเท่านั้น</p>
           <label>เลือก JSON <input disabled={people.length!==37} type="file" accept=".json,application/json" onChange={e=>{const f=e.target.files[0];e.target.value='';task(()=>load(f))}}/></label>
         </section>}
