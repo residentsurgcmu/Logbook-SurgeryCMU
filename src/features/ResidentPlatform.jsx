@@ -863,6 +863,7 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
   const [calendarTarget,setCalendarTarget] = useState(null);
   const initialTab = new URLSearchParams(location.search).has("fridayControl") ? "conference" : pushJob ? "push-event" : mailboxThread ? "mailbox" : monthlyNotice ? "monthly-notice" :
     workspace.user.role !== "admin" && roundToken ? "attendance" : workspace.user.role === "staff" && routeToken ? "scan" : "home";
+  const [seatStatus, setSeatStatus] = useState(null);
   const [currentConference, setCurrentConference] = useState(null);
   const [conferenceRefresh, setConferenceRefresh] = useState(0);
   useEffect(() => {
@@ -1031,7 +1032,7 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
     dashboard: "Dashboard การประเมิน",
     request: fromMySpace ? "คำขอประเมินที่ส่ง" : "ส่งแบบประเมิน EPA/PBA",
     pending: "คิวประเมิน",
-    scan: "สแกน QR เพื่อประเมิน",
+    scan: "สแกน QR ประชุมหรือประเมิน",
     qr: "QR ของฉัน",
     history: historyTitle,
     notifications: "การแจ้งเตือน",
@@ -1039,7 +1040,7 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
     mailbox: mailSupport ? "กล่องร่วมทีมดูแล" : "แจ้งปัญหา / ติดต่อ Admin",
     export: "Export ข้อมูลการประเมิน",
     admin: "จัดการระบบ Resident",
-    attendance: "เช็คชื่อ MM & Grand Round",
+    attendance: "เช็คชื่อประชุม",
     "round-admin": "MM & Grand Round",
     exams: examsTitle,
     cases: "New admissions",
@@ -1129,7 +1130,7 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
     if (id !== "myspace-requests") scrollPageToTop();
     setLinkedAccount(null);
     setInboxDestination(null);
-    setQuickAttendanceScan(startAttendanceScan);
+    setQuickAttendanceScan(startAttendanceScan && !currentConference);
     if (id === "conference" && tab !== "conference") setPresentCase(null);
     setTab(id);
     setSelectedRequest(null);
@@ -1167,7 +1168,7 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
   }
   // These pages own their h1, summary and actions. Keep the shared heading for
   // the separate request list, opened forms and other roles' history views.
-  const customHeading = (isAdmin && tab === "home") || tab === "myspace" || tab === "cases" || tab === "calendar" ||
+  const customHeading = tab === "attendance" || (isAdmin && tab === "home") || tab === "myspace" || tab === "cases" || tab === "calendar" ||
     tab === "admin" || (tab === "pending" && !selectedRequest) ||
     (tab === "request" && !fromMySpace) ||
     (workspace.user.role === "resident" && (tab === "home" || tab === "history"));
@@ -1242,9 +1243,6 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
             {iphoneToolbar ? <IphoneToolbar key={workspace.user.id + "/" + workspace.user.role}
               user={workspace.user.name} role={roleLabel[workspace.user.role]} conference={currentConference?.conference_name}
               tab={tab} nav={nav} guardExit={guardExit} openPage={openPage} onLogout={onLogout}/> : <>
-            {currentConference && <span className="app-conference-status" role="status" title={`In Conference · ${currentConference.conference_name}`}>
-              <strong>In Conference</strong><span> · {currentConference.conference_name}</span>
-            </span>}
             <span className="header-user-name" title={workspace.user.name}>{workspace.user.name}</span>
             <span className="role-chip" aria-label={roleLabel[workspace.user.role]} title={roleLabel[workspace.user.role]}>
               <span className="wide-role">{roleLabel[workspace.user.role]}</span>
@@ -1256,6 +1254,12 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
             </>}
           </div>
         </div>
+      {currentConference && tab !== "attendance" && !isAdmin &&
+        <button className="cc-return" type="button" onClick={()=>navigate("attendance")}>
+          <span>●　กลับเข้าประชุม · {currentConference.conference_name}</span>
+          <strong>{seatStatus?.id===currentConference.session_id && seatStatus.available ?
+            seatStatus.seat ? "ที่นั่ง "+seatStatus.seat : "ยังไม่เลือกที่นั่ง" : ""}　›</strong>
+        </button>}
       <main className={tab === "conference" ? "conference-main" : undefined}>
         <WorkspaceGuide key={workspace.user.id + ":" + workspace.user.role} user={workspace.user}
           nav={nav} page={page} navigate={navigate} startGuide={startGuide} isOpen={helpOpen} onClose={() => setHelpOpen(false)} />
@@ -1342,10 +1346,10 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
           <RoundCheckIn
             token={roundToken}
             user={workspace.user}
-            quickScan={quickAttendanceScan}
+            quickScan={quickAttendanceScan && !currentConference}
             onQuickScanStarted={() => setQuickAttendanceScan(false)}
             onCheckedIn={() => setConferenceRefresh((value) => value + 1)}
-            activeConferenceId={currentConference?.session_id}
+            conference={currentConference} seatStatus={seatStatus} onStatus={setSeatStatus}
             onTokenUsed={() => {
               setRoundToken("");
               window.history.replaceState({}, document.title, "/");

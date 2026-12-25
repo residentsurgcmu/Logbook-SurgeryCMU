@@ -19,7 +19,7 @@ try{
    await page.getByRole('button',{name:'ตรวจสอบ QR',exact:true}).click();
    await page.getByText('เช็คชื่อสำเร็จ',{exact:true}).waitFor();assert.ok(calls.includes('check_in_resident_round'));assert.ok(!calls.includes('resolve_resident_assessment_qr'));
   }else{
-   await page.getByLabel('วางลิงก์จาก QR',{exact:true}).fill(`https://resident-surgery-logbook.vercel.app/evaluate/${T}`);
+   await page.locator('.round-scanner summary').click();await page.getByLabel('วางลิงก์จาก QR',{exact:true}).fill(`https://resident-surgery-logbook.vercel.app/evaluate/${T}`);
    await page.getByRole('button',{name:'ใช้ลิงก์นี้',exact:true}).click();
    await page.getByText('Fixture Resident',{exact:true}).waitFor();assert.ok(calls.includes('resolve_resident_assessment_qr'));assert.ok(!calls.includes('check_in_resident_round'));
   }
@@ -28,6 +28,6 @@ try{
  const context=await browser.newContext(),page=await context.newPage();const calls=[];
  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():(calls.push(route.request().url()),route.fulfill({json:[]})));
  await page.goto('http://127.0.0.1:5183/tests/qr-routing-browser.html?screen=attendance&role=resident');
- await page.getByLabel('วางลิงก์จาก QR',{exact:true}).fill(`/evaluate/${T}`);await page.getByRole('button',{name:'ใช้ลิงก์นี้',exact:true}).click();
+ await page.locator('.round-scanner summary').click();await page.getByLabel('วางลิงก์จาก QR',{exact:true}).fill(`/evaluate/${T}`);await page.getByRole('button',{name:'ใช้ลิงก์นี้',exact:true}).click();
  await page.getByText('QR ประเมินนี้ใช้สำหรับ Staff กรุณาเข้าสู่ระบบด้วยบัญชี Staff',{exact:true}).waitFor();assert.ok(!calls.some(c=>c.includes('resolve_resident_assessment_qr')));await context.close();console.log('PASS Resident assessment QR stays forbidden');
 }finally{await browser.close();}

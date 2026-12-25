@@ -66,16 +66,16 @@ export function RoundQrScanner({ onToken, disabled = false, role, quickScan = fa
   }, [camera]);
 
   return <section className="round-scanner" aria-label="สแกน QR เช็คชื่อ">
-    <p>สแกน QR ประชุมหรือ QR ประเมินจากหน้านี้ได้ ระบบจะพาไปหน้าที่ตรงกับ QR</p>
+    <p>{role==="staff"?"รองรับ QR ประชุมและ QR ประเมิน":"สแกน QR ที่แสดงในห้องประชุม"}</p>
     <button className={camera ? "secondary-button icon-button" : "primary-button icon-button"} type="button" disabled={disabled} onClick={() => { setError(""); setCamera((value) => !value); }}>
       <ScanIcon />{camera ? "ปิดกล้อง" : "สแกน QR เช็คชื่อ"}
     </button>
     {inApp && <p className="form-error" role="note">คุณเปิดเว็บนี้จากแอปแชต กล้องอาจถูกบล็อก กรุณาเปิดด้วย Safari หรือเปิดด้วย Chrome ของเครื่อง หรือวางลิงก์จาก QR ในช่องด้านล่าง</p>}
     {camera && <div id="round-qr-reader" className="qr-reader" />}
-    <div className="manual-qr">
+    <details open={!!error}><summary>สแกนไม่ได้? วางลิงก์จาก QR</summary><div className="manual-qr">
       <label>วางลิงก์จาก QR<input value={manual} onChange={(event) => setManual(event.target.value)} placeholder="วางลิงก์ QR ประชุมหรือ QR ประเมิน" /></label>
       <button className="secondary-button" type="button" disabled={disabled || !manual.trim()} onClick={() => accept(manual)}>ใช้ลิงก์นี้</button>
-    </div>
+    </div></details>
     {error && <p className="form-error" role="alert">{error}</p>}
   </section>;
 }

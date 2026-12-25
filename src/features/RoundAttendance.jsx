@@ -6,7 +6,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { listAdminAccounts, loadRoundAttendanceAdjustments, recordMissingRoundAttendance, saveNamedRoundConference, cancelRoundSession, checkInRound, clearRoundCmeQr, closeRound, currentRoundQrs, loadMyRoundCmeUrl, loadRoundAdminData, loadRoundCmeQrUrl, loadRoundCmeSpeakerQr, openRound, updateRoundSession, uploadRoundCmeQr } from "../residentApi";
 import { exportRoundAttendancePdf, filterRoundAttendance, roundSessionsInDateRange } from "../roundAttendanceExport";
 import { RoundQrScanner } from "./RoundQrScanner";
-import { cmeRequiresTap, roundCmeAttendeeUrl } from "../roundCme";
+import { roundCmeAttendeeUrl } from "../roundCme";
 import { SeatMapPanel } from "./SeatMap";
 import { SeatAdminPanel } from "./SeatMapAdmin";
 import { adminListSeatConfigs } from "../seatMapApi";
@@ -515,52 +515,91 @@ function RoundCmePreview({ path, label }) {
 // token again; a remounted copy now waits for the first request instead.
 const roundCheckIns = new Map();
 
-const CME_REDIRECT_SECONDS = 5;
-
-function RoundCmeNext({ href }) {
-  const requiresTap = cmeRequiresTap();
-  const [seconds, setSeconds] = useState(() => requiresTap ? null : CME_REDIRECT_SECONDS);
-  const pending = useRef(true);
-  const [attempted, setAttempted] = useState(false);
-  function stop() {
-    pending.current = false;
-    setSeconds(null);
-  }
+// Opening the external site never proves registration. Keep only the user's
+// own acknowledgement in this tab, separate for every account and meeting.
+function CmeAction({ sessionId, user }) {
+  const key = "rc:ccme:" + user.id + ":" + user.role + ":" + sessionId;
+  const [state, setState] = useState(() => {
+    try {
+      return sessionStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  });
+  const [href, setHref] = useState(null);
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
-    if (seconds == null) return;
-    const timer = window.setTimeout(() => {
-      if (!pending.current) return;
-      if (seconds > 1) {
-        setSeconds(seconds - 1);
-        return;
-      }
-      stop();
-      setAttempted(true);
-      // Some browsers require a fresh tap to open a tab. The link stays
-      // available if the timed open is blocked; the RC page is never replaced.
-      window.open(href, "_blank", "noopener,noreferrer");
-    }, 1000);
-    return () => window.clearTimeout(timer);
-  }, [seconds, href]);
-
-  return <div className="round-cme-next">
-    {seconds != null && <p>กำลังจะเปิด CCME ในแท็บใหม่</p>}
-    {requiresTap && <p>แตะปุ่มด้านล่างเพื่อไปต่อที่ CCME แล้วกลับมาเลือกที่นั่งในแท็บนี้ได้</p>}
-    <a className="primary-button" href={href} target="_blank" rel="noopener noreferrer" onClick={stop}>เปิด CCME ตอนนี้ (แท็บใหม่)</a>
-    {seconds != null && <button className="secondary-button" type="button" onClick={stop}
-      aria-label="ยกเลิกการเปิด CCME อัตโนมัติ">
-      ยกเลิกเปิดอัตโนมัติ <span aria-hidden="true">({seconds} วินาที)</span>
-    </button>}
-    {attempted && <small>หากแท็บ CCME ไม่เปิด ให้กดปุ่มด้านบน</small>}
-  </div>;
+    let active = true;
+    loadMyRoundCmeUrl(sessionId, user.role)
+      .then((url) => {
+        if (active) setHref(url);
+      })
+      .catch(() => {
+        if (active) setHref(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [sessionId, user.role, retry]);
+  function mark(value) {
+    setState(value);
+    try {
+      sessionStorage.setItem(key, value);
+    } catch {
+      /* private browsing */
+    }
+  }
+  if (href === false)
+    return (
+      <button className="text-button" onClick={() => setRetry((n) => n + 1)}>
+        โหลด CCME ใหม่
+      </button>
+    );
+  if (!href) return null;
+  return (
+    <>
+      <a
+        className={state ? "secondary-button" : "primary-button"}
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={() => {
+          if (state !== "reported") mark("opened");
+        }}
+      >
+        {state === "reported" ? "CCME · แจ้งแล้ว" : state ? "เปิด CCME อีกครั้ง" : "ลงทะเบียน CCME"} ↗︎
+      </a>
+      {state === "opened" && (
+        <div className="cc-confirm">
+          <b>ลงทะเบียน CCME เสร็จแล้วหรือยัง?</b>
+          <small>RC ตรวจผลจาก CCME เองไม่ได้</small>
+          <button className="primary-button" onClick={() => mark("reported")}>
+            เสร็จแล้ว
+          </button>
+          <button className="secondary-button" onClick={() => mark("later")}>
+            ไว้ทีหลัง
+          </button>
+        </div>
+      )}
+    </>
+  );
 }
-
-export function RoundCheckIn({ token: linkToken, onTokenUsed: onLinkTokenUsed, user, quickScan, onQuickScanStarted, onCheckedIn, activeConferenceId }) {
+export function RoundCheckIn({ token: linkToken, onTokenUsed: onLinkTokenUsed, user, quickScan, onQuickScanStarted, onCheckedIn, conference, seatStatus, onStatus }) {
   const [scannedToken, setScannedToken] = useState("");
   const token = linkToken || scannedToken;
   const onTokenUsed = () => { setScannedToken(""); onLinkTokenUsed?.(); };
   const [result, setResult] = useState(null);
-  const [cme, setCme] = useState(null);
+  const [past,setPast]=useState(false);
+  const [jump,setJump]=useState(0);
+  const [scanning,setScanning]=useState(false);
+  const sessionId=result?.session_id||conference?.session_id;
+  const current=conference?.session_id===sessionId?conference:null;
+  const status=seatStatus?.id===sessionId?seatStatus:null;
+  useEffect(()=>{if(quickScan){setPast(false);setScanning(true)}},[quickScan]);
+  useEffect(()=>{
+    if(!result || !current)return;
+    setResult(null);
+  },[result,current]);
   const checkInSequence = useRef(0);
   const history = useRoundHistory(user?.id, !token, checkInSequence.current);
   const [error, setError] = useState("");
@@ -579,8 +618,8 @@ export function RoundCheckIn({ token: linkToken, onTokenUsed: onLinkTokenUsed, u
       if (token) {
         if (submittedToken.current === token) return;
         submittedToken.current = token;
-        const sequence = ++checkInSequence.current;
-        setCme(null);
+        ++checkInSequence.current;
+        setPast(false);setScanning(false);setError("");setJump(0);
         setResult(null);
         setBusy(true);
         try {
@@ -589,12 +628,10 @@ export function RoundCheckIn({ token: linkToken, onTokenUsed: onLinkTokenUsed, u
           if (!roundCheckIns.has(token)) roundCheckIns.set(token, checkInRound(token).finally(() => roundCheckIns.delete(token)));
           const next = await roundCheckIns.get(token);
           if (mounted.current) {
+            if(!next?.session_id)throw new Error("Missing check-in result");
             setResult(next); setError("");
             if (next?.session_id) {
               onCheckedIn?.();
-              loadMyRoundCmeUrl(next.session_id, user?.role).then((href) => {
-                if (mounted.current && checkInSequence.current === sequence && href) setCme({ href, sequence });
-              }).catch(() => {});
             }
           }
         } catch (nextError) {
@@ -611,19 +648,34 @@ export function RoundCheckIn({ token: linkToken, onTokenUsed: onLinkTokenUsed, u
     }
     run();
   }, [token]);
-  return <div className="round-checkin">
-    <section className="resident-panel">
-      <h2>เช็คชื่อ MM &amp; Grand Round</h2>
-      {busy && <p role="status">กำลังตรวจสอบ QR และบันทึกเวลา…</p>}
-      {result && <div className="form-success" role="status"><strong>{result.already_checked_in ? "คุณเช็คชื่อไว้แล้ว" : "เช็คชื่อสำเร็จ"}</strong><p>Timestamp scan QR: {thaiTime(result.checked_in_at)}</p>{cme && <RoundCmeNext key={cme.sequence} href={cme.href} />}</div>}
-      {error && <p className="form-error" role="alert">{error}</p>}
-      {!token && <><p>สแกน QR ที่แสดงในห้องประชุมเพื่อเช็คชื่อ</p><RoundQrScanner onToken={setScannedToken} disabled={busy} role={user?.role} quickScan={quickScan} onQuickScanStarted={onQuickScanStarted} /></>}
+  const record=history.rows?.find(row=>row.session_id===sessionId);
+  const checked=result?.checked_in_at||status?.checked||record?.checked_in_at;
+  const joined=!!sessionId&&(!token||!!result)&&!busy;
+  return <div className="round-checkin cc-center">
+    <section className="resident-panel cc-summary">
+      <div className="cc-heading">
+        <h1>{past?"ประวัติการเช็คชื่อ":joined?current?.conference_name||record?.conference_name||(record?"MM & Grand Round":"การประชุม"):"เช็คชื่อประชุม"}</h1>
+        {!busy&&!token&&<button className="text-button" onClick={()=>{setPast(!past);setScanning(false);setJump(0)}}>{past?"กลับ":"ประวัติ"}</button>}
+      </div>
+      {past?<RoundHistory history={history} yearStart={academicYearStart()}/>:<>
+        {busy&&<p role="status">กำลังตรวจสอบ QR และบันทึกเวลา…</p>}
+        {error&&<p className="form-error" role="alert">{error}</p>}
+        {joined&&<>
+          <div className="cc-state" role="status">✓ <strong>{result?.already_checked_in?"เช็คชื่อไว้แล้ว":result?"เช็คชื่อสำเร็จ":"เช็คชื่อแล้ว"}</strong> {checked&&thaiHM(checked)}
+            {status?.available&&(status.seat?" · ที่นั่ง "+status.seat:" · ยังไม่ได้เลือกที่นั่ง")}
+          </div>
+          <div className="cc-buttons">
+           <CmeAction key={sessionId} sessionId={sessionId} user={user}/>
+           {status?.available&&<button className={status.seat?"text-button":"primary-button"} onClick={()=>setJump(n=>n+1)}>{status.seat?"ดูผัง / ย้ายที่นั่ง":"เลือกที่นั่ง"}</button>}
+          </div>
+        </>}
+        {!token&&!busy&&<>
+         {joined&&<button className="text-button cc-scan" onClick={()=>{setError("");setScanning(v=>!v)}}>{scanning?"ซ่อนตัวสแกน":"สแกน QR รอบอื่น"}</button>}
+         {(!joined||scanning||error)&&<RoundQrScanner onToken={setScannedToken} disabled={busy} role={user?.role} quickScan={quickScan} onQuickScanStarted={onQuickScanStarted}/>}
+        </>}
+      </>}
     </section>
-    {user && !token && <section className="resident-panel" aria-labelledby="round-history-heading">
-      <h2 id="round-history-heading">ประวัติการเช็คชื่อของฉัน</h2>
-      <RoundHistory history={history} yearStart={academicYearStart()} />
-    </section>}
-    {user && !token && <SeatMapPanel user={user} refreshKey={result?.checked_in_at || ""} checkedInSessionId={result?.session_id || activeConferenceId || ""} />}
+    {user&&!token&&!past&&<SeatMapPanel user={user} refreshKey={result?.checked_in_at||""} key={sessionId||"unjoined"} checkedInSessionId={sessionId||""} jump={jump} onStatus={onStatus}/>}
   </div>;
 }
 

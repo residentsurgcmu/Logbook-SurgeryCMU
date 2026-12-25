@@ -16,32 +16,42 @@ try {
  return route.fulfill({json:data});
  });
  await page.goto(`http://127.0.0.1:5182/tests/real-room-browser.html?role=${role}`);
- await page.getByText('เลือกที่นั่งจากผังด้านล่าง',{exact:true}).waitFor();
+ await page.locator('.meet').waitFor();
  const room=page.locator('.r4');
  await room.waitFor();
  const preview=key=>room.locator(`[data-code="${key}"]`).click();
- const choose=key=>room.getByRole('button',{name:'เลือกที่นั่ง '+key,exact:true});
+ const button=name=>page.getByRole('button',{name,exact:true});
  assert.equal(await room.locator('.mapSvg [data-code]').count(),64);
  const code=role==='resident'?'B1':'S15';
  for(const restricted of ['H1','H2','S1','S15']){
+   const holds=()=>calls.filter(c=>c.name==='hold_resident_seat').length;
+   const before=holds();
    await preview(restricted);
-   assert.equal(await choose(restricted).count(),role==='resident'?0:1);
+   await page.getByRole('dialog').waitFor();
+   if(role==='resident'){
+     assert.equal(holds(),before);
+     await button('ปิด').click();
+   }else{
+     assert.equal(holds(),before+1);
+     await button('เลือกที่อื่น').click();
+   }
+   assert.equal(calls.filter(c=>c.name==='confirm_resident_seat').length,0);
  }
  await preview(code);
- assert.equal(calls.filter(c=>c.name==='hold_resident_seat').length,0,'a preview alone must not hold a seat');
- await choose(code).click();
- await page.getByRole('button',{name:'ยืนยันที่นั่งนี้',exact:true}).click();
- await page.getByText(`ที่นั่ง ${code}`,{exact:true}).waitFor();assert.equal(calls.filter(c=>c.name==='hold_resident_seat').length,1);assert.ok(calls.some(c=>c.name==='confirm_resident_seat'));
- await room.getByText(/Fixture Attendee/).first().waitFor();
+ await button('ยืนยันที่นั่ง '+code).click();
+ await page.getByText('ยืนยันที่นั่ง '+code+' แล้ว',{exact:true}).waitFor();
+ assert.equal(calls.filter(c=>c.name==='confirm_resident_seat').length,1);
+ await preview(code);
+ await page.getByText('Fixture Attendee',{exact:true}).waitFor();
+ await button('ปิด').click();
  assert.equal(await page.getByRole('button',{name:'ใช้พื้นที่นั่งเสริม',exact:true}).count(),0,'numbered spare chairs replace anonymous reserve action');
  if(role==='staff'){
  await page.getByRole('button',{name:'จัดที่นั่งให้ Resident',exact:true}).click();
- await preview('S14');
+ const before=calls.filter(c=>c.name==='hold_resident_seat').length;await preview('S14');
  assert.equal(await room.getByRole('button',{name:'จัดที่นั่ง S14',exact:true}).count(),0,'no Resident assignment on a reserved Staff chair');
- await preview('L1');
- await room.getByRole('button',{name:'จัดที่นั่ง L1',exact:true}).click();
+ await button('ปิด').click();await preview('L1');
  await page.getByRole('heading',{name:'จัดที่นั่ง L1',exact:true}).waitFor();
- assert.equal(calls.filter(c=>c.name==='hold_resident_seat').length,1,'management click must not hold a personal seat');
+ assert.equal(calls.filter(c=>c.name==='hold_resident_seat').length,before,'management click must not hold a personal seat');
  await page.getByRole('button',{name:'ปิด',exact:true}).click();
  }
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'no document horizontal overflow');

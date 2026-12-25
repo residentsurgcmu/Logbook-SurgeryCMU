@@ -1,3 +1,4 @@
+import {shortZone,seatLine,chairs} from "../roomView/model";
 import React, { useEffect, useRef, useState } from "react";
 import {
   CORRECTION_NOTE_MAX, ENDED_NOTE, MODERATOR_ZONE, REAR_ZONE_INFO, STATUS_LABELS, URGENT_NOTE_MAX, URGENT_REASONS, ZONE_INFO,
@@ -9,22 +10,25 @@ const thaiDateTime = (iso) => new Intl.DateTimeFormat("th-TH", { dateStyle: "med
 
 export function Modal({ title, onClose, error, children }) {
   const ref = useRef(null);
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
-    ref.current?.focus();
-    const onKey = (event) => { if (event.key === "Escape") onClose(); };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    const node = ref.current;
+    const saved = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    node.showModal();
+    return () => { node.close(); document.body.style.overflow = saved; };
   }, []);
-  return <div className="seatmap-overlay">
-    <div className="seatmap-dialog" role="dialog" aria-modal="true" aria-labelledby="seatmap-dialog-title" tabIndex={-1} ref={ref}>
+  return <dialog ref={ref} className="v3modal" aria-labelledby="seatmap-dialog-title"
+    onCancel={event => { event.preventDefault(); close.current(); }}>
+    <div className="seatmap-dialog">
       <h3 id="seatmap-dialog-title">{title}</h3>
       {children}
       {error && <p className="form-error" role="alert">{error}</p>}
     </div>
-  </div>;
+  </dialog>;
 }
 
-// A seat is a real button (44 px); its state is a symbol and a label as well as a colour. Which seats are enabled depends on the role.
 export function SeatButton({ seat, map, onSeat, showName = true }) {
   const cell = seatCell(seat, map);
   const enabled = (canManageSeats(map) && (map.me.role === "admin" || map.manage_seats)) || (canPickSeat(map, seat) && (cell.state === "free" || cell.state === "myhold"));
@@ -151,16 +155,24 @@ export function HoldDialog({ seat, from, expiresAt, offsetMs, busy, error, onCon
     const timer = window.setInterval(() => setLeft(holdSecondsLeft(expiresAt, offsetMs)), 250);
     return () => window.clearInterval(timer);
   }, [expiresAt, offsetMs]);
-  return <Modal title={`ยืนยันที่นั่ง ${seat.seat_code}`} onClose={onCancel} error={error}>
-    <p>{from ? `ย้ายจาก ${from} ไป ${seat.seat_code}` : `ที่นั่ง ${seat.seat_code}`}</p>
-    <p role="timer">{left > 0 ? `กันที่ให้คุณอีก ${left} วินาที` : "หมดเวลาถือที่นั่ง กรุณาเลือกใหม่"}</p>
-    <div className="seatmap-dialog-actions">
-      <button type="button" className="secondary-button" onClick={onCancel}>{left > 0 ? "ยกเลิก" : "ปิด"}</button>
-      <button type="button" className="primary-button" disabled={busy || left === 0} onClick={onConfirm}>ยืนยันที่นั่งนี้</button>
-    </div>
-  </Modal>;
+  return (
+    <Modal title={`คุณเลือกที่นั่ง ${seat.seat_code}`} onClose={onCancel} error={error}>
+      <p>
+        {shortZone[seat.zone]} · {chairs[seat.seat_code] ? seatLine(chairs[seat.seat_code]) : "แถว " + seat.row_no}
+        {from && " · ย้ายจาก " + from}
+      </p>
+      <div role="timer" className="unconfirmed">
+        {left > 0 ? "ยังไม่ได้ยืนยัน · กันที่ไว้ " + left + " วินาที" : "หมดเวลายืนยัน กรุณาเลือกใหม่"}
+      </div>
+      <button type="button" className="primary-button" disabled={busy || !left} onClick={onConfirm}>
+        ยืนยันที่นั่ง {seat.seat_code}
+      </button>
+      <button type="button" className="secondary-button" disabled={busy} onClick={onCancel}>
+        เลือกที่อื่น
+      </button>
+    </Modal>
+  );
 }
-
 export function ManageDialog({ seat, map, busy, error, onSet, onRelease, onClose }) {
   const [residentId, setResidentId] = useState("");
   const candidates = seatableResidents(map);
