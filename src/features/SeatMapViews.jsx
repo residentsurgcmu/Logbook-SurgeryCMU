@@ -132,7 +132,12 @@ export function PeopleTab({ map, query, onQuery, status, onStatus, inspect }) {
     ["room", "ไม่มีเลขที่นั่ง", present.filter(p => !p.seat_code)],
   ];
   if (staff) {
-    groups.push(["absent", ended ? "ไม่พบการเช็คชื่อ" : "ยังไม่เช็คชื่อ", visible.filter(p => !p.checked_in_at)]);
+    groups.splice(1, 0,
+      ["residents", "Resident", present.filter(p => p.role === "resident")],
+      ["teachers", "Staff", present.filter(p => p.role === "staff")],
+    );
+    groups.push(["absent", ended ? "Resident ที่ไม่พบการเช็คชื่อ" : "Resident ยังไม่เช็คชื่อ",
+      visible.filter(p => p.role === "resident" && !p.checked_in_at)]);
     if (visible.some(p => p.status === "urgent")) groups.push(["urgent", "แจ้งภารกิจ", visible.filter(p => p.status === "urgent")]);
   }
   const rows = groups.find(([id]) => id === status)?.[2] ?? present;

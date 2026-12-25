@@ -281,6 +281,7 @@ export function SeatMapPanel({ user, refreshKey = "", checkedInSessionId = "", j
         <p role="status">กำลังโหลดผังที่นั่ง…</p>
       ) : (
         <>
+          {map.me.is_test && <p role="note">บัญชีทดสอบ · ดูผังได้อย่างเดียว การเช็คชื่อจะไม่รวมในยอดประชุม</p>}
           {ended && <div className="past-summary">
             <b>จบการประชุมแล้ว</b>
             <span>Resident เช็คชื่อ {map.counts.residents_in_room} คน · ที่นั่งที่มีชื่อ {map.counts.seats_taken} จาก {map.counts.seats_total} ที่</span>
@@ -356,7 +357,7 @@ export function SeatMapPanel({ user, refreshKey = "", checkedInSessionId = "", j
                   จัดที่นั่งให้ Resident
                 </button>
               )}
-              <details className="meeting-actions" key={ended ? "past" : "live"} open={!ended && !live}>
+              {!map.me.is_test && <details className="meeting-actions" key={ended ? "past" : "live"} open={!ended && !live}>
                 <summary>
                   {ended ? "ข้อมูลของฉันและขอแก้ไข" : [
                     map.me.role === "staff" && live ? "รับรองผัง" : null,
@@ -381,7 +382,7 @@ export function SeatMapPanel({ user, refreshKey = "", checkedInSessionId = "", j
                   }}
                   onCertify={() => act(() => certifySeatMap(sessionId), "บันทึกการรับรองผังแล้ว")}
                 />
-              </details>
+              </details>}
             </>
           )}
           {tab === "people" && <PeopleTab inspect={fits(map) ? inspect : null} map={map} query={query} onQuery={setQuery} status={status} onStatus={setStatus} />}

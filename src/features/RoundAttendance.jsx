@@ -71,7 +71,7 @@ async function exportAttendance(format, attendance, session) {
 
 export function RoundAdmin({ user }) {
   const [decision, setDecision] = useState(null);
-  const [data, setData] = useState({ sessions: [], attendance: [], cmeQr: [] });
+  const [data, setData] = useState({ sessions: [], attendance: [], rawAttendance: [], testIds: new Set(), cmeQr: [] });
   const [selectedId, setSelectedId] = useState("");
   const [qrs, setQrs] = useState([]);
   const [seatConfigs, setSeatConfigs] = useState(null);
@@ -95,6 +95,7 @@ export function RoundAdmin({ user }) {
   const reportSessions = useMemo(() => allSessions.filter((item) =>
     Boolean(item.conference_name) === namedConference
   ), [allSessions, namedConference]);
+  const recordedSessions = useMemo(() => new Set(data.rawAttendance.map(r => r.session_id)), [data.rawAttendance]);
   const attendanceCount = useMemo(() => {
     const counts = new Map();
     for (const row of data.attendance) counts.set(row.session_id, (counts.get(row.session_id) || 0) + 1);
@@ -127,6 +128,8 @@ export function RoundAdmin({ user }) {
   const residentsForPgy = useMemo(() => roundResidents.filter((resident) => !roundFilters.pgy || Number(resident.pgy) === Number(roundFilters.pgy)), [roundResidents, roundFilters.pgy]);
   const filteredAttendance = useMemo(() => filterRoundAttendance(data.attendance, roundFilters), [data.attendance, roundFilters]);
   const rows = useMemo(() => selected ? filteredAttendance.filter((item) => item.session_id === selected.id) : [], [filteredAttendance, selected]);
+  const original = useMemo(() => data.rawAttendance.filter(row => row.session_id === selected?.id), [data.rawAttendance, selected]);
+  const residentCount = rows.filter(row => row.role_at_check_in === "resident").length;
   const pdfSessions = useMemo(
     () => roundSessionsInDateRange(reportSessions, pdfDateFrom, pdfDateTo),
     [reportSessions, pdfDateFrom, pdfDateTo],
@@ -222,7 +225,7 @@ export function RoundAdmin({ user }) {
   const canConfirm = current && current.meeting_date === target.meeting_date &&
     current.starts_at === target.starts_at && current.ends_at === target.ends_at &&
     current.conference_name === target.conference_name &&
-    (closing ? ["upcoming", "live"].includes(roundSessionStatus(current, nowMs)) : !attendanceCount.get(current.id));
+    (closing ? ["upcoming", "live"].includes(roundSessionStatus(current, nowMs)) : !recordedSessions.has(current.id));
   async function confirmRound() {
     if (busy || !canConfirm) return;
     setBusy(decision.action); setError("");
@@ -347,7 +350,7 @@ export function RoundAdmin({ user }) {
             {acceptsScans && <details><summary>กรณีพิเศษ</summary><button className="secondary-button" type="button" disabled={Boolean(busy)} onClick={() => setDecision({ session, action:"close" })}>จบประชุมและปิดรับก่อนกำหนด</button></details>}
 
             {(status === "ended" || status === "closed") && <button type="button" className="link-button" onClick={() => setSelectedId(session.id)}>ดูรายชื่อ</button>}
-            {!attendanceCount.get(session.id) && <button className="danger-button" type="button" disabled={Boolean(busy)} onClick={() => setDecision({ session, action:"cancel" })}>{busy === "cancel" ? "กำลังยกเลิก…" : "ยกเลิกรอบนี้"}</button>}
+            {!recordedSessions.has(session.id) && <button className="danger-button" type="button" disabled={Boolean(busy)} onClick={() => setDecision({ session, action:"cancel" })}>{busy === "cancel" ? "กำลังยกเลิก…" : "ยกเลิกรอบนี้"}</button>}
           </div>
           {seatConfigs && status !== "cancelled" && <SeatAdminPanel key={`${session.id}:${seatConfigs[session.id]?.on_time_at || ""}`} session={session} config={seatConfigs[session.id] || null} canConfigure={status !== "closed"} onChanged={refresh} />}
         </section>;
@@ -378,7 +381,7 @@ export function RoundAdmin({ user }) {
       <h2>รายชื่อผู้เข้าประชุม</h2>
       <label>วันที่ประชุม<select value={selected?.id || ""} onChange={(event) => setSelectedId(event.target.value)}>{reportSessions.map((item) => <option key={item.id} value={item.id}>{item.conference_name && `${item.conference_name} · `}{thaiDate(item.meeting_date)}{formatRoundTimeRange(item) ? ` · ${formatRoundTimeRange(item)}` : ""}</option>)}</select></label>
       <div className="round-filter-grid"><label>ชั้นปี (PGY)<select value={roundFilters.pgy} onChange={(event) => { const pgy = event.target.value; const chosen = roundResidents.find((resident) => resident.id === roundFilters.residentId); setRoundFilters({ pgy, residentId: chosen && pgy && Number(chosen.pgy) !== Number(pgy) ? "" : roundFilters.residentId }); }}><option value="">ทุกชั้นปี</option>{[1, 2, 3, 4].map((year) => <option key={year} value={year}>PGY {year}</option>)}</select></label><label>Resident<select value={roundFilters.residentId} onChange={(event) => setRoundFilters({ ...roundFilters, residentId: event.target.value })}><option value="">Resident ทุกคน</option>{residentsForPgy.map((resident) => <option key={resident.id} value={resident.id}>{resident.name} · PGY {resident.pgy}</option>)}</select></label></div>
-      {selected && <div className="round-export"><span>{rows.length} คน</span><button className="secondary-button" type="button" disabled={Boolean(busy)} onClick={() => runExport("csv")}>ดาวน์โหลด CSV</button><button className="secondary-button" type="button" disabled={Boolean(busy)} onClick={() => runExport("xlsx")}>ดาวน์โหลด Excel</button></div>}
+      {selected && <div className="round-export"><span>Resident {residentCount} คน · Staff {rows.length - residentCount} คน · รวม {rows.length} คน</span><button className="secondary-button" type="button" disabled={Boolean(busy)} onClick={() => runExport("csv")}>ดาวน์โหลด CSV</button><button className="secondary-button" type="button" disabled={Boolean(busy)} onClick={() => runExport("xlsx")}>ดาวน์โหลด Excel</button></div>}
       <section className="round-pdf-export" aria-labelledby="round-pdf-title">
         <h3 id="round-pdf-title">รายงาน PDF</h3>
         <p>เลือกวันเดียวหรือช่วงวันที่ที่ต้องการ แล้วดาวน์โหลดเป็น PDF รวม หรือแยกหนึ่งไฟล์ต่อวัน (หลายวันจะรวมเป็นไฟล์ .zip ไฟล์เดียว)</p>
@@ -389,7 +392,17 @@ export function RoundAdmin({ user }) {
         <div className="round-export"><span>{pdfDateRangeInvalid ? "ตรวจสอบช่วงวันที่" : `${pdfSessions.length} วันประชุม`}</span><button className="secondary-button" type="button" disabled={Boolean(busy) || pdfDateRangeInvalid || !pdfSessions.length} onClick={() => runPdfExport(false)}>{busy === "pdf-combined" ? "กำลังสร้าง PDF…" : "ดาวน์โหลด PDF รวม"}</button><button className="secondary-button" type="button" disabled={Boolean(busy) || pdfDateRangeInvalid || !pdfSessions.length} onClick={() => runPdfExport(true)}>{busy === "pdf-split" ? "กำลังสร้าง PDF…" : "ดาวน์โหลด PDF แยกวัน"}</button></div>
       </section>
       <div className="resident-table-wrap"><table><thead><tr><th>ชื่อ</th><th>PGY</th><th>อีเมล</th><th>บทบาท</th><th>เวลาเช็คชื่อ (Asia/Bangkok)</th><th>เทียบเวลาเริ่มประชุม</th></tr></thead><tbody>{rows.map((row) => <tr key={row.user_id}><td>{row.resident_profiles?.full_name || "—"}</td><td>{row.resident_profiles?.pgy ? `PGY ${row.resident_profiles.pgy}` : "—"}</td><td>{row.resident_profiles?.email || "—"}</td><td>{row.role_at_check_in === "staff" ? "Staff" : "Resident"}</td><td>{thaiTime(row.checked_in_at)}{row.resident_round_attendance_adjustments?.length > 0 && <small>Admin บันทึกย้อนหลัง · {row.resident_round_attendance_adjustments[0].reason}</small>}</td><td>{roundArrivalLabel(selected, row.checked_in_at)}</td></tr>)}{!rows.length && <tr><td colSpan="6">ยังไม่มีผู้เช็คชื่อตามตัวกรอง</td></tr>}</tbody></table></div>
-      {selected && <MissingAttendance key={selected.id} session={selected} attendance={data.attendance} onDone={refresh} />}
+      {selected && original.some(row => data.testIds.has(row.user_id)) && (
+        <details key={"audit-"+selected.id} className="round-original">
+          <summary>ดูบันทึกต้นฉบับรวมบัญชีทดสอบ ({original.length} คน)</summary>
+          <p>แสดงทั้งรอบก่อนกรอง บัญชีทดสอบจะไม่รวมในยอดและไฟล์ที่ดาวน์โหลด</p>
+          <ul>{original.map(row => <li key={row.user_id}>
+            {row.resident_profiles?.full_name || "—"} · {thaiTime(row.checked_in_at)}
+            {data.testIds.has(row.user_id) && <strong> · บัญชีทดสอบ</strong>}
+          </li>)}</ul>
+        </details>
+      )}
+      {selected && <MissingAttendance key={selected.id} session={selected} attendance={data.rawAttendance} testIds={data.testIds} onDone={refresh} />}
     </section>
   </div></>;
 }
@@ -679,7 +692,7 @@ export function RoundCheckIn({ token: linkToken, onTokenUsed: onLinkTokenUsed, u
   </div>;
 }
 
-function MissingAttendance({ session, attendance, onDone }) {
+function MissingAttendance({ session, attendance, testIds, onDone }) {
   const [people,setPeople] = useState([]), [audits,setAudits] = useState([]), [userId,setUserId] = useState("");
   const [time,setTime] = useState(""), [reason,setReason] = useState(""), [busy,setBusy] = useState(false), [error,setError] = useState(""), [loaded,setLoaded] = useState(false);
   const [message,setMessage] = useState("");
@@ -698,8 +711,8 @@ function MissingAttendance({ session, attendance, onDone }) {
   const existing=new Set(attendance.filter(a=>a.session_id===session.id).map(a=>a.user_id));
   return <details><summary>กรณีลืมสแกน · Admin บันทึกย้อนหลังพร้อมเหตุผล</summary><p>ใช้เมื่อยืนยันว่าเข้าประชุมจริงเท่านั้น ไม่แก้ทับเวลาเช็คชื่อเดิม ระบบเก็บผู้บันทึกและเหตุผลไว้</p>
     {!loaded && <button type="button" className="secondary-button" disabled={busy} onClick={load}>โหลดรายชื่อและประวัติ</button>}
-    {loaded && <form onSubmit={save}><fieldset disabled={busy}><label>ผู้เข้าประชุม<select required value={userId} onChange={e=>setUserId(e.target.value)}><option value="">เลือกบัญชีที่ยังไม่เช็คชื่อ</option>{people.filter(p=>!existing.has(p.user_id)).map(p=><option key={p.user_id} value={p.user_id}>{p.full_name}</option>)}</select></label><label>เวลาเข้าประชุมจริง ({session.meeting_date})<input type="time" required value={time} onChange={e=>setTime(e.target.value)} /></label><label>เหตุผลและหลักฐานยืนยัน<input required minLength={5} maxLength={300} value={reason} onChange={e=>setReason(e.target.value)} /></label><button className="primary-button">บันทึกย้อนหลังพร้อมเหตุผล</button></fieldset></form>}
-    {audits.map(a=><p key={a.user_id}>{people.find(p=>p.user_id===a.user_id)?.full_name || 'บัญชีที่บันทึกย้อนหลัง'} · เข้า {thaiHM(a.checked_in_at)} น. · {a.reason} · บันทึกเมื่อ {thaiTime(a.recorded_at)} โดย {people.find(p=>p.user_id===a.actor_id)?.full_name || 'Admin'}</p>)}
+    {loaded && <form onSubmit={save}><fieldset disabled={busy}><label>ผู้เข้าประชุม<select required value={userId} onChange={e=>setUserId(e.target.value)}><option value="">เลือกบัญชีที่ยังไม่เช็คชื่อ</option>{people.filter(p=>!testIds.has(p.user_id) && !existing.has(p.user_id)).map(p=><option key={p.user_id} value={p.user_id}>{p.full_name}</option>)}</select></label><label>เวลาเข้าประชุมจริง ({session.meeting_date})<input type="time" required value={time} onChange={e=>setTime(e.target.value)} /></label><label>เหตุผลและหลักฐานยืนยัน<input required minLength={5} maxLength={300} value={reason} onChange={e=>setReason(e.target.value)} /></label><button className="primary-button">บันทึกย้อนหลังพร้อมเหตุผล</button></fieldset></form>}
+    {audits.filter(a=>!testIds.has(a.user_id)).map(a=><p key={a.user_id}>{people.find(p=>p.user_id===a.user_id)?.full_name || 'บัญชีที่บันทึกย้อนหลัง'} · เข้า {thaiHM(a.checked_in_at)} น. · {a.reason} · บันทึกเมื่อ {thaiTime(a.recorded_at)} โดย {people.find(p=>p.user_id===a.actor_id)?.full_name || 'Admin'}</p>)}
     {message && <p role="status">{message}</p>}{error && <p className="form-error" role="alert">{error}</p>}
   </details>;
 }

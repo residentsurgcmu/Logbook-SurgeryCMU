@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { bangkokHm, onTimeIso, seatErrorMessage } from "../seatMap";
 import RoomEntry from "../roomView/RoomEntry";
-import { adminConfigureSeat, adminSeatReport, loadSeatMap } from "../seatMapApi";
+import { adminConfigureSeat, adminSeatReport, originalSeatReport, loadSeatMap } from "../seatMapApi";
 import { AdminReportView } from "./SeatMapViews";
 
 function ReportRoom({room,report,busy,error,refresh,close}) {
@@ -27,6 +27,7 @@ function ReportRoom({room,report,busy,error,refresh,close}) {
 export function SeatAdminPanel({ session, config, canConfigure, onChanged }) {
   const [time, setTime] = useState(() => (config ? bangkokHm(config.on_time_at) : ""));
   const [report, setReport] = useState(null);
+  const [original, setOriginal] = useState(null);
   const [room, setRoom] = useState(null);
   const [viewing, setViewing] = useState(false);
   const [busy, setBusy] = useState("");
@@ -40,11 +41,13 @@ export function SeatAdminPanel({ session, config, canConfigure, onChanged }) {
   const saveTime = () => run("time", async () => { await adminConfigureSeat(session.id, null, onTimeIso(session.starts_at, time)); await onChanged?.(); });
   const loadReport = () => run("report", async () => {
     const [next, map] = await Promise.all([adminSeatReport(session.id), viewing ? loadSeatMap(session.id) : null]);
+    setOriginal(null);
     setReport(next);
     setRoom(map);
   });
   const openRoom = () => run("room", async () => {
     const [next, map] = await Promise.all([adminSeatReport(session.id), loadSeatMap(session.id)]);
+    setOriginal(null);
     setReport(next);
     setRoom(map);
     setViewing(true);
@@ -69,7 +72,17 @@ export function SeatAdminPanel({ session, config, canConfigure, onChanged }) {
       </button>
       {viewing && room?.me?.role === "admin" && room.session.id === session.id && report?.session?.id === session.id &&
         <ReportRoom room={room} report={report} busy={Boolean(busy)} error={error} refresh={loadReport} close={() => setViewing(false)} />}
-      {report && <AdminReportView report={report} />}
+      {report?.session?.id === session.id && <>
+        <AdminReportView report={report} />
+        <button type="button" className="text-button" disabled={Boolean(busy)}
+          onClick={() => original ? setOriginal(null) : run("original", async () => setOriginal(await originalSeatReport(session.id)))}>
+          {original ? "ซ่อนต้นฉบับ" : "ดูรายงานต้นฉบับรวมบัญชีทดสอบ"}
+        </button>
+        {original?.session?.id === session.id && <section aria-label="รายงานต้นฉบับ">
+          <h4>ต้นฉบับ · รวมบัญชีทดสอบ</h4>
+          <AdminReportView report={original} />
+        </section>}
+      </>}
     </>}
     {error && <p className="form-error" role="alert">{error}</p>}
   </section>;

@@ -6,7 +6,10 @@ const read = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 
 test("every RPC the front end calls exists in the migration with the same parameter names", async () => {
   const api = await read("src/seatMapApi.js");
-  const sql = await read("supabase/migrations/20261014090000_resident_seat_map.sql");
+  const sql = [
+    await read("supabase/migrations/20261014090000_resident_seat_map.sql"),
+    await read("supabase/manual/conference_v32.sql"),
+  ].join("\n");
   const calls = [...api.matchAll(/call\("(\w+)"(?:,\s*\{([^}]*)\})?\)/g)];
   assert.ok(calls.length >= 15, "all 15 RPCs are wrapped");
   for (const [, name, params] of calls) {

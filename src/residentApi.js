@@ -1,3 +1,4 @@
+import { conferenceDirectory } from "./conferenceDirectory.js";
 import { decodeRoundCmeQr, roundCmeAttendeeUrl, roundCmeSpeakerDestination } from "./roundCme.js";
 import { supabase } from "./supabase";
 import { clearPushBeforeLogout, reconcilePushSession } from "./monthlyWebPush";
@@ -479,7 +480,9 @@ export async function loadRoundAdminData() {
     .from("resident_round_cme_qr")
     .select("session_id,storage_path,uploaded_by,uploaded_at,updated_at,attendee_url");
   fail(cmeQrError);
-  return { sessions, attendance, cmeQr: cmeQr || [] };
+  const { data: directory, error: directoryError } = await supabase.rpc("admin_round_test_ids");
+  fail(directoryError);
+  return { sessions, ...conferenceDirectory(attendance, directory), cmeQr: cmeQr || [] };
 }
 
 const CME_QR_BUCKET = "resident-round-cme-qr";

@@ -76,7 +76,7 @@ try {
                 status: "room",
                 checked_in_at: "2026-12-25T01:45:00Z",
               },
-              { user_id: "other", role: "resident", name: "Fixture (Test)", status: "absent" },
+              { user_id: "other", role: "resident", name: "Real (Test)", status: "absent" },
             ],
             counts: { residents_in_room: 1, residents_total: 1, seats_taken: mySeat ? 1 : 0, seats_total: 64 },
           };
@@ -170,11 +170,16 @@ try {
       await button("ปิด").click();
       await page.getByRole("tab", { name: "ผู้เข้าร่วม" }).click();
       const roster = page.locator(".seatmap-roster");
-      assert.doesNotMatch(await roster.innerText(), /Fixture \(Test\)/);
+      assert.doesNotMatch(await roster.innerText(), /Real \(Test\)/);
       assert.equal((await roster.innerText()).includes("08:45"), role === "staff");
       if (role === "staff") {
-        await button("ไม่พบการเช็คชื่อ 1").click();
-        assert.match(await roster.innerText(), /Fixture \(Test\)/);
+        await button("Resident 1").click();
+        assert.match(await roster.innerText(), /Fixture Resident/);
+        assert.doesNotMatch(await roster.innerText(), /Fixture Attendee/);
+        await button("Staff 1").click();
+        assert.match(await roster.innerText(), /Fixture Attendee/);
+        await button("Resident ที่ไม่พบการเช็คชื่อ 1").click();
+        assert.match(await roster.innerText(), /Real \(Test\)/);
         await button("มีที่นั่ง 1").click();
       } else assert.equal(await page.getByText(/ไม่พบการเช็คชื่อ/).count(), 0);
       await button("ดูที่นั่ง " + code).click();

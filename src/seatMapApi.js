@@ -27,3 +27,5 @@ export const reviewSeatRequest = (requestId, decision) => call("review_seat_requ
 export const listSeatRequests = async (sessionId) => (await call("list_seat_requests", { p_session_id: sessionId })) || [];
 export const adminListSeatConfigs = async () => (await call("admin_list_seat_configs")) || [];
 export const adminSeatReport = (sessionId) => call("admin_seat_report", { p_session_id: sessionId });
+
+export const originalSeatReport = (sessionId) => call("admin_original_seat_report", { p_session_id: sessionId });

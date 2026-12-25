@@ -12,6 +12,7 @@ try {
    sessions=[{id:'a0000000-0000-4000-8000-000000000001',meeting_date:args.p_meeting_date,starts_at:`${args.p_meeting_date}T${args.p_start_time}:00+07:00`,ends_at:`${args.p_meeting_date}T${args.p_end_time}:00+07:00`,activity_start_time:args.p_activity_start,activity_end_time:args.p_activity_end}];
    configs=[{session_id:sessions[0].id,on_time_at:sessions[0].starts_at,layout_name:'Fixture Room',seated:0,pending_requests:0}];data=sessions[0].id;
  }else if(name==='resident_round_sessions')data=sessions;
+ else if(name==='admin_round_test_ids')data={testIds:['fixture-test']};
  else if(name==='admin_list_seat_configs')data=configs;
  return route.fulfill({json:data});
  });

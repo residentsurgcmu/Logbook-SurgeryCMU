@@ -54,6 +54,7 @@ try {
       return route.fulfill({ json: {} });
     }
     let result = [];
+    if (name === "admin_round_test_ids") result = { testIds: ["fixture-test"] };
     if (name === "resident_round_sessions") result = [session];
     if (name === "resident_round_cme_qr") result = [resident];
     if (name === "admin_get_round_cme_speaker_qr") result = [speaker];
