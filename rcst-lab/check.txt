@@ -1,4 +1,1 @@
-RCST Installation Lab | 1A-1B
-
-If you only see this text, Tampermonkey has not run here. Check the extension, Allow User Scripts, site access, and reload this tab.
-No login or case file required.
+Retired test. Update Installation Lab in Tampermonkey, then visit https://example.com/?rcst-install-lab=1 (11.1.3 or later). No file or login needed.
