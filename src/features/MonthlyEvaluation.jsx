@@ -1,4 +1,7 @@
-import {monthlyDraft} from "../monthlySheet";
+import Office from './monthly/Office';
+import Logbook,{monthLabel} from './monthly/Logbook';
+import './monthly/monthly.css';
+import {sheetProgress,monthlyDraft} from "../monthlySheet";
 import {MonthlySignatureButton, SignedMonthlyDocuments} from "./MonthlySignature";
 import React, {useEffect,useRef,useState} from 'react';
 import {supabase} from '../supabase';
@@ -8,51 +11,52 @@ import { MonthlySignedSummary, MonthlySheetFields, MonthlyDocumentFields, Monthl
 import ResidentMonthlyResults from "./ResidentMonthlyResults";
 import { ActionDialog, useDraftGuard } from "./ActionDialog";
 
-const stages={collect:'เปิดรับใบคะแนน',review:'ทบทวนผลของหน่วย',sign:'รอลงนาม',notified:'แจ้งฝ่ายการศึกษาแล้ว',published:'ประกาศแล้ว'};
-function Choice({label,options,value,onChange,required=true}) {
-  return <label>{label}<select required={required} value={value??''} onChange={e=>onChange(e.target.value)}><option value="">เลือก</option>{options.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>;
-}
-function Create({people,run}) {
- const [data,set]=useState({roster:[]});
- const field=(k,v)=>set(p=>({...p,[k]:v}));
- const options=role=>people.filter(p=>p.role===role).map(p=>[p.id,p.name]);
- return <details><summary>เปิดรอบประเมิน</summary><form onSubmit={e=>{e.preventDefault();run(null,'create',{...data,month:data.month+'-01'})}}>
- <Choice label="Resident" options={options('resident')} value={data.resident} onChange={v=>field('resident',v)}/>
- <label>หน่วย<input required onChange={e=>field('unit',e.target.value)}/></label><label>เดือน<input required type="month" onChange={e=>field('month',e.target.value)}/></label>
- <fieldset><legend>อาจารย์ที่ต้องลงนามในรอบนี้</legend>{options('staff').map(([id,name])=><label key={id}><input type="checkbox" checked={data.roster.includes(id)} onChange={e=>field('roster',e.target.checked?[...data.roster,id]:data.roster.filter(x=>x!==id))}/>{name}</label>)}</fieldset>
- <Choice label="ผู้ประสานงาน" options={options('staff').filter(([id])=>data.roster.includes(id))} value={data.coordinator} onChange={v=>field('coordinator',v)}/>
- <Choice label="ผู้รับแจ้งฝ่ายการศึกษา" options={[...options('admin'),...options('staff')]} value={data.education} onChange={v=>field('education',v)}/>
- <button>เปิดรอบ</button></form></details>;
-}
-function Sheet({r, run, evaluator, busy, serverError, mark}) {
+const stages={collect:'เปิดรับใบคะแนน',review:'ทบทวนผลของหน่วย',sign:'รอเซ็นชื่อ',notified:'แจ้งฝ่ายการศึกษาแล้ว',published:'ประกาศแล้ว'};
+function Sheet({r, run, evaluator, busy, serverError, mark, active, focus}) {
  const [sheet,setSheet]=useState(()=>monthlyDraft(r.mine));
  const [reviewing,setReviewing]=useState(false);
+ const [start,begin]=useState(0);
  const original = useRef(sheet);
  function change(next) {
    setSheet(next);
    mark(r.id, JSON.stringify(next) !== JSON.stringify(original.current));
  }
- return <details><summary>{r.mine?'ดูและแก้ไขใบที่ลงนาม':'ให้คะแนนและลงนาม'}</summary>
-   {reviewing ? <><h4>ตรวจทานก่อนลงนาม</h4><MonthlySignedSummary sheet={sheet}/>
+ const progress=sheetProgress(sheet);
+ const completed=progress.filter(x=>x.done).length;
+ function open(index){
+   begin(index);setReviewing(false);focus(r.id);
+ }
+ return <>
+ {!active&&<div className="mv-card">
+   <div className="mv-progress">{progress.map((p,i)=><span key={i} className={p.done?'complete':''}/>)}</div>
+   <small>ครบ {completed} จาก 6 หมวด</small>
+   <button className="primary-button mv-wide" onClick={()=>open(Math.max(0,progress.findIndex(p=>!p.done)))}>{r.mine?'ดูและแก้ไขใบที่เซ็นชื่อ':sheet.scores.some(Boolean)||sheet.logs.some(Boolean)?'ประเมินต่อ':'เริ่มประเมิน'}</button>
+   <button className="mv-wide" onClick={()=>open(4)}>ไปหมวด 5 · Logbook</button>
+ </div>}
+ {active&&<div>
+    {reviewing ? <><h4>ตรวจทานก่อนเซ็นชื่อ</h4><MonthlySignedSummary sheet={sheet}/>
      <MonthlySignatureButton round={r} kind="sign" busy={busy} serverError={serverError} submit={async signature => {
        const ok = await run(r.id,'sign',{...sheet, signature}); if (ok) {
          original.current = sheet;
          mark(r.id, false);
-         setReviewing(false);
+         setReviewing(false);focus(null);
        } return ok;
      }}/>
      <button type="button" onClick={()=>setReviewing(false)}>กลับไปแก้ไข</button></> :
-     <MonthlySheetFields sheet={sheet} onChange={change} evaluator={evaluator} onComplete={()=>setReviewing(true)}/>}
- </details>;
+     <MonthlySheetFields key={String(active)+start} initial={start} book={<Logbook round={r} values={sheet.logs} update={logs=>change({...sheet,logs})}/>} sheet={sheet} onChange={change} evaluator={evaluator} onComplete={()=>setReviewing(true)}/>}
+ </div>}</>;
 }
 function Review({r,run}) {
  const [d,set]=useState({logs:r.facts?.logs??['','']});
  return <form onSubmit={e=>{e.preventDefault();run(r.id,'review',d)}}>
    <MonthlyDocumentFields values={d.logs} update={logs=>set(p=>({...p,logs}))}/>
    <MonthlyDecisionFields value={d} update={set}/>
-   <button>ยืนยันมติเพื่อลงนาม</button></form>;
+   <button>ยืนยันมติเพื่อเซ็นชื่อ</button></form>;
 }
-export default function MonthlyEvaluation({role, evaluator, exitState, noticeId, onReadNotice, onChangePeriod}) {
+export default function MonthlyEvaluation({role, evaluator, userId, exitState, noticeId, onReadNotice, onChangePeriod}) {
+ const [selected,choose]=useState(null);
+ const container=useRef();
+ function focus(id){choose(id);requestAnimationFrame(()=>container.current?.scrollIntoView({block:'start'}))}
  const personal=role==='resident';
  const [data,setData]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[version,refresh]=useState(0);
  const [noticeRound, setNoticeRound] = useState(null);
@@ -66,7 +70,7 @@ export default function MonthlyEvaluation({role, evaluator, exitState, noticeId,
      return next;
    });
  }
- useDraftGuard(exitState, "monthly", role === "staff" && dirtyRounds.size > 0, role === "staff" && busy);
+ useDraftGuard(role==="staff"?exitState:null, "monthly", role === "staff" && dirtyRounds.size > 0, role === "staff" && busy);
  const [publication,setPublication]=useState(null);
  useEffect(() => {
    let live = true;
@@ -112,7 +116,7 @@ export default function MonthlyEvaluation({role, evaluator, exitState, noticeId,
  async function run(id, action, payload = {}) {
    if (busy) return false;
    if (action === 'close' && dirtyRounds.has(id)) {
-     setError("กรุณาลงนามในใบที่แก้ไขก่อนปิดรับคะแนน");
+     setError("กรุณาเซ็นชื่อในใบที่แก้ไขก่อนปิดรับคะแนน");
      return false;
    }
    setBusy(true);
@@ -137,6 +141,7 @@ export default function MonthlyEvaluation({role, evaluator, exitState, noticeId,
  if (personal) return <ResidentMonthlyResults rounds={data} error={error} busy={busy} noticeRound={noticeRound} onChangePeriod={onChangePeriod}
    onRetry={()=>refresh(v=>v+1)} onAcknowledge={(id,source)=>run(id,'ack',{source})} />;
  const rounds=data?.rounds;
+ const visibleSelection=rounds?.some(r=>r.id===selected)?selected:null;
  const target=publication && rounds?.find(r=>r.id===publication.id && r.rev===publication.rev && r.stage==='notified' && r.coordinator);
  async function publish() {
    if (!target || busy) return;
@@ -146,13 +151,15 @@ export default function MonthlyEvaluation({role, evaluator, exitState, noticeId,
      setPublication(null);
    }
  }
- return <section className="ms-card rc-monthly"><h2>ประเมินรายเดือน</h2>{error&&<p role="alert">{error}</p>}
- <fieldset disabled={busy} style={{border:0,padding:0,minWidth:0}}>{role==='admin'&&data&&<Create people={data.people} run={run}/>}
- {!data&&!error&&<p>กำลังโหลด</p>}{rounds?.length===0&&<p>ยังไม่มีรอบสำหรับคุณ</p>}
- {rounds?.map(r=><article key={r.id}><h3>{r.month.slice(0,7)} · {r.unit} {r.name}</h3>
- <p>{stages[r.stage]} · ลงนาม {r.signed+r.accepted}/{r.required}</p>
- {dirtyRounds.has(r.id) && <p className="rc-unsaved" role="status">ยังไม่ได้ลงนาม · คะแนนที่แก้ไขยังไม่บันทึก</p>}
- {r.stage==='collect'&&role==='staff'&&<Sheet mark={mark} key={r.rev} r={r} run={run} evaluator={evaluator} busy={busy} serverError={error}/>}
+ return <section ref={container} className="ms-card rc-monthly mv-root"><h2>ประเมินรายเดือน</h2>{error&&<p role="alert">{error}</p>}
+ <fieldset disabled={busy} style={{border:0,padding:0,minWidth:0}}>{role==='admin'&&<Office exitState={exitState} userId={userId}/>}
+ {visibleSelection&&<button onClick={()=>focus(null)}>‹ กลับรายชื่อ</button>}
+ {role==='staff'&&!visibleSelection&&rounds&&<p>รอฉันประเมิน {rounds.filter(r=>r.stage==='collect'&&!r.mine).length} คน · รอเซ็นรับรอง {rounds.filter(r=>r.stage==='sign'&&!r.mine&&!r.my_accept).length} คน</p>}
+ {!data&&!error&&<p>กำลังโหลด</p>}{role!=='admin'&&rounds?.length===0&&<p>ยังไม่มีรอบสำหรับคุณ</p>}
+ {rounds?.map(r=><article hidden={!!visibleSelection&&visibleSelection!==r.id} key={r.id}><div className={selected===r.id?"mv-person":undefined}><h3>{r.name}</h3><small>{r.unit} · {monthLabel(r.month)}</small></div>
+ <p>{stages[r.stage]} · เซ็นชื่อ {r.signed+r.accepted}/{r.required}</p>
+ {dirtyRounds.has(r.id) && <p className="rc-unsaved" role="status">ยังไม่ได้เซ็นชื่อ · คะแนนที่แก้ไขยังไม่บันทึก</p>}
+ {r.stage==='collect'&&role==='staff'&&<Sheet focus={focus} active={selected===r.id} mark={mark} key={r.rev} r={r} run={run} evaluator={evaluator} busy={busy} serverError={error}/>}
  {(r.mine || r.my_accept) && <SignedMonthlyDocuments round={r} evaluator={evaluator} version={version}/>}
  {r.stage==='collect'&&r.coordinator&&r.signed>0&&<button onClick={()=>run(r.id,'close')}>ปิดรับใบและดูผลเฉลี่ย</button>}
  {r.means&&<details><summary>คะแนนเฉลี่ยรายข้อ</summary>{items.map((label,i)=><p key={label}>{label} · {Number(r.means[i]).toFixed(2)}/5</p>)}{r.facts.one&&<p>มีข้อที่ได้รับ 1 คะแนน ให้หน่วยหารือก่อนลงมติ</p>}</details>}

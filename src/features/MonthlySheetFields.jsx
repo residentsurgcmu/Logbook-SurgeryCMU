@@ -88,8 +88,8 @@ function AttendanceFields({sheet, onChange}) {
   </>;
 }
 
-export function MonthlySheetFields({sheet, onChange, onComplete, evaluator, submitLabel = "ตรวจทานก่อนลงนาม"}) {
-  const [open, setOpen] = useState(0);
+export function MonthlySheetFields({sheet, onChange, onComplete, evaluator, initial=0, book, submitLabel = "ตรวจทานก่อนเซ็นชื่อ"}) {
+  const [open, setOpen] = useState(initial);
   const [hint, setHint] = useState("");
   const headers = useRef([]);
   const id = useId();
@@ -121,11 +121,11 @@ export function MonthlySheetFields({sheet, onChange, onComplete, evaluator, subm
       {evaluator && <div><small>ผู้ประเมิน</small><strong>{evaluator}</strong></div>}
     </aside>
     <form className="msheet-main" noValidate onSubmit={review}>
-      <div className="msheet-progress"><div><strong>ให้คะแนนแล้ว {count} / 20 ข้อ</strong>
-        <span>ครบ {completed} จาก 6 หมวด</span>
+      <div className="msheet-progress"><div><strong>{book ? `ประเมินครบ ${completed} จาก 6 หมวด` : `ให้คะแนนแล้ว ${count} / 20 ข้อ`}</strong>
+        {!book&&<span>ครบ {completed} จาก 6 หมวด</span>}
         <button type="button" onClick={() => reveal(null, true)}>ดูทุกหมวด</button></div>
-        <progress value={count} max="20" aria-label="จำนวนข้อที่ให้คะแนนแล้ว"/>
-        <details><summary>ความหมายคะแนน 1–5</summary>
+        <progress value={book?completed:count} max={book?6:20} aria-label={book?"หมวดที่ประเมินครบ":"จำนวนข้อที่ให้คะแนนแล้ว"}/>
+        <details hidden={!!book&&open>=4}><summary>ความหมายคะแนน 1–5</summary>
           <ol>{scoreMeanings.map(label => <li key={label}>{label}</li>)}</ol></details>
       </div>
       {hint && <p className="msheet-warning" role="alert">{hint}</p>}
@@ -133,7 +133,7 @@ export function MonthlySheetFields({sheet, onChange, onComplete, evaluator, subm
         const active = open === g;
         const p = progress[g];
         const status = g !== 5 ? p.count + " / " + p.total : p.count ? "พบ " + p.count + " ข้อ" : p.done ? "ไม่พบ" : "รอระบุ";
-        return <section className="msheet-section" key={group.title}>
+        return <section hidden={!!book&&open!==null&&!active} className="msheet-section" key={group.title}>
           <h3><button ref={el => { headers.current[g] = el; }} type="button" id={id + "-h" + g}
             aria-controls={id + "-g" + g} aria-expanded={active} onClick={() => reveal(active ? null : g)}>
             <b>{String(g + 1).padStart(2,"0")}</b><strong>{group.title}</strong><small>{p.done && "✓ "}{status}</small><i aria-hidden="true">⌄</i>
@@ -150,7 +150,7 @@ export function MonthlySheetFields({sheet, onChange, onComplete, evaluator, subm
                   <IncidentFields name={number} value={sheet.evidence[i + 1]} update={v => updateEvidence(i + 1, v)}/></div>}
               </div>;
             })}
-            {g === 4 && <MonthlyDocumentFields values={sheet.logs} update={logs => onChange({...sheet, logs})}/>}
+            {g === 4 && book}{g === 4 && <MonthlyDocumentFields values={sheet.logs} update={logs => onChange({...sheet, logs})}/>}
             {g === 5 && <AttendanceFields sheet={sheet} onChange={onChange}/>}
             <div className="msheet-next">{g < 5 ? <button type="button" onClick={() => reveal(g + 1, true)}>หมวดถัดไป →</button>
               : <button type="submit">{submitLabel} →</button>}</div>

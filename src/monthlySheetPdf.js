@@ -76,7 +76,7 @@ export async function createMonthlySheetPdf(sheet, context) {
   function signature(top) {
     const stamp = signedLabel(context.signedAt);
     rule(top);
-    write(context.kind === "accept" ? "ลงนามรับรองคะแนนเฉลี่ย" : "ลงนามโดยผู้ประเมิน",left,top+6,8.5,secondary);
+    write(context.kind === "accept" ? "เซ็นชื่อรับรองคะแนนเฉลี่ย" : "เซ็นชื่อโดยผู้ประเมิน",left,top+6,8.5,secondary);
     lines(context.evaluator,10.2,175,2).forEach((s,i) => write(s,left,top+20+i*14,10.2,green));
     write(stamp,right-font.widthOfTextAtSize(stamp,9),top+20,9,secondary);
     if (!context.ink) return;
@@ -147,7 +147,7 @@ export async function createMonthlySheetPdf(sheet, context) {
   lines(legend,8,width).forEach(s => {write(s,left,y,8,secondary); y += 12;});
   startPage(2);
   write(lines(context.resident+" · "+context.monthLabel,9,width,1)[0],left,y,9,secondary); y += 17;
-  write("เอกสาร เหตุการณ์ และการลงนาม",left,y,18,green); y += 32;
+  write("เอกสาร เหตุการณ์ และการเซ็นชื่อ",left,y,18,green); y += 32;
   band("5. Logbook และ operative note");
   monthlyGroups[4].items.forEach(([label],i) => rowText("5."+(i+1)+"  "+label,sheet.logs[i]));
   y += 8;
@@ -187,7 +187,7 @@ export async function createMonthlySheetPdf(sheet, context) {
     const budget = Math.max(3,Math.floor((638-y)/13));
     const excerpt = allNarratives.map(t => lines(t,9.5,width-12,Math.max(1,Math.floor(budget/allNarratives.length))));
     excerpt.flat().slice(0,budget).forEach(s => {write(s,left+5,y+3); y+=13;});
-    write("รายละเอียดฉบับเต็มอยู่ในไฟล์แนบ monthly-notes.txt ภายใน PDF และในใบที่ลงนาม",left+4,y+6,8.6,secondary);
+    write("รายละเอียดฉบับเต็มอยู่ในไฟล์แนบ monthly-notes.txt ภายใน PDF และในใบที่เซ็นชื่อ",left+4,y+6,8.6,secondary);
     y += 25;
     await pdf.attach(new TextEncoder().encode("\uFEFF"+allNarratives.join("\n\n")),"monthly-notes.txt",
       {mimeType:"text/plain",description:"Complete evaluator observations and comments"});
@@ -202,7 +202,7 @@ export async function createMonthlySheetPdf(sheet, context) {
   write(status,left+8,y+16,14,green);
   const phase = context.stage === "published" ? "ประกาศผลใน My Space แล้ว"
     : sheet.red_flag ? "พักการประกาศผลจนกว่าคณะกรรมการจะพิจารณา"
-    : context.outcome ? "มีมติแล้ว · รอประกาศใน My Space" : "ใบที่ลงนามนี้ยังไม่ใช่การประกาศผลให้แพทย์ประจำบ้าน";
+    : context.outcome ? "มีมติแล้ว · รอประกาศใน My Space" : "ใบที่เซ็นชื่อนี้ยังไม่ใช่การประกาศผลให้แพทย์ประจำบ้าน";
   write(phase,left+8,y+37,8.6,secondary);
   y += 65;
   signature(y);

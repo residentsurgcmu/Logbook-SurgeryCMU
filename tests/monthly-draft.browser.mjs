@@ -31,14 +31,17 @@ try {
     const rounds = page.locator(".rc-monthly article");
     for (const i of [0,1]) {
       const round = rounds.nth(i);
-      await round.locator("summary").first().click();
+      await round.getByText("เริ่มประเมิน").click();
       await round.locator(".msheet-body:not([hidden]) .msheet-choice").nth(3).click();
+      if(i===0) await page.getByText("‹ กลับรายชื่อ").click();
     }
     const checked = page.locator(".rc-monthly input:checked");
-    assert.equal(await checked.count(),2);
+    assert.equal(await checked.count(),1);
+    assert.equal(await page.locator(".rc-unsaved").count(),2);
     await visit("home");
     await page.getByRole("button",{name:"ประเมินต่อ",exact:true}).click();
-    assert.equal(await checked.count(),2);
+    assert.equal(await checked.count(),1);
+    assert.equal(await page.locator(".rc-unsaved").count(),2);
     await page.locator(".corner-bell").click();
     await page.getByRole("button",{name:"ออกและทิ้งร่าง",exact:true}).click();
     await page.locator(".corner-bell[aria-current=page]").waitFor();

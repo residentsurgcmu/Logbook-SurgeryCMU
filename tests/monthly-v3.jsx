@@ -1,0 +1,12 @@
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import MonthlyEvaluation from '../src/features/MonthlyEvaluation';
+import '../src/tokens.css';
+import '../src/styles.css';
+import '../src/resident.css';
+import '../src/mobile-assessment.css';
+import '../src/residentCorner.css';
+import '../src/mySpace.css';
+import '../src/workspaceThemes.css';
+const params=new URLSearchParams(location.search);
+createRoot(document.getElementById('root')).render(<div className="resident-corner"><MonthlyEvaluation role={params.get('role')} userId={params.get('id')} evaluator="ตัวอย่าง"/></div>);

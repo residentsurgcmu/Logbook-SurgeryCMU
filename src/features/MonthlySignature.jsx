@@ -50,7 +50,7 @@ function SignaturePad({ ink, onChange }) {
 
 export function MonthlySignatureButton({ round, kind, submit, busy, serverError }) {
   const [open, setOpen] = useState(false);
-  const title = kind === "accept" ? "ลงนามรับรองคะแนนเฉลี่ย" : "ลงนามยืนยันใบของฉัน";
+  const title = kind === "accept" ? "เซ็นชื่อรับรองคะแนนเฉลี่ย" : "เซ็นชื่อยืนยันใบของฉัน";
   return <>
     <button type="button" disabled={busy} onClick={() => setOpen(true)}>{title}</button>
     {open && <SignatureDialog round={round} kind={kind} title={title} onClose={() => setOpen(false)}
@@ -105,7 +105,7 @@ function SignatureDialog({ round, kind, title, onClose, submit, busy, serverErro
   return <CaseModal title={title} onClose={onClose} closeDisabled={busy} className="monthly-signature-modal">
     <p className="signature-context"><strong>{round.name}</strong><br/>{round.unit} · {round.month.slice(0,7)} · ฉบับที่ {round.rev}</p>
     {kind === "accept" && <p>{round.review?.outcome} · {round.review?.reason}</p>}
-    <div className="signature-tabs" role="group" aria-label="เลือกวิธีลงนาม">
+    <div className="signature-tabs" role="group" aria-label="เลือกวิธีเซ็นชื่อ">
       <button type="button" aria-pressed={mode === "drawn"} onClick={() => setMode("drawn")}>วาดลายเซ็น</button>
       <button type="button" aria-pressed={mode === "saved"} disabled={!saved || loading} onClick={() => setMode("saved")}>ใช้ลายเซ็นที่บันทึกไว้</button>
     </div>
@@ -123,7 +123,7 @@ function SignatureDialog({ round, kind, title, onClose, submit, busy, serverErro
     {serverError && <p role="alert" className="form-error">{serverError}</p>}
     <div className="button-row">
       <button type="button" className="secondary-button" disabled={busy} onClick={onClose}>ยกเลิก</button>
-      <button type="button" className="primary-button" disabled={!ready || busy || removing || loading} onClick={sign}>{busy ? "กำลังลงนาม…" : "ยืนยันลงนามใบนี้"}</button>
+      <button type="button" className="primary-button" disabled={!ready || busy || removing || loading} onClick={sign}>{busy ? "กำลังเซ็นชื่อ…" : "ยืนยันเซ็นชื่อใบนี้"}</button>
     </div>
   </CaseModal>;
 }
@@ -145,13 +145,13 @@ export function SignedMonthlyDocuments({round, evaluator, version}) {
     })();
     return () => { live = false; };
   }, [open, round.id, version, retry]);
-  return <details open={open} onToggle={e => setOpen(e.currentTarget.open)}><summary>เอกสารที่ฉันลงนาม</summary>
+  return <details open={open} onToggle={e => setOpen(e.currentTarget.open)}><summary>เอกสารที่ฉันเซ็นชื่อ</summary>
     {open && (error ? <p role="alert">โหลดเอกสารไม่สำเร็จ <button type="button" onClick={() => setRetry(n => n+1)}>ลองอีกครั้ง</button></p> :
       docs === null ? <p role="status">กำลังโหลดเอกสาร…</p> : <>
         {docs.map(d => <div className="signed-monthly-document" key={d.id}><p>{d.kind === "accept" ? "รับรองค่าเฉลี่ย" : "ใบคะแนนของฉัน"} · ฉบับที่ {d.revision} · {signedLabel(d.context.signedAt)}</p>
           <MonthlyPdfButton sheet={d.document} context={{...d.context,kind:d.kind}}/></div>)}
         {!docs.length && round.mine && <MonthlyPdfButton sheet={round.mine} context={{resident:round.name,institution:round.unit,month:round.month,evaluator,signedAt:round.mine.signed_at,stage:round.stage,outcome:round.review?.outcome}}/>}
-        {!docs.length && !round.mine && <p>ลงนามรับรองไว้ก่อนเริ่มใช้ลายเซ็นแบบวาด</p>}
+        {!docs.length && !round.mine && <p>เซ็นชื่อรับรองไว้ก่อนเริ่มใช้ลายเซ็นแบบวาด</p>}
       </>)}
   </details>;
 }

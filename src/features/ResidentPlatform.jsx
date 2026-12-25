@@ -842,7 +842,8 @@ function ShortcutLabel({ label }) {
 }
 
 const exitPrompts = {
-  monthly: { title:"ออกจากใบประเมินรายเดือน?", message:"หากออกตอนนี้ คะแนนและความเห็นที่ยังไม่ได้ลงนามในหน้านี้จะหายไป", cancel:"ประเมินต่อ", confirm:"ออกและทิ้งร่าง" },
+  monthlyOffice: { title:"ออกจากหน้าเปิดรอบ?", message:"ตารางและทีมที่ยังไม่ได้เปิดจะหายไป", cancel:"ทำต่อ", confirm:"ออกและทิ้งร่าง" },
+  monthly: { title:"ออกจากใบประเมินรายเดือน?", message:"หากออกตอนนี้ คะแนนและความเห็นที่ยังไม่ได้เซ็นชื่อในหน้านี้จะหายไป", cancel:"ประเมินต่อ", confirm:"ออกและทิ้งร่าง" },
   edited: { title:"ออกจากใบประเมินที่ยังไม่ได้ลงนาม?", message:"หากออกจากใบประเมินนี้ คะแนนและความเห็นที่กรอกไว้จะหายไป", cancel:"ประเมินต่อ", confirm:"ออกและทิ้งที่กรอก" },
   request: { title:"ทิ้งคำขอประเมินหรือไม่", message:"คำขอนี้ยังไม่ได้ส่งให้ Staff หากออกจากหน้านี้ ข้อมูลที่กรอกไว้จะหายไป", cancel:"กรอกต่อ", confirm:"ทิ้งคำขอ" },
   compose: { title:"ทิ้งร่างเรื่องที่แจ้งหรือไม่", message:"เรื่องนี้ยังไม่ได้ส่งให้ทีมดูแล หากออกจากหน้านี้ ข้อมูลที่กรอกไว้จะหายไป", cancel:"เขียนต่อ", confirm:"ทิ้งร่าง" },
@@ -1350,7 +1351,7 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
         ) : rcstEnabled && tab === "rcst" && workspace.user.role === "admin" ? (
           <RcstFern key={workspace.user.id}/>
         ) : tab === "monthly" && workspace.user.role !== "resident" ? (
-          <MonthlyEvaluation key={workspace.user.id} exitState={exitState} role={workspace.user.role} evaluator={workspace.user.name}/>
+          <MonthlyEvaluation userId={workspace.user.id} key={workspace.user.id} exitState={exitState} role={workspace.user.role} evaluator={workspace.user.name}/>
         ) : page === "monthly-notice" && workspace.user.role !== "resident" ? (
           <section className="resident-panel"><h2>ผลรายเดือน</h2><p>ไม่พบรายการที่เปิดได้</p></section>
         ) : tab === "myspace" && workspace.user.role === "resident" ? (
