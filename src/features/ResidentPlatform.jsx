@@ -1,3 +1,5 @@
+import IphoneToolbar from "./IphoneToolbar";
+import { iphoneHomeScreen } from "./iphoneNavigation";
 import AdminNavigation from "./adminHome/AdminNavigation";
 import AdminHome from "./adminHome/AdminHome";
 import useOverview from "./adminHome/useOverview";
@@ -887,6 +889,7 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
     return () => window.clearTimeout(timeout);
   }, [currentConference]);
 
+  const [iphoneToolbar] = useState(() => iphoneHomeScreen(window));
   const [page, setTab] = useState(initialTab);
   const [showQr, setShowQr] = useState(false);
   const fromMySpace = page === "myspace-requests" || page === "pending-requests";
@@ -1172,7 +1175,7 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
   const personalInbox = <AssessmentInbox workspace={workspace} items={inboxItems} receipts={readReceipts}
     onRead={readNotification} onOpen={openInboxItem} readError={readError} embedded={isAdmin} />;
   return (
-    <div className="resident-app app-shell-v2 corner-shell" data-workspace-theme={theme} data-admin-v2={isAdmin || undefined}>
+    <div className="resident-app app-shell-v2 corner-shell" data-workspace-theme={theme} data-admin-v2={isAdmin || undefined} data-iphone-toolbar={iphoneToolbar || undefined}>
       <aside className={`app-sidebar${menuOpen ? " open" : ""}`} aria-label="เมนูหลัก" inert={mobileMenu && !drawerOpen}
         onKeyDown={event => { if (drawerOpen && event.key === "Escape") { event.stopPropagation(); setMenuOpen(false); } }}>
         {isAdmin ? <AdminNavigation key={workspace.user.id + "/" + mobileMenu} user={workspace.user}
@@ -1236,6 +1239,9 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
               aria-current={notificationsOpen ? "page" : undefined} title={isAdmin ? "งานที่ Admin ต้องติดตาม" : "การแจ้งเตือน"}>
               <BellIcon size={22} /><NavBadge count={bellCount} />
             </button>
+            {iphoneToolbar ? <IphoneToolbar key={workspace.user.id + "/" + workspace.user.role}
+              user={workspace.user.name} role={roleLabel[workspace.user.role]} conference={currentConference?.conference_name}
+              tab={tab} nav={nav} guardExit={guardExit} openPage={openPage} onLogout={onLogout}/> : <>
             {currentConference && <span className="app-conference-status" role="status" title={`In Conference · ${currentConference.conference_name}`}>
               <strong>In Conference</strong><span> · {currentConference.conference_name}</span>
             </span>}
@@ -1247,6 +1253,7 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
             <button className="text-button corner-logout" type="button" onClick={() => guardExit(onLogout)} aria-label="ออกจากระบบ" title="ออกจากระบบ">
               <LogoutIcon size={20} /><span>ออกจากระบบ</span>
             </button>
+            </>}
           </div>
         </div>
       <main className={tab === "conference" ? "conference-main" : undefined}>
