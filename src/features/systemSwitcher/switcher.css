@@ -41,3 +41,16 @@ body:has(.os-dialog[open]) { overflow:hidden }
   .os-body { padding-bottom:calc(22px + env(safe-area-inset-bottom,0px)) }
   .os-body::before { content:""; display:block; width:40px; height:4px; border-radius:4px; background:var(--os-border); margin:0 auto 4px }
 }
+
+.lg-formarea .os-login-card {
+  display:flex; align-items:center; gap:11px; padding:12px; min-width:0;
+  text-decoration:none; text-align:left; font-size:15px; line-height:1.45;
+  color:var(--lg-accent); border:1px solid var(--lg-stroke); border-radius:13px;
+  background:color-mix(in srgb,var(--lg-accent) 5%,var(--lg-input));
+}
+.os-login-card img { border-radius:10px }
+.os-login-card span { flex:1; min-width:0; overflow-wrap:anywhere }
+.os-login-card small { display:block; color:var(--lg-muted); font-size:12px }
+.os-login-card :is(img,svg) { flex:none }
+.lg-formarea .os-login-card:hover { border-color:var(--lg-accent) }
+.lg-formarea .os-login-card:focus-visible { outline:2px solid var(--lg-accent); outline-offset:3px }

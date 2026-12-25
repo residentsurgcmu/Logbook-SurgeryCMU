@@ -20,6 +20,18 @@ export function SystemLink({ to, children, ...props }) {
   return <a {...props} href={systems[to].url} target="_blank" rel="noopener noreferrer">{children}</a>;
 }
 
+export function StudentLoginCard() {
+  const app = systems.student;
+  if (!app.url) return null;
+  return (
+    <SystemLink to="student" className="os-login-card" aria-label={`ไป ${app.name} (เปิดหน้าต่างใหม่)`}>
+      <img src={student} width="40" height="40" alt="" />
+      <span><strong>ไป {app.name}</strong><small>{app.description}</small></span>
+      <ExternalArrow />
+    </SystemLink>
+  );
+}
+
 export default function SystemSwitcher({ current }) {
   const dialog = useRef(null);
   const title = useId();
