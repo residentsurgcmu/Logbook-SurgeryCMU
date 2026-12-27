@@ -218,7 +218,7 @@ function ResidentMySpaceAccount({ bookPause, exitState, monthlyNotice, onReadNot
     <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-tab-${tab}`}>
       {started && pilot && <div hidden={tab!=="book"}>
         <React.Suspense fallback={<p>กำลังเปิด Logbook…</p>}>
-          <Assistant bookPause={bookPause} exitState={exitState} reveal={()=>changeTab("book")} />
+          <Assistant accountId={accountId} bookPause={bookPause} exitState={exitState} reveal={()=>changeTab("book")} />
         </React.Suspense>
       </div>}
       {!plain && (tab === "assessment" || tab === "overview") && <>

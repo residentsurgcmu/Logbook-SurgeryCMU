@@ -203,16 +203,19 @@ dialog{max-width:96%;max-height:min(78vh,560px);overflow:auto}
 #links15 button{min-height:40px;padding:6px 10px}
 #view:empty{display:none}
 .staffRef{padding:10px 14px;margin:12px 0;color:#315940;border:1px solid #ccded1;border-radius:14px;background:white}.staffRef input{max-width:100%}.staffRef summary{cursor:pointer;font-weight:600}
-#home16 .staffRef input[type=file],#modal input[type=file]{
+#modal input[type=file]{
  display:block;box-sizing:border-box;min-width:0;width:min(100%,30rem);height:auto;min-height:46px;padding:0 8px 0 0;
  color:#335746;background:#fff;border:1px solid #a5bcaf;border-radius:10px;font:inherit;cursor:pointer
 }
-#home16 .staffRef input::file-selector-button,#modal input[type=file]::file-selector-button{
+#modal input[type=file]::file-selector-button{
  font:inherit;font-weight:600;background:#215b42;color:#fff;padding:8px 14px;min-height:44px;border:0;margin-right:10px;cursor:pointer
 }
-.staffRef input:focus-visible,#modal input[type=file]:focus-visible{outline:3px solid #a27510;outline-offset:3px}
-.staffRef p{overflow-wrap:anywhere}
+#modal input[type=file]:focus-visible{outline:3px solid #a27510;outline-offset:3px}
+#rosterStatus:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;line-height:1.65;font-size:15px}
+#retryStaff{min-height:44px}
+#home16 .path:disabled{opacity:.62;cursor:wait}
+@media(max-width:480px){#retryStaff{width:100%}}
 
-</style><div class=r15><div id=links15></div><div id=msg15 role=status></div><div id=panel15></div></div>
+</style><div class=r15><div id=links15></div><div id=msg15 role=status></div><div id=panel15></div><div class=staffRef id=rosterStatus><span id=staffState role=status></span><button type=button id=retryStaff hidden>ลองโหลดอีกครั้ง</button></div></div>
 <main><nav id=steps></nav><section id=view></section><footer>Local only · พักงานก่อนปิดแท็บ</footer></main>
 <dialog id=modal></dialog><dialog id="choice"><p></p><button value="no">ยกเลิก</button> <button value="yes">ยืนยัน</button></dialog>

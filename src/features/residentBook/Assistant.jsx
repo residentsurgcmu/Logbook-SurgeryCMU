@@ -1,5 +1,7 @@
 import React,{useRef,useState,useLayoutEffect} from 'react'
 import {useDraftGuard} from '../ActionDialog'
+import {supabase} from '../../supabase'
+import {rosterChannel} from './rosterChannel'
 import {mountGuide} from './guide'
 import markup from './guide.txt?raw'
 import layout from './layout.txt?raw'
@@ -34,13 +36,14 @@ signal('ready')
 `
 const tag=js=>'<script>'+js.replace(/<\/script/gi,'<\\/script')+'</script>'
 export const source=layout+tag('const directory='+JSON.stringify(directory).replaceAll('<','\\u003c')+';'+prelude)+tag(spreadsheet)+tag(rosterLoader.replace('export async','async'))+tag(logic+'\n'+bridge)+'</html>'
-export default function Assistant({exitState,bookPause,reveal}){
+export default function Assistant({accountId,exitState,bookPause,reveal}){
  const frame=useRef(null),host=useRef(null)
  const [guide,show]=useState(false)
  useLayoutEffect(()=>{
   if(guide)return mountGuide(host.current,markup,()=>{show(false);requestAnimationFrame(()=>frame.current?.scrollIntoView({block:'start'}))})
  },[guide])
  const [version,reset]=useState(0),[dirty,mark]=useState(false)
+ useLayoutEffect(()=>rosterChannel(frame.current,accountId,supabase),[accountId,version])
  useDraftGuard(exitState,'residentBook',dirty)
  useLayoutEffect(()=>{
   function receive(e){

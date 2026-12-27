@@ -11,9 +11,9 @@ let page=0,loaded=false,filter=0,pick=new Set(),active=-1,stage=0,filled=false
 
 
 
-function go(n){page=n;draw();window.scrollTo(0,0)}
+function go(n){if(!staffRefReady)return;page=n;draw();window.scrollTo(0,0)}
 function table(head,body){return `<article><table><thead><tr>${head.split('|').map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${body}</tbody></table></article>`}
-function draw(){V.lab(page);el('combo12')?.remove();
+function draw(){if(!staffRefReady)return;V.lab(page);el('combo12')?.remove();
 
 el('steps').innerHTML=(page===0||page===4||page===5||page===6)?B('01　Full Import','go(0)',page===0?'on':'')+B('02　Team Review','go(4)',page===4?'on':'',!localRows.length)+B('03　Final Review','go(5)',page===5?'on':'',!localRows.length)+B('04　RCST Preview','go(6)',page===6?'on':'',!localRows.length):['Import','Auto Mapping','Review','RCST Assistant'].map((s,i)=>B('0'+(i+1)+'　'+s,'go('+i+')',page===i?'on':'',i>0&&!loaded)).join('')
 el('view').innerHTML=[start4,null,null,null,audit4,final12,page13][page]()}
@@ -631,7 +631,7 @@ const unsafe13=x=>/^[\s\uFEFF]*[=+@\-＝＋＠－]|[\x00-\x08\x0b\x0c\x0e-\x1f]/
 function csv13(rows){
 return '\uFEFF'+headers13.join(',')+'\r\n'+rows.map(row=>row.map(v=>/[",\r\n]/.test(v)?'"'+v.replaceAll('"','""')+'"':v).join(',')+'\r\n').join('')}
 function download13(template=false){
-if(!template&&!staffRefReady){inform('กรุณาเปิด Logbook ของฉัน แล้วเลือกไฟล์รายชื่ออาจารย์ก่อนส่งออก');return}
+if(!staffRefReady){inform('กรุณารอรายชื่ออาจารย์พร้อมก่อนส่งออก CSV');return}
 if(!template&&eligible13().some(r=>!hold132(r)&&!valid13(draft13(r))))return;
 let rows=eligible13().filter(r=>!hold132(r)).map(values13)
 if(!template&&(!rows.length||!el('ack13')?.checked||rows.some(a=>a.some(unsafe13))))return
@@ -1014,13 +1014,29 @@ const org61=[["36", "ม. ศรีนครินทรวิโรฒ"], ["1",
 const faculty11=(directory['1434']||[["อาจารย์ #695", 695], ["อาจารย์ #286", 286], ["อาจารย์ #289", 289], ["อาจารย์ #889", 889], ["อาจารย์ #259", 259], ["อาจารย์ #265", 265], ["อาจารย์ #269", 269], ["อาจารย์ #276", 276], ["อาจารย์ #3310", 3310], ["อาจารย์ #1738", 1738], ["อาจารย์ #5916", 5916], ["อาจารย์ #441", 441], ["อาจารย์ #5921", 5921], ["อาจารย์ #4507", 4507], ["อาจารย์ #288", 288], ["อาจารย์ #4177", 4177], ["อาจารย์ #4509", 4509], ["อาจารย์ #4974", 4974], ["อาจารย์ #5817", 5817], ["อาจารย์ #5822", 5822], ["อาจารย์ #1894", 1894], ["อาจารย์ #254", 254], ["อาจารย์ #266", 266], ["อาจารย์ #5818", 5818], ["อาจารย์ #578", 578], ["อาจารย์ #277", 277], ["อาจารย์ #679", 679], ["อาจารย์ #713", 713], ["อาจารย์ #7173", 7173], ["อาจารย์ #727", 727], ["อาจารย์ #261", 261], ["อาจารย์ #272", 272], ["อาจารย์ #1293", 1293], ["อาจารย์ #712", 712], ["อาจารย์ #1735", 1735], ["อาจารย์ #3307", 3307], ["อาจารย์ #3308", 3308], ["อาจารย์ #696", 696], ["อาจารย์ #676", 676], ["อาจารย์ #2622", 2622], ["อาจารย์ #258", 258], ["อาจารย์ #255", 255], ["อาจารย์ #278", 278], ["อาจารย์ #2911", 2911], ["อาจารย์ #264", 264], ["อาจารย์ #262", 262], ["อาจารย์ #4871", 4871], ["อาจารย์ #284", 284], ["อาจารย์ #280", 280], ["อาจารย์ #274", 274], ["อาจารย์ #281", 281], ["อาจารย์ #273", 273], ["อาจารย์ #711", 711], ["อาจารย์ #260", 260], ["อาจารย์ #672", 672], ["อาจารย์ #1163", 1163], ["อาจารย์ #275", 275], ["อาจารย์ #257", 257], ["อาจารย์ #3305", 3305], ["อาจารย์ #270", 270], ["อาจารย์ #282", 282], ["อาจารย์ #1170", 1170], ["อาจารย์ #1896", 1896], ["อาจารย์ #267", 267], ["อาจารย์ #290", 290], ["อาจารย์ #5114", 5114], ["อาจารย์ #2922", 2922], ["อาจารย์ #263", 263], ["อาจารย์ #268", 268], ["อาจารย์ #2910", 2910], ["อาจารย์ #3306", 3306], ["อาจารย์ #285", 285], ["Other department", 0]]).map(([name,code],i)=>({name,code,id:i+1}))
 const display61=t=>faculty11.filter(x=>x.name===t.name).length>1?t.name+' · #'+t.code:t.name
 let staffRefReady=false
-async function activateDirectory(input){
- const status=document.getElementById('refStatus')
- if(!status||staffRefReady||!input.files[0])return
- input.disabled=true
+let rosterBusy=false
+function rosterNotice(){
+ const state=document.getElementById('staffState')
+ state.textContent=staffRefReady?'✓ รายชื่ออาจารย์พร้อมใช้':rosterBusy?'กำลังโหลดรายชื่ออาจารย์…':'โหลดรายชื่ออาจารย์ไม่สำเร็จ ยังดูประวัติและคู่มือได้'
+ document.getElementById('retryStaff').hidden=staffRefReady||rosterBusy
+ document.getElementById('rosterStatus').hidden=staffRefReady&&!document.getElementById('home16')
+ const prepare=document.querySelector('#home16 [data-prepare]')
+ if(prepare)prepare.disabled=!staffRefReady
+}
+async function activateDirectory(){
+ if(staffRefReady||rosterBusy)return
+ rosterBusy=true
+ rosterNotice()
+ const {port1,port2}=new MessageChannel()
+ let timer
  try{
-  const {main,other}=await readStaffReference(input.files[0])
-  if(!input.isConnected||staffRefReady)return
+  const payload=await new Promise((resolve,reject)=>{
+   timer=setTimeout(reject,10000)
+   port1.onmessage=e=>resolve(e.data)
+   parent.postMessage('resident-book:roster','*',[port2])
+  })
+  if(typeof payload!=='string')throw Error('unavailable')
+  const {main,other}=await readStaffReference(new Blob([payload]))
   const ordered=(list,actual)=>list.map(t=>{
     const record=actual.find(r=>r.code===t.code)
     if(!record)throw Error('unknown staff code')
@@ -1030,12 +1046,11 @@ async function activateDirectory(input){
   // Keep historical mentor indices stable. Only change presentation, never the selected codes.
   faculty11.forEach((t,i)=>Object.assign(t,a[i]))
   legacy61.forEach((t,i)=>Object.assign(t,b[i]))
-  teachersP2.forEach((t,i)=>t[1]=b[i].name)
-  teachers14.forEach((t,i)=>t[1]=a[i].name)
+  teachersP2.forEach((t,i)=>t[1]=b[i].display)
+  teachers14.forEach((t,i)=>t[1]=a[i].display)
   staffRefReady=true
-  V.open(0)
- }catch{status.textContent='ไฟล์ไม่ตรงรุ่น กรุณาเลือก RCST-Staff-1F.json จากชุดทดลอง'}
- finally{input.disabled=false;input.value=''}
+ }catch{staffRefReady=false}
+ finally{clearTimeout(timer);port1.close();rosterBusy=false;rosterNotice()}
 }
 const teachers14=faculty11.map(t=>[String(t.code),display61(t)])
 function institutes61(v){return '<option value="">ไม่ระบุ</option>'+org61.map(([k,n])=>'<option value="'+k+'" '+(String(v)===k?'selected':'')+'>'+esc(n)+'</option>').join('')}
@@ -1316,26 +1331,23 @@ const picker=a=>`<select aria-label="เดือน" onchange="V.month(this.val
 const monthRows=a=>a.filter(r=>!mo||r.periodBE===mo)
 function nav(n){tab=n;msg('');document.querySelector('main').hidden=!(n>=1&&n<=4)
 $('links15').innerHTML=(n?btn('‹ Logbook ของฉัน','open(0)'):'')+'<span class="tools">'+(n?btn('พักงาน / เปิดต่อ','pause()'):'')+'<button id="clear15" onclick="V.clear()">ล้างงาน</button></span>'
-$('clear15').hidden=!staffRefReady&&!localRows.length&&!s.report&&!s.records.length
+$('clear15').hidden=!localRows.length&&!s.report&&!s.records.length
 panel.innerHTML=s.demo||s.mode==='demo'?'<p class=amber15>ข้อมูลสมมติ · ใช้ทดลองเท่านั้น</p>':''}
-function open(n){if(n===7){signal('guide');return}ticket++;mo=filter=q='';if(n>=1&&n<=4){go([0,0,4,5,6][n]);return}
-nav(n);panel.innerHTML+=[home15,,,,,sync,records][n]();window.scrollTo(0,0)}
+function open(n){if(n>=1&&n<=4&&!staffRefReady)return;if(n===7){signal('guide');return}ticket++;mo=filter=q='';if(n>=1&&n<=4){go([0,0,4,5,6][n]);return}
+nav(n);panel.innerHTML+=[home15,,,,,sync,records][n]();rosterNotice();window.scrollTo(0,0)}
 function lab(n){
 if(![0,4,5,6].includes(n))return
 nav(n?n-2:1)
 
 }
 
-function path15(n,t,h,svg){return `<button class=path onclick="V.open(${n})"><span><svg viewBox="0 0 24 24"><path d="${svg}"/></svg></span><span><b>${t}</b><small>${h}</small></span><em>›</em></button>`}
+function path15(n,t,h,svg){return `<button class=path ${n===1?'data-prepare':''} onclick="V.open(${n})"><span><svg viewBox="0 0 24 24"><path d="${svg}"/></svg></span><span><b>${t}</b><small>${h}</small></span><em>›</em></button>`}
 function home15(){
 let a=s.records,pending=localRows.length-eligible13().length
 let next=localRows.length?path15(pending?2:3,'ทำต่อจากครั้งที่แล้ว',pending?'เหลืออีก '+pending+' เคสที่ยังไม่ได้ยืนยัน':'ตรวจสรุป '+localRows.length+' เคสก่อนลง RCST','M8 4l11 8-11 8z'):''
 return `<div id=home16><div class=cover><svg viewBox="0 0 420 115" aria-hidden="true"><path fill="#50765d" d="M0 115L102 81 127 83 202 50 224 55 298 20 306 25 318 15 352 40 420 5V115Z"/><path fill="#769578" d="M96 115L196 79 233 81 269 61 310 69 361 38 420 50V115Z"/><path fill="#345f47" d="M76 115L190 96 225 87 296 92 360 72 420 56V115Z"/><path fill="#194536" d="M0 115Q175 85 300 102L420 82V115Z"/></svg><small>My Space　/　กลุ่มทดลอง Pilot</small><h1>Logbook ของฉัน</h1></div>${a.length?metric(a)+btn('ดูประวัติทั้งหมด →','open(6)',true):''}
 <div class=wrap>${next}${path15(5,s.report?'ดูผลจาก RCST':'ดูประวัติที่ลงแล้ว',s.report?'ตรวจรายการที่เปิดไว้':'เปิดไฟล์จาก RCST เพื่อดูยอดผ่าตัด','M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2')}${path15(1,localRows.length?'เริ่มชุดใหม่':'เตรียมเคสไปลง RCST','ใช้ไฟล์จากโรงพยาบาลช่วยเตรียมเคส','M5 3h10l4 4v14H5zM14 3v5h5M9 14h6M12 11v6')}${path15(7,'ติดตั้งตัวช่วยกรอก RCST','คู่มือ 4 ขั้นตอน · Chrome และ Edge บนคอมพิวเตอร์','M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5')}</div>
-<details class="staffRef"><summary>รายชื่ออาจารย์ · ${staffRefReady?'ตรวจไฟล์แล้ว':'เลือกไฟล์ก่อนส่งออก'}</summary>
-<p id="refStatus" role="status">${staffRefReady?'ชุดหลัก 73 ตัวเลือก · Other department 68 ตัวเลือก':"ก่อนส่งออก CSV ให้เลือก RCST-Staff-1F.json จากชุดทดลอง ไฟล์นี้ใช้ตรวจชื่อในเครื่องเท่านั้น ไม่ต้องติดตั้ง"}</p>
-${staffRefReady?'':'<input aria-label="เลือกไฟล์รายชื่อ" type=file accept=".json,.txt" onchange="activateDirectory(this)">'}
-</details><div class=flex15><small>ไฟล์เปิดในเครื่องนี้เท่านั้น</small><button onclick="V.pause()">พักงาน / เปิดต่อ</button></div></div>`}
+<div class=flex15><small>ไฟล์เปิดในเครื่องนี้เท่านั้น</small><button onclick="V.pause()">พักงาน / เปิดต่อ</button></div></div>`}
 function sync(){
 if(!s.report)return `<h1>ประวัติจาก RCST</h1>${box('เลือกไฟล์ประวัติที่ดาวน์โหลดไว้',`<p>เลือก JSON ผลเทียบจาก V11.1 · ต้องใช้ CSV เดิมในการสร้างไฟล์นี้</p><label class=file15 style="display:inline-block">เลือกไฟล์ประวัติ (.json)<input hidden type=file accept=".json" onchange="V.read(this.files[0])"></label><details><summary>ไม่มี CSV เดิม ทำอย่างไร?</summary>ถ้ามีไฟล์ผลเทียบแล้ว เปิดได้เลย ถ้ายังไม่มีไฟล์ผลเทียบ ตอนนี้ V11.1 ยังต้องใช้ CSV เดิมในการสร้างไฟล์นี้ การอ่าน Report อย่างเดียวยังไม่เปิดใช้งาน</details>`)}
 `
@@ -1426,6 +1438,7 @@ s.records.push(...ready.map(clean));s.holds=a.filter(r=>r.flag!=='match');open(6
 function pause(){
 pop(`<h2>พักงานในเครื่อง</h2><p>บันทึกเป็นไฟล์เข้ารหัสด้วยรหัสผ่านของคุณ รวมช่องที่ใช้ตรวจ ชื่อทีม และข้อมูลร่าง ไม่รวมไฟล์ต้นฉบับ เก็บไฟล์ไว้ในเครื่องที่ได้รับอนุญาตเท่านั้น</p><p>เมื่อต้องการทำต่อ เปิด My Space → Logbook เลือกไฟล์พักงานแล้วใส่รหัสเดิม หากลืมรหัสจะกู้ไม่ได้</p><input id=pw15 type=password placeholder="อย่างน้อย 12 ตัวอักษร" autocomplete=off style="padding:10px;width:100%"><p>${btn('บันทึกไฟล์พักงาน','save()')}</p><hr><input type=file id=file15 accept=".rc15"><p>${btn('เปิดงานที่เลือก','restore()')}</p><p id=error15 role=status></p><button onclick="modalBox.close()">ปิด</button>`)}
 async function crypt(read){
+if(read&&!staffRefReady){$('error15').textContent='รอรายชื่ออาจารย์พร้อมก่อนเปิดร่าง หากโหลดไม่สำเร็จให้ปิดหน้าต่างนี้แล้วลองโหลดอีกครั้ง';return}
 let e=$('error15'),enc=new TextEncoder(),pw=$('pw15').value
 if(pw.length<12){e.textContent='กรอกรหัสผ่านอย่างน้อย 12 ตัวอักษร';return}
 try{
@@ -1459,3 +1472,5 @@ search(v){q=v;$('list15').innerHTML=listing(monthRows(s.records).filter(r=>!filt
 newFile(){if(s.demo||s.mode==="demo")fresh();else{s.exported=[];s.report=null}},isDemo:()=>s.demo,exported(rows){s.report=null;s.exported=rows.map(r=>[r[0],r[1],r[2],r[8],r[13]])}}
 })()
 V.open(0)
+document.getElementById('retryStaff').onclick=activateDirectory
+activateDirectory()

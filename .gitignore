@@ -49,3 +49,7 @@ supabase/.temp/
 
 # Generated standalone local review build
 preview-dist/
+
+# Private Logbook Pilot references and activation files
+RCST-Staff-*.json
+RCST-Pilot-*.json
