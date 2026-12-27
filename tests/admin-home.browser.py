@@ -46,11 +46,20 @@ with sync_playwright() as w:
         loc('.av-controls select').nth(1).select_option('')
         menu()
         assert loc('[data-destination]').count()==19
+        assert loc('[data-destination=cases]').text_content()=='เคสรับใหม่'
+        if mobile:
+            assert loc('.bottom-nav').get_by_role('button',name='เคสรับใหม่',exact=True).is_visible()
+        def check_help():
+            help_button=loc('.av-foot').get_by_role('button',name='วิธีใช้งาน',exact=True)
+            assert help_button.is_visible() and help_button.inner_text()=='วิธีใช้งาน'
+            assert help_button.evaluate('el=>el.scrollWidth<=el.clientWidth && el.scrollHeight<=el.clientHeight')
+        check_help()
         loc('[aria-controls=av-education]').click()
         assert not loc('#av-education').is_visible()
         loc('[aria-controls=av-office]').click()
         shot('groups')
         loc('[aria-controls=av-menu]').click()
+        check_help()
         loc('.av-group').first.click()
         loc('.av-fly').wait_for()
         shot('compact')

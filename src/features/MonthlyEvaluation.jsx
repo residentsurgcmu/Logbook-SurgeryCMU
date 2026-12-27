@@ -61,6 +61,39 @@ export default function MonthlyEvaluation({selectedMonth, onMonthChange, role, e
  const [data,setData]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[version,refresh]=useState(0);
  const [noticeRound, setNoticeRound] = useState(null);
  // One staff member can edit several rounds before signing any of them.
+ // In memory only. The parent remounts for each signed-in user.
+ const [comments,setComments] = useState({});
+ const sending = useRef(false);
+ const attempts = useRef(new Map());
+ function editComment(r,text) {
+   setComments(prev => {
+     const next = {...prev};
+     if (text.trim()) next[r.id] = {text,rev:r.rev};
+     else delete next[r.id];
+     return next;
+   });
+ }
+ async function sendComment(r) {
+   const draft = comments[r.id];
+   if (!draft?.text.trim() || draft.rev !== r.rev || busy || sending.current) return;
+   sending.current = true;
+   try {
+     // Keep the same key after an uncertain response, even if spacing changed.
+     const message = draft.text.trim();
+     const last = attempts.current.get(r.id);
+     const attempt = last?.rev === r.rev && last?.message === message ? last.attempt : crypto.randomUUID();
+     attempts.current.set(r.id,{rev:r.rev,message,attempt});
+     const ok = await run(r.id,'discuss',{message,attempt});
+     if (!ok) return;
+     attempts.current.delete(r.id);
+     setComments(prev => {
+       if (prev[r.id] !== draft) return prev;
+       const next = {...prev};
+       delete next[r.id];
+       return next;
+     });
+   } finally { sending.current = false; }
+ }
  const [dirtyRounds, setDirtyRounds] = useState(() => new Set());
  function mark(id, dirty) {
    setDirtyRounds(prev => {
@@ -70,7 +103,7 @@ export default function MonthlyEvaluation({selectedMonth, onMonthChange, role, e
      return next;
    });
  }
- useDraftGuard(role==="staff"?exitState:null, "monthly", role === "staff" && dirtyRounds.size > 0, role === "staff" && busy);
+ useDraftGuard(role==="staff"?exitState:null, "monthly", role === "staff" && (dirtyRounds.size > 0 || Object.keys(comments).length > 0), role === "staff" && busy);
  const [publication,setPublication]=useState(null);
  useEffect(() => {
    let live = true;
@@ -115,6 +148,10 @@ export default function MonthlyEvaluation({selectedMonth, onMonthChange, role, e
  }, [data, error, noticeId, onReadNotice]);
  async function run(id, action, payload = {}) {
    if (busy) return false;
+   if (comments[id] && ['reopen','notify'].includes(action)) {
+     setError("กรุณาส่งหรือลบความเห็นที่ค้างอยู่ในหัวข้อหารือภายในหน่วยก่อน");
+     return false;
+   }
    if (action === 'close' && dirtyRounds.has(id)) {
      setError("กรุณาเซ็นชื่อในใบที่แก้ไขก่อนปิดรับคะแนน");
      return false;
@@ -163,7 +200,21 @@ export default function MonthlyEvaluation({selectedMonth, onMonthChange, role, e
  {(r.mine || r.my_accept) && <SignedMonthlyDocuments round={r} evaluator={evaluator} version={version}/>}
  {r.stage==='collect'&&r.coordinator&&r.signed>0&&<button onClick={()=>run(r.id,'close')}>ปิดรับใบและดูผลเฉลี่ย</button>}
  {r.means&&<details><summary>คะแนนเฉลี่ยรายข้อ</summary>{items.map((label,i)=><p key={label}>{label} · {Number(r.means[i]).toFixed(2)}/5</p>)}{r.facts.one&&<p>มีข้อที่ได้รับ 1 คะแนน ให้หน่วยหารือก่อนลงมติ</p>}</details>}
- {role==='staff'&&['review','sign'].includes(r.stage)&&<details><summary>หารือภายในหน่วย</summary>{r.messages?.map(m=><p key={m.id}><b>{m.name}</b> {m.message}</p>)}<form onSubmit={e=>{e.preventDefault();run(r.id,'discuss',{message:e.currentTarget.elements.message.value})}}><label>ความเห็นสำหรับหน่วย<textarea name="message" required maxLength={4000}/></label><button>ส่งความเห็น</button></form></details>}
+ {role==='staff'&&['review','sign'].includes(r.stage)&&<details>
+   <summary>หารือภายในหน่วย{comments[r.id] && ' · ยังไม่ได้ส่ง'}</summary>
+   {r.messages?.map(m=><p key={m.id}><b>{m.name}</b> {m.message}</p>)}
+   {(!comments[r.id] || comments[r.id].rev===r.rev) &&
+     <form onSubmit={e=>{e.preventDefault();void sendComment(r)}}>
+       <label>ความเห็นสำหรับหน่วย<textarea name="message" required maxLength={4000}
+         value={comments[r.id]?.text ?? ''} onChange={e=>editComment(r,e.target.value)}/></label>
+       <button disabled={busy || !comments[r.id]?.text.trim()}>ส่งความเห็น</button>
+     </form>}
+ </details>}
+ {comments[r.id] && (comments[r.id].rev!==r.rev || !['review','sign'].includes(r.stage)) &&
+   <div role="alert">รอบประเมินเปลี่ยนแล้ว คัดลอกความเห็นเดิมไว้ก่อนลบร่าง
+     <textarea aria-label="ความเห็นเดิม" readOnly value={comments[r.id].text}/>
+     <button type="button" onClick={()=>editComment(r,'')}>ลบร่างเดิม</button>
+   </div>}
  {r.review&&<p>{r.review.outcome} · {r.review.reason} · {r.review.logs.join(' / ')} · {r.review.feedback}</p>}
  {r.facts?.red&&<p>รอคณะกรรมการพิจารณา Red flag</p>}
  {r.stage==='review'&&r.coordinator&&!r.facts.red&&<Review key={r.rev} r={r} run={run}/>}

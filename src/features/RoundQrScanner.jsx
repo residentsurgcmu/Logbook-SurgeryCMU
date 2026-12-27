@@ -58,7 +58,7 @@ export function RoundQrScanner({ onToken, disabled = false, role, quickScan = fa
       scannerRef.current = { html5, ready };
       ready.catch(() => {
         if (cancelled) return;
-        setError("เปิดกล้องไม่สำเร็จ กรุณาอนุญาตการใช้กล้องของเว็บนี้ในการตั้งค่า (iPhone: การตั้งค่า > Safari > กล้อง) หรือวางลิงก์จาก QR ในช่องด้านล่าง");
+        setError("เปิดกล้องไม่ได้ ลองอนุญาตให้เว็บใช้กล้องแล้วสแกนอีกครั้ง หรือวางลิงก์จาก QR ด้านล่าง");
         setCamera(false);
       });
     }).catch(() => { setError("เปิดตัวสแกน QR ไม่สำเร็จ กรุณาวางลิงก์จาก QR ในช่องด้านล่าง"); setCamera(false); });
@@ -72,10 +72,10 @@ export function RoundQrScanner({ onToken, disabled = false, role, quickScan = fa
     </button>
     {inApp && <p className="form-error" role="note">คุณเปิดเว็บนี้จากแอปแชต กล้องอาจถูกบล็อก กรุณาเปิดด้วย Safari หรือเปิดด้วย Chrome ของเครื่อง หรือวางลิงก์จาก QR ในช่องด้านล่าง</p>}
     {camera && <div id="round-qr-reader" className="qr-reader" />}
+    {error && <p className="form-error" role="alert">{error}</p>}
     <details open={!!error}><summary>สแกนไม่ได้? วางลิงก์จาก QR</summary><div className="manual-qr">
-      <label>วางลิงก์จาก QR<input value={manual} onChange={(event) => setManual(event.target.value)} placeholder="วางลิงก์ QR ประชุมหรือ QR ประเมิน" /></label>
+      <label>วางลิงก์จาก QR<input value={manual} onChange={(event) => setManual(event.target.value)} placeholder={role === "staff" ? "ลิงก์ QR ประชุมหรือ QR ประเมิน" : "ลิงก์ QR ประชุม"} /></label>
       <button className="secondary-button" type="button" disabled={disabled || !manual.trim()} onClick={() => accept(manual)}>ใช้ลิงก์นี้</button>
     </div></details>
-    {error && <p className="form-error" role="alert">{error}</p>}
   </section>;
 }

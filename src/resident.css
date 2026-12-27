@@ -410,6 +410,11 @@ html, body, .app-shell, .resident-app { background: var(--canvas); }
   .admission-create-form .admission-fields :is(input,select,textarea) { padding-inline:8px; }
 }
 
+@media (max-width:359px) {
+  .admission-create-form .case-form, .admission-create-form .admission-fields { row-gap:8px; }
+  .admission-create-form .admission-fields > :is(.admission-unit, .admission-type) { grid-column:1 / -1; }
+}
+
 /* App shell (restyled 2026-10-04): flat canvas, solid sidebar, translucent sticky top bar only,
    phone bottom bar. Records stay on the opaque panels above. */
 .visually-hidden { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }

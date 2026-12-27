@@ -16,6 +16,9 @@
 .av-logo b{font-size:16px}.av-brand small,.av-foot small{display:block;font-size:12px;color:var(--nav-muted,#bdcfd1)}
 .av-logo>:first-child{width:36px;height:36px;flex:none}
 .av-brand .av-tool,.av-foot .av-tool{display:grid;place-items:center;border-radius:9px;background:#ffffff18;width:36px;height:38px;flex:none;font-weight:700}
+.av-foot .av-tool{display:block;width:auto;min-height:44px;height:auto;padding:6px 10px;font-size:14px;line-height:1.4}
+.av-foot .av-tool span{white-space:nowrap}
+.app-sidebar:has(.av-slim) .av-foot .av-tool{width:48px;padding:4px 2px}
 .av-tool:hover{outline:1px solid currentColor}
 .av-menu .av-name,.av-fly .av-name{flex:1;text-align:left}
 .av-menu .av-caret{display:flex}

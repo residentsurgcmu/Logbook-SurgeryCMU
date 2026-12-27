@@ -80,7 +80,7 @@ export default function ResidentCornerHome({ theme, workspace, onNavigate, onOpe
         </section> : null}
         <section className="resident-panel corner-tasks">
           <div className="corner-panel-heading"><h2>{staff ? "งานสอนและทบทวนเคส" : "งานของฉัน"}</h2><span className="corner-eyebrow">DAILY WORK</span></div>
-          <Shortcut title={admin ? "New admissions" : resident ? "กรอกเคสรับใหม่" : "ดูเคสรับใหม่"} description={staff ? "ดูรายการเคสและรายละเอียดเพื่อเตรียมสอน" : "เปิดเคส อัปเดตรายละเอียด และเพิ่มภาพประกอบ"} icon={BedIcon} onClick={() => onNavigate("cases")} />
+          <Shortcut title={admin ? "เคสรับใหม่" : resident ? "กรอกเคสรับใหม่" : "ดูเคสรับใหม่"} description={staff ? "ดูรายการเคสและรายละเอียดเพื่อเตรียมสอน" : "เปิดเคส อัปเดตรายละเอียด และเพิ่มภาพประกอบ"} icon={BedIcon} onClick={() => onNavigate("cases")} />
           <Shortcut title={admin ? "Friday conference" : "เตรียมนำเสนอเคสวันศุกร์"} description="ทบทวนเคสตามช่วงวันและเตรียมการนำเสนอ" icon={MicIcon} onClick={() => onNavigate("conference")} />
           <Shortcut title={admin ? "จัดกิจกรรมและเช็คชื่อ" : "เช็กชื่อ / เข้าห้องประชุม"} description={admin ? "MM / Grand Round" : "สแกน QR เลือกที่นั่ง หรือดูประวัติการเข้าร่วม"} icon={CalendarIcon} onClick={() => onNavigate(admin ? "round-admin" : "attendance")} />
         </section>

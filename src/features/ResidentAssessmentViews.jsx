@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronIcon, QrIcon, SettingsIcon } from "../components/Icons";
+import { mailboxEnabled } from "../communicationConfig";
 import { assessmentLabel } from "../assessmentLabel";
 import "./assessmentPages.css";
 import { ActionDialog, useDraftGuard } from "./ActionDialog";
@@ -438,6 +439,9 @@ export function ResidentRequestForm({ workspace, onSaved, onOpenQr, exitState })
         {heading}
         <section className="resident-panel empty">
           <h2>ยังไม่มีแบบประเมิน</h2>
+          <p>ยังส่งคำขอ EPA / PBA ไม่ได้ {mailboxEnabled
+            ? "กด “แจ้งปัญหาหน้านี้” ด้านล่าง แล้วระบุชื่อแบบประเมินและชั้นปีของคุณ"
+            : "กรุณาแจ้งชื่อแบบประเมินและชั้นปีของคุณให้ฝ่ายการศึกษาตรวจสอบ"}</p>
         </section>
       </>
     );

@@ -844,7 +844,7 @@ function ShortcutLabel({ label }) {
 const exitPrompts = {
   residentBook: {title:"ยังมีงานใน Logbook",message:"หากออกตอนนี้ งานที่ยังไม่ได้พักไว้จะหายไป",cancel:"ทำต่อ",confirm:"ออกและล้างงาน"},
   monthlyOffice: { title:"ออกจากหน้าเปิดรอบ?", message:"ตารางและทีมที่ยังไม่ได้เปิดจะหายไป", cancel:"ทำต่อ", confirm:"ออกและทิ้งร่าง" },
-  monthly: { title:"ออกจากใบประเมินรายเดือน?", message:"หากออกตอนนี้ คะแนนและความเห็นที่ยังไม่ได้เซ็นชื่อในหน้านี้จะหายไป", cancel:"ประเมินต่อ", confirm:"ออกและทิ้งร่าง" },
+  monthly: { title:"ออกจากใบประเมินรายเดือน?", message:"หากออกตอนนี้ คะแนนที่ยังไม่ได้เซ็นชื่อและความเห็นที่ยังไม่ได้ส่งจะหายไป", cancel:"ประเมินต่อ", confirm:"ออกและทิ้งร่าง" },
   edited: { title:"ออกจากใบประเมินที่ยังไม่ได้ลงนาม?", message:"หากออกจากใบประเมินนี้ คะแนนและความเห็นที่กรอกไว้จะหายไป", cancel:"ประเมินต่อ", confirm:"ออกและทิ้งที่กรอก" },
   request: { title:"ทิ้งคำขอประเมินหรือไม่", message:"คำขอนี้ยังไม่ได้ส่งให้ Staff หากออกจากหน้านี้ ข้อมูลที่กรอกไว้จะหายไป", cancel:"กรอกต่อ", confirm:"ทิ้งคำขอ" },
   compose: { title:"ทิ้งร่างเรื่องที่แจ้งหรือไม่", message:"เรื่องนี้ยังไม่ได้ส่งให้ทีมดูแล หากออกจากหน้านี้ ข้อมูลที่กรอกไว้จะหายไป", cancel:"เขียนต่อ", confirm:"ทิ้งร่าง" },
@@ -991,7 +991,7 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
   const examsTitle = {
     resident: "ผลการสอบของฉัน", staff: "ผลการสอบ", admin: "การสอบ",
   }[workspace.user.role];
-  const casesTitle = isAdmin ? "New admissions" : workspace.user.role === "resident" ? "กรอกเคสรับใหม่" : "ดูเคสรับใหม่";
+  const casesTitle = isAdmin ? "เคสรับใหม่" : workspace.user.role === "resident" ? "กรอกเคสรับใหม่" : "ดูเคสรับใหม่";
   const conferenceTitle = isAdmin ? "ประชุมวันศุกร์" : "เตรียมนำเสนอเคสวันศุกร์";
   const nav = [
     ["home", "หน้าแรก"],

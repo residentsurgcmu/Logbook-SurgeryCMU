@@ -36,7 +36,7 @@ export function groupNav(nav, role = "resident") {
 export const BOTTOM_NAV = {
   resident: [["request", "ส่งประเมิน"], ["schedule", "คิว OR"], ["attendance", "เช็กชื่อ"], ["cases", "กรอกเคสรับใหม่"]],
   staff: [["pending", "รอประเมิน"], ["dashboard", "ภาพรวม"], ["scan", "สแกน"], ["schedule", "คิว OR"]],
-  admin: [["dashboard", "ภาพรวม"], ["history", "ผลประเมิน"], ["cases", "เคส"], ["admin", "จัดการ"]],
+  admin: [["dashboard", "ภาพรวม"], ["history", "ผลประเมิน"], ["cases", "เคสรับใหม่"], ["admin", "จัดการ"]],
 };
 
 const shortLabels = { qr: "QR ของฉัน", videos: "วิดีโอ", cases: "ดูเคสรับใหม่", myspace: "My Space", attendance: "เช็กชื่อ", schedule: "คิว OR", history: "ประวัติ", dashboard: "ภาพรวม", request: "ส่งประเมิน", conference: "ประชุมศุกร์", calendar: "ปฏิทิน", notifications: "แจ้งเตือน", accounts: "บัญชี", appearance: "ธีม", exams: "ผลสอบ" };

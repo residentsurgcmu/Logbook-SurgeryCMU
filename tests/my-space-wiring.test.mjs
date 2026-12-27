@@ -89,7 +89,7 @@ test("navGroups: myspace sits right after home in the first group; calendar incl
   assert.deepEqual(BOTTOM_NAV, {
     resident: [["request", "ส่งประเมิน"], ["schedule", "คิว OR"], ["attendance", "เช็กชื่อ"], ["cases", "กรอกเคสรับใหม่"]],
     staff: [["pending", "รอประเมิน"], ["dashboard", "ภาพรวม"], ["scan", "สแกน"], ["schedule", "คิว OR"]],
-    admin: [["dashboard", "ภาพรวม"], ["history", "ผลประเมิน"], ["cases", "เคส"], ["admin", "จัดการ"]],
+    admin: [["dashboard", "ภาพรวม"], ["history", "ผลประเมิน"], ["cases", "เคสรับใหม่"], ["admin", "จัดการ"]],
   });
   const groups = groupNav([["home", "หน้าแรก"], ["myspace", "My Space"], ["cases", "New admissions"]], "resident");
   assert.deepEqual(groups[0][1].map(([id]) => id), ["home", "myspace"]);

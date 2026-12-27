@@ -64,7 +64,7 @@ test("both new tabs are wired for every role and present-case jumps to the confe
   assert.match(shell, /import ResidentCases from "\.\/ResidentCases"/);
   assert.match(shell, /import ResidentConference from "\.\/ResidentConference"/);
   assert.match(shell, /nav\.push\(\["cases", casesTitle\], \["conference", conferenceTitle\]\)/);
-  assert.match(shell, /casesTitle = isAdmin \? "New admissions" : workspace.user.role === "resident" \? "กรอกเคสรับใหม่" : "ดูเคสรับใหม่"/);
+  assert.match(shell, /casesTitle = isAdmin \? "เคสรับใหม่" : workspace.user.role === "resident" \? "กรอกเคสรับใหม่" : "ดูเคสรับใหม่"/);
   assert.match(shell, /cases: casesTitle/);
   assert.match(shell, /conferenceTitle = isAdmin \? "ประชุมวันศุกร์" : "เตรียมนำเสนอเคสวันศุกร์"/);
   assert.match(shell, /conference: conferenceTitle/);

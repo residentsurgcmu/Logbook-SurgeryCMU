@@ -99,7 +99,7 @@ export default function AdminNavigation({user,nav,tab,badges,navIcons,mobile,vis
       })}
     </nav>
     <div className="av-foot"><span className="av-name"><b>{user.name}</b><small>Admin · ฝ่ายการศึกษา</small></span>
-      <button className="av-tool" type="button" onClick={()=>{dismiss();help()}} title="วิธีใช้งาน" aria-haspopup="dialog">?</button></div>
+      <button className="av-tool" type="button" onClick={()=>{dismiss();help()}} aria-label="วิธีใช้งาน" aria-haspopup="dialog">วิธี<wbr/><span>ใช้งาน</span></button></div>
     {visible&&section&&createPortal(<nav id="av-fly" ref={panel} className="av-fly" aria-label={section[1]}
       style={{left:fly.left,top:Math.max(8,Math.min(fly.top,window.innerHeight-68-section[2].length*46))}}
       onMouseEnter={cancel} onMouseLeave={defer} onBlur={e=>{if(e.relatedTarget&&!e.currentTarget.contains(e.relatedTarget))dismiss()}}>

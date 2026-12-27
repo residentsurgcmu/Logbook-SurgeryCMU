@@ -408,6 +408,10 @@ dialog.v3modal .seatmap-dialog {
     max-width: 550px;
   }
 }
+.round-scanner > .form-error {
+  margin: 12px 0;
+  line-height: 1.55;
+}
 .cc-center .cc-summary {
   padding: 10px 14px;
 }

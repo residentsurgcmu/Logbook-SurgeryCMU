@@ -858,7 +858,7 @@ function ResidentCasesPage({ user, onPresent }) {
         </CaseModal>
       )}
       {dialog?.type === "excel" && (
-        <CaseModal title="Export Excel · New admissions" onClose={() => setDialog(null)}>
+        <CaseModal title={user.role === "admin" ? "Export Excel · เคสรับใหม่" : "Export Excel · New admissions"} onClose={() => setDialog(null)}>
           <ExcelExportDialog people={people} onClose={() => setDialog(null)} />
         </CaseModal>
       )}
