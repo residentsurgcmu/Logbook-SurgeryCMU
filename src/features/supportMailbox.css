@@ -95,3 +95,56 @@
   margin:.7rem 0 0; background:var(--resident-soft); border-radius:.55rem; padding:.7rem .85rem; line-height:1.55;
 }
 .push-destination .button-row { margin-top:1rem; }
+
+/* Personal inbox only. Keep unbroken references, names and Thai marks inside the card. */
+.page-heading.mb-personal-title > div,
+.rc-mailbox.mb-personal :is(.mb-row,span,strong,small,b,p,h2,label,fieldset,li,button,.mb-context,.mb-byline) {
+  min-width:0; max-width:100%; box-sizing:border-box; overflow-wrap:anywhere;
+}
+.rc-mailbox.mb-personal :is(button,b,small,h2,strong) { white-space:normal; line-height:1.5; }
+.rc-mailbox.mb-personal :is(button,input,select) { min-height:44px; }
+.rc-mailbox.mb-personal :is(input,textarea,select) { font-size:max(16px,1rem); }
+.rc-mailbox.mb-personal :is(.mb-form,fieldset,label,.mb-chat) { grid-template-columns:minmax(0,1fr); }
+.rc-mailbox.mb-personal .mb-heading h2 { margin:0; }
+.rc-mailbox.mb-personal .mb-filter { gap:.4rem; }
+.rc-mailbox.mb-personal select { height:auto; min-height:3.125em; padding-block:.625em; line-height:1.6; }
+.rc-mailbox.mb-personal .mb-row { padding-block:1rem; row-gap:.75rem; }
+.rc-mailbox.mb-personal b[data-state] {
+  display:inline-flex; align-items:center; justify-content:center; flex:none;
+  min-height:2rem; line-height:1.65; font-size:.9rem; font-weight:650;
+  padding:.25rem .65rem; white-space:nowrap; border-radius:.625rem;
+}
+.rc-mailbox.mb-personal .mb-row .mb-meta {
+  display:flex; gap:.5rem .75rem; flex-wrap:wrap; align-items:center; justify-content:flex-end;
+}
+.rc-mailbox.mb-personal .mb-meta small { margin:0; line-height:1.65; }
+.rc-mailbox.mb-personal .mb-context { gap:.5rem .75rem; margin-block:.75rem; line-height:1.65; }
+.rc-mailbox.mb-personal .mb-resolved { padding:.75rem; background:var(--resident-soft); border-radius:12px; line-height:1.65; }
+.rc-mailbox.mb-personal .mb-chat + .mb-resolved { margin:1rem 0 0; }
+@container mailbox (max-width:28rem) {
+  .mb-personal .mb-heading:has(h2) { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; }
+  .mb-personal .mb-heading .primary-button,.mb-personal .mb-filter { width:100%; max-width:none; }
+  .mb-personal .mb-chat li { padding:.65rem; }
+  .mb-personal .mb-byline { align-items:start; }
+  .mb-personal .mb-row > span:first-child { display:flex; flex-wrap:wrap; gap:.25rem .65rem; }
+  .mb-personal .mb-row > span:first-child strong { flex-basis:100%; }
+  .mb-personal .mb-row > span:first-child small { margin:0; }
+  .rc-mailbox.mb-personal .mb-row .mb-meta { justify-content:flex-start; text-align:start; }
+}
+@media (max-width:600px) {
+  .corner-shell .app-workspace:has(> main > .rc-mailbox.mb-personal) .app-user:not(:has(.os-trigger)) .header-user-name {
+    display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; line-height:1.45;
+  }
+  .corner-shell .page-heading.mb-personal-title h1 { font-size:1.45rem; line-height:1.45; white-space:normal; }
+  .corner-shell .page-heading.mb-personal-title p { display:none; }
+  .corner-shell .resident-panel.rc-mailbox.mb-personal { padding:14px; }
+}
+@media (max-width:900px) {
+  /* The shell already reserves bottom space. Keep focused controls clear of both fixed bars. */
+  .rc-mailbox.mb-personal :is(button,input,textarea,select) {
+    scroll-margin-block:calc(5.5rem + env(safe-area-inset-top,0px)) calc(var(--bottom-nav-height,64px) + 1rem + env(safe-area-inset-bottom,0px));
+  }
+  .corner-shell main:has(> .rc-mailbox.mb-personal) {
+    padding-inline:max(4px,env(safe-area-inset-left,0px)) max(4px,env(safe-area-inset-right,0px));
+  }
+}

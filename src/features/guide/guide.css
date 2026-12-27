@@ -80,3 +80,33 @@ dialog.rc-help[open] { display:grid; grid-template-rows:auto auto minmax(0,1fr) 
 @media print {
   .rc-guidance, dialog.rc-help[open], .corner-shell .app-sidebar .rc-help-trigger { display:none }
 }
+
+.rc-help button.rc-tour-link {
+  width:100%; text-align:start; justify-content:space-between; padding:14px; margin-bottom:10px;
+  background:#f0f6ed; border:1px solid #cadecf; border-radius:14px;
+}
+.rc-tour-link span { font-size:1.45em }
+.rc-practice {
+  grid-row:2/4; min-height:0; min-width:0; overflow:auto; overscroll-behavior:contain;
+  padding:6px clamp(14px,4vw,24px) 20px; line-height:1.55; overflow-wrap:anywhere;
+}
+.rc-practice h3 { margin:0; font-size:1.16rem }
+.rc-practice p { margin:6px 0 14px }
+.rc-practice small, .rc-practice .rc-hint { color:#456451; font-size:.9rem }
+.rc-meter { display:flex; gap:5px; margin:16px 0 }
+.rc-meter i { background:#dde7dd; border-radius:4px; flex:1; height:5px }
+.rc-meter i[data-on=true] { background:#247657 }
+.rc-frame {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:6px; padding:16px;
+  background:white; border:1px solid #bfd2c4; border-radius:16px; box-shadow:0 4px 16px #17402b0b;
+}
+.rc-frame small { border-bottom:1px solid #dde6dc; margin-bottom:7px; padding-bottom:9px }
+.rc-frame span { font-size:.9rem }
+.rc-help .rc-frame button {
+  display:grid; min-height:48px; margin:12px 3px 4px; white-space:normal;
+  outline:3px solid #e7ab37; outline-offset:3px; line-height:1.5;
+}
+.rc-help .rc-frame button:focus-visible { box-shadow:inset 0 0 0 3px white }
+.rc-practice .rc-hint { text-align:center; margin:16px 0 }
+.rc-practice .rc-guide-actions { justify-content:space-between }
+.rc-practice button { touch-action:manipulation }

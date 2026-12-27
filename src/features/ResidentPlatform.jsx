@@ -1060,7 +1060,7 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
     history: historyTitle,
     notifications: "การแจ้งเตือน",
     "push-event": "การแจ้งเตือน",
-    mailbox: mailSupport ? "กล่องร่วมทีมดูแล" : "แจ้งปัญหา / ติดต่อ Admin",
+    mailbox: mailSupport ? "กล่องร่วมทีมดูแล" : "แจ้งปัญหา",
     export: "Export ข้อมูลการประเมิน",
     admin: "จัดการระบบ Resident",
     attendance: "เช็กชื่อ / เข้าห้องประชุม",
@@ -1300,7 +1300,7 @@ export default function ResidentPlatform({ playWelcome = false, theme = "horizon
       <main className={tab === "conference" ? "conference-main" : undefined}>
         <WorkspaceGuide key={workspace.user.id + ":" + workspace.user.role} user={workspace.user}
           nav={nav} page={page} navigate={navigate} startGuide={startGuide} isOpen={helpOpen} onClose={() => setHelpOpen(false)} />
-        {!customHeading && <div className="page-heading">
+        {!customHeading && <div className={tab === "mailbox" && !isAdmin ? "page-heading mb-personal-title" : "page-heading"}>
           <div>
             <h1>{titles[tab]}</h1>
             {tab !== "notifications" && tab !== "push-event" && <p>

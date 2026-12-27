@@ -6,7 +6,7 @@ import "./supportMailbox.css";
 
 const stamp = new Intl.DateTimeFormat("th-TH", { dateStyle:"short", timeStyle:"short", timeZone:"Asia/Bangkok" });
 const dateLabel = value => value ? stamp.format(new Date(value)) : "";
-const privacy = "กรุณาเว้นชื่อผู้ป่วย HN และคะแนนจริง";
+const privacy = "อย่าใส่ชื่อผู้ป่วย HN คะแนนจริง รหัสผ่าน หรือ OTP";
 
 function MailboxList({ support, request, open, compose }) {
   const [filter,setFilter] = useState(""), [offset,setOffset] = useState(0), [refresh,setRefresh] = useState(0);
@@ -18,7 +18,7 @@ function MailboxList({ support, request, open, compose }) {
       .catch(e => { if(live) setError(mailboxError(e)); });
     return () => { live=false; };
   },[filter,offset,refresh,request]);
-  return <section className="resident-panel rc-mailbox">
+  return <section className={support?"resident-panel rc-mailbox":"resident-panel rc-mailbox mb-personal"}>
     {!support && <div className="mb-heading"><h2>เรื่องของฉัน</h2>
       <button className="primary-button" onClick={compose}>แจ้งเรื่องใหม่</button></div>}
     <div className="mb-toolbar">
@@ -41,16 +41,26 @@ function Compose({source,request,open,back,exitState}) {
   const [page,setPage]=useState(Object.hasOwn(mailboxPages,source)?source:"");
   const [category,setCategory]=useState(""), [subject,setSubject]=useState(""), [body,setBody]=useState("");
   const [busy,setBusy]=useState(false), [error,setError]=useState("");
-  const key=useRef(null);
+  const key=useRef(null), pending=useRef(false);
   useDraftGuard(exitState, "compose", Boolean(category || subject.trim() || body.trim()), busy);
   async function submit(e) {
     e.preventDefault();
-    if(busy || !category || !subject.trim() || !body.trim())return;
-    setBusy(true); setError(""); key.current ||= crypto.randomUUID();
-    try { const t=await request("create",key.current,{category,subject:subject.trim(),body:body.trim(),page}); open(t.id); }
-    catch(e){setError(mailboxError(e));} finally{setBusy(false);}
+    if(pending.current)return;
+    if(!category || !subject.trim() || !body.trim()){
+      setError("กรุณาเลือกหมวดและกรอกหัวข้อกับข้อความให้ครบ");
+      return;
+    }
+    const data={category,subject:subject.trim(),body:body.trim(),page};
+    // Retry the same request after a lost response, but never reuse its id for edits.
+    const snapshot=JSON.stringify(data);
+    if(key.current?.snapshot!==snapshot) key.current={snapshot,id:crypto.randomUUID()};
+    pending.current=true;
+    setBusy(true); setError("");
+    try { const t=await request("create",key.current.id,data); open(t.id); }
+    catch(e){setError(mailboxError(e)+" ตรวจใน “เรื่องของฉัน” ก่อนแก้ไขแล้วส่งเป็นเรื่องใหม่");}
+    finally{pending.current=false;setBusy(false);}
   }
-  return <section className="resident-panel rc-mailbox"><button className="mb-back text-button" onClick={back}>← เรื่องของฉัน</button><h2>แจ้งเรื่องใหม่</h2>
+  return <section className="resident-panel rc-mailbox mb-personal"><button className="mb-back text-button" disabled={busy} onClick={back}>← เรื่องของฉัน</button><h2>แจ้งเรื่องใหม่</h2>
     <form className="mb-form" onSubmit={submit}><fieldset disabled={busy}><label>หมวดเรื่อง<select value={category} required onChange={e=>setCategory(e.target.value)}>
       <option value="">เลือกหมวด</option>{Object.entries(mailboxCategories).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
       <label>หัวข้อ<input value={subject} maxLength={120} required onChange={e=>setSubject(e.target.value)}/></label>
@@ -74,9 +84,10 @@ function CloseConversationDialog({subject, hasDraft, busy, error, onCancel, onCo
 function Conversation({id,user,support,request,back,onRead,exitState}) {
   const [thread,setThread]=useState(null), [error,setError]=useState(""), [busy,setBusy]=useState(false), [body,setBody]=useState("");
   const [offset,setOffset]=useState(0), [confirmClose,setConfirmClose]=useState(false);
-  const version=useRef(0), receipt=useRef(null), readRef=useRef(onRead), replyField=useRef(null);
+  const pending=useRef(false), version=useRef(0), receipt=useRef(null), readRef=useRef(onRead), replyField=useRef(null);
   readRef.current=onRead;
   const load=useCallback(async () => {
+    if(pending.current)return;
     const current=++version.current;
     try {const data=await request("open",id,{offset}); if(current===version.current){setThread(data);setError("");}}
     catch(e){if(current===version.current){setThread(null);setError(mailboxError(e));}}
@@ -85,14 +96,15 @@ function Conversation({id,user,support,request,back,onRead,exitState}) {
     return ()=>{++version.current;document.removeEventListener("visibilitychange",resume);};},[load]);
   useEffect(()=>{if(thread?.id===id && thread.unread?.length) void readRef.current?.(thread.unread);},[thread,id]);
   async function act(action) {
-    if(busy)return;
+    if(pending.current)return;
+    pending.current=true;
     const current=++version.current;
     setBusy(true);setError("");
-    if(action==="reply")receipt.current ||= crypto.randomUUID();
-    try { const data=await request(action,id,action==="reply"?{body:body.trim(),messageId:receipt.current}:{});
+    if(action==="reply" && receipt.current?.body!==body.trim())receipt.current={body:body.trim(),id:crypto.randomUUID()};
+    try { const data=await request(action,id,action==="reply"?{body:body.trim(),messageId:receipt.current.id}:{});
       if(current===version.current){setOffset(0);setThread(data);setConfirmClose(false);if(action==="reply" || action==="close"){setBody("");receipt.current=null;}} }
     catch(e){if(current===version.current)setError(mailboxError(e));}
-    finally{setBusy(false);}
+    finally{pending.current=false;setBusy(false);}
   }
   function dismissClose(resumeDraft) {
     setError("");
@@ -102,8 +114,8 @@ function Conversation({id,user,support,request,back,onRead,exitState}) {
   const mayReply=thread?.state!=="closed" && (!support || thread?.assignee===user.id);
   const mayClose=support && thread?.assignee===user.id && thread?.state==="claimed";
   useDraftGuard(exitState, "reply", Boolean(mayReply && body.trim()), busy);
-  return <section className="resident-panel rc-mailbox"><div className="mb-heading">
-    <button className="text-button mb-back" onClick={back}>← {support?"กล่องร่วม":"เรื่องของฉัน"}</button>
+  return <section className={support?"resident-panel rc-mailbox":"resident-panel rc-mailbox mb-personal"}><div className="mb-heading">
+    <button className="text-button mb-back" disabled={busy} onClick={back}>← {support?"กล่องร่วม":"เรื่องของฉัน"}</button>
     <button className="text-button" disabled={busy} onClick={load}>โหลดใหม่</button></div>
     {error && !(mayClose && confirmClose) && <p role="alert">{error}</p>}{!thread && !error && <p role="status">กำลังเปิดเรื่อง…</p>}
     {thread && <><h2>{thread.subject}</h2><div className="mb-context"><b role="status" data-state={thread.state}>{mailboxStates[thread.state]}</b> {mailboxCategories[thread.category]}{thread.page && " · "+mailboxPages[thread.page]}</div>
@@ -113,8 +125,9 @@ function Conversation({id,user,support,request,back,onRead,exitState}) {
         <button className="text-button" disabled={busy || !offset} onClick={()=>setOffset(n=>Math.max(0,n-30))}>ข้อความถัดไป</button></div>}
       <ol className="mb-chat">{thread.messages.map(m=><li key={m.id} data-sender={m.from_sender}><div className="mb-byline"><strong>{m.from_sender?thread.senderName:m.author_name}</strong>
         <small>{dateLabel(m.created_at)}</small></div><p>{m.body}</p></li>)}</ol>
+      {!support && thread.state==="closed" && <p className="mb-resolved">เรื่องนี้ปิดแล้ว คุณยังอ่านย้อนหลังได้ หากยังพบปัญหา ให้กลับไปที่ “เรื่องของฉัน” แล้วเลือก “แจ้งเรื่องใหม่”</p>}
       {mayReply && <form className="mb-form" onSubmit={e=>{e.preventDefault();if(body.trim())act("reply");}}>
-        <label>ตอบกลับ<textarea ref={replyField} rows={3} value={body} maxLength={3000} required onChange={e=>{setBody(e.target.value);receipt.current=null;}}/></label>
+        <label>ตอบกลับ<textarea disabled={busy} ref={replyField} rows={3} value={body} maxLength={3000} required onChange={e=>{setBody(e.target.value);}}/></label>
         <small>{privacy}</small><button className="primary-button" disabled={busy || !body.trim()}>ส่งคำตอบ</button></form>}
       {mayClose && <div className="mb-actions">
         <button type="button" className="text-button" disabled={busy} aria-haspopup="dialog"
