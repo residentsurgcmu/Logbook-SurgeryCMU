@@ -34,10 +34,10 @@ supabase.rpc=(name,args)=>{
     window.homeCalls++
     return {abortSignal:async()=>params.has('error')?{error:true}:{data:summary(args.p_month)}}
   }
-  if(params.has('d1')&&['rc_monthly_office','rcst_fern_import'].includes(name)){
+  if(params.has('d1')&&['rc_monthly_opening','rcst_fern_import'].includes(name)){
     window.calls.push([name,args.p_action||args.p_month])
     const mapping=Array.from({length:39},(_,i)=>({id:String(i),name:'Demo '+i,mode:i<37?'exact':'withdrawn',pgy:1}))
-    if(name==='rc_monthly_office')return Promise.resolve({data:{people:[],opened:[]}})
+    if(name==='rc_monthly_opening')return Promise.resolve({data:{people:[],opened:[]}})
     if(args.p_action==='preview')return Promise.resolve({data:{token:'demo',loss:args.p_data.extra?0:1,changes:args.p_data.reports.map(r=>({id:r.id,month:r.month,next:r.found,old:1}))}})
     return Promise.resolve({data:{mapping,history:[{live:true,kind:'baseline',revision:1,time:'2026-12-01'}]}})
   }

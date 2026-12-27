@@ -43,3 +43,20 @@
 .mv-root .mv-office details summary{padding:12px 0}
 .mv-root .mv-office fieldset>label:not(.mv-check){display:grid;gap:5px;margin:12px 0}
 .mv-root .mv-office .mv-box>h3{margin:0}
+
+.mv-office .fo-steps,.mv-office .fo-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center;font-size:clamp(11px,3.2vw,14px);margin:12px 0}
+.fo-steps span{border-bottom:3px solid var(--resident-line,#dae5da);padding:8px 0}
+.fo-steps [aria-current]{border-color:var(--accent,#25654b);font-weight:800}
+.mv-office .fo-stats{grid-template-columns:repeat(3,1fr)}
+.fo-stats div{background:color-mix(in srgb,currentColor 5%,transparent);border-radius:10px;padding:9px 2px}
+.fo-stats strong{display:block;font-size:23px}
+.fo-note{background:#fff5da;color:#734500;padding:10px 12px;border-radius:10px;font-size:14px;margin:10px 0}
+.fo-note b{display:block}
+.fo-full{width:100%;border-top:1px solid var(--resident-line,#dae5da)}
+.fo-full summary{font-size:14px;cursor:pointer}
+.fo-good{color:var(--accent,#25654b)}
+.fo-alert{background:#fff5da;color:#734500;padding:2px 5px;border-radius:5px}
+.mv-office .fo-review{margin:12px 0;font-size:14px}
+.mv-office .fo-review button{margin-top:6px}
+.mv-root .mv-office .mv-line>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.mv-root .mv-office .mv-line input[type=month]{min-width:135px}

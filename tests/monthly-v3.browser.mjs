@@ -18,7 +18,7 @@ try{
   try{
    let result;
    switch(key){
-    case 'rc_monthly_office': result=await officeRPC(p.p_batch,p.p_month);break;
+    case 'rc_monthly_opening': result=await officeRPC(p.p_batch,p.p_month); result.canRead=true; result.people=result.people.map(t=>({...t,account:'ready',report:{at:'2027-01-02T00:00Z',found:0}}));break;
     case 'rc_monthly_workspace': result=await scalar('select rc_monthly_workspace()');break;
     case 'rcst_open_logbook':result=await log(p.p_round,p.p_revision);break;
     case 'rc_my_signature_template':result=null;break;
@@ -50,7 +50,7 @@ try{
  await click('ตรวจทีม');await page.locator('select').last().selectOption({index:1});await click('ยืนยันทีมสำหรับ');
  await click('ตรวจทานก่อนเปิด 1');await page.locator('input[type=checkbox]').check();await click('เปิดพร้อมกัน');
  await page.getByText('เปิดแล้ว 1 คน',{exact:false}).first().waitFor();
- await click('จัดเอง');await page.getByRole('button',{name:'เลือกทีม',exact:true}).click();await page.locator('input[maxlength]').fill('Other');
+ await page.getByRole('button',{name:/จัดเอง/}).click();await page.getByRole('button',{name:'เลือกทีม',exact:true}).click();await page.locator('input[maxlength]').fill('Other');
  await page.locator('input[type=checkbox]').first().check();await page.locator('select').last().selectOption({index:1});
  await click('ยืนยันทีมสำหรับ');await click('ตรวจทานก่อนเปิด 1');await page.locator('input[type=checkbox]').check();await click('เปิดพร้อมกัน');
  await page.locator('.mv-office details').nth(1).waitFor();
