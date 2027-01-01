@@ -29,7 +29,11 @@ export function RoundHistorySummary({ history, yearStart }) {
   return <p>ทั้งหมด <strong>{counts.all}</strong> · กลาง <strong>{counts.central}</strong> · ย่อย <strong>{counts.breakout}</strong> รอบ</p>;
 }
 
-export default function RoundHistory({ history, yearStart }) {
+import LearningNotes from "./LearningNotes";
+import { fridayNoteDay } from "../learningNotes";
+
+export default function RoundHistory({ history, yearStart, user }) {
+  const [expanded, expand] = useState(null);
   const [allYears, setAllYears] = useState(false);
   const [type, setType] = useState("all");
   const [limit, setLimit] = useState(pageSize);
@@ -46,11 +50,17 @@ export default function RoundHistory({ history, yearStart }) {
     </div></fieldset>
     {matches.length > 0 ? <>
       <p className="ms-muted">แสดง {Math.min(limit, matches.length)} จาก {matches.length} รอบ</p>
-      <ul className="round-history-list">{matches.slice(0, limit).map((row) => <li key={row.session_id}>
+      <ul className="round-history-list">{matches.slice(0, limit).map((row) => {
+        const day = fridayNoteDay(row, row.checked_in_at, user);
+        const open = expanded === row.session_id;
+        return <li key={row.session_id}>
         <strong>{row.conference_name || "MM & Grand Round"}</strong>
         <div><span>{roundHistoryType(row) === "breakout" ? "Conference ย่อย" : "Conference กลาง"}</span>
           <time dateTime={row.checked_in_at}>{thaiTime.format(new Date(row.checked_in_at))}</time></div>
-      </li>)}</ul>
+        {day && <button type="button" className="text-button" aria-expanded={open}
+          onClick={() => expand(open ? null : row.session_id)}>{open ? "ซ่อนโน้ต" : "ดูโน้ตวันศุกร์"}</button>}
+        {day && open && <LearningNotes key={user.id + day} day={day} user={user} archive/>}
+      </li>;})}</ul>
       {limit < matches.length && <button type="button" className="secondary-button" onClick={() => setLimit((n) => n + pageSize)}>แสดงเพิ่ม</button>}
     </> : <p>ไม่มีประวัติเช็คชื่อในช่วงและประเภทที่เลือก</p>}
   </div>;

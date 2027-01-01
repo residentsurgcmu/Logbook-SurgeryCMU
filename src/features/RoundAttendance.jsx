@@ -1,3 +1,5 @@
+import LearningNotes from "./LearningNotes";
+import { fridayNoteDay } from "../learningNotes";
 import RoundHistory, { useRoundHistory } from "./RoundHistory";
 import { ActionDialog } from "./ActionDialog";
 import { academicYearStart } from "../residentAssessmentRules";
@@ -664,13 +666,14 @@ export function RoundCheckIn({ token: linkToken, onTokenUsed: onLinkTokenUsed, u
   const record=history.rows?.find(row=>row.session_id===sessionId);
   const checked=result?.checked_in_at||status?.checked||record?.checked_in_at;
   const joined=!!sessionId&&(!token||!!result)&&!busy;
+  const noteDay=joined && fridayNoteDay(current||record,checked,user);
   return <div className="round-checkin cc-center">
     <section className="resident-panel cc-summary">
       <div className="cc-heading">
         <h1>{past?"ประวัติการเช็คชื่อ":joined?current?.conference_name||record?.conference_name||(record?"MM & Grand Round":"การประชุม"):"เช็คชื่อประชุม"}</h1>
         {!busy&&!token&&<button className="text-button" onClick={()=>{setPast(!past);setScanning(false);setJump(0)}}>{past?"กลับ":"ประวัติ"}</button>}
       </div>
-      {past?<RoundHistory history={history} yearStart={academicYearStart()}/>:<>
+      {past?<RoundHistory history={history} user={user} yearStart={academicYearStart()}/>:<>
         {busy&&<p role="status">กำลังตรวจสอบ QR และบันทึกเวลา…</p>}
         {error&&<p className="form-error" role="alert">{error}</p>}
         {joined&&<>
@@ -683,6 +686,7 @@ export function RoundCheckIn({ token: linkToken, onTokenUsed: onLinkTokenUsed, u
           </div>
         </>}
         {!token&&!busy&&<>
+         {noteDay && <LearningNotes key={user.id+":"+sessionId+":"+noteDay} user={user} day={noteDay}/> }
          {joined&&<button className="text-button cc-scan" onClick={()=>{setError("");setScanning(v=>!v)}}>{scanning?"ซ่อนตัวสแกน":"สแกน QR รอบอื่น"}</button>}
          {(!joined||scanning||error)&&<RoundQrScanner onToken={setScannedToken} disabled={busy} role={user?.role} quickScan={quickScan} onQuickScanStarted={onQuickScanStarted}/>}
         </>}

@@ -1,0 +1,210 @@
+/* Friday Conference. Keep the case and both actions together above the map. */
+.ln-bar, .ln-overlay {
+  --ln-tint: color-mix(in srgb, var(--surface) 55%, var(--brand-soft));
+  min-width: 0;
+  color: var(--text);
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.cc-summary .ln-bar {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 8px;
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line-strong);
+  background: var(--ln-tint);
+}
+.cc-center .cc-summary:has(.ln-bar) .cc-scan { grid-area: auto / 1 / auto / -1; }
+.ln-bar .ln-actions + .ln-link { grid-column: 1 / -1; justify-self: start; }
+.ln-actions {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.ln-case { display: grid; gap: 3px; min-width: 0; text-align: left; }
+.ln-case strong { color: var(--text); font-size: 1.08rem; line-height: 1.35; }
+.ln-bar .ln-case strong { font-size: 1rem; }
+.ln-case small { color: var(--text-muted); font-size: .94rem; font-weight: 400; }
+.ln-case .ln-status { text-wrap: balance; color: var(--brand); font-size: .875rem; font-weight: 700; }
+.ln-status.live::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin: 0 9px 1px 3px;
+  background: var(--success);
+  box-shadow: 0 0 0 4px var(--success-soft);
+  border-radius: 50%;
+}
+@media (min-width: 1000px) {
+  .cc-summary .ln-bar { grid-template-columns: minmax(0, max-content) auto 1fr; gap: 16px; padding: 12px 20px; }
+  .ln-bar .ln-case strong { font-size: 1.3rem; }
+  .ln-actions { grid-column: auto; justify-self: end; width: clamp(285px, 24vw, 340px); }
+}
+
+/* Native modal keeps the signed-in workspace palette in the top layer. */
+body:has(.ln-overlay[open]) { overflow: hidden; }
+dialog.ln-overlay {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 24px 24px 0 0;
+  background: var(--surface);
+  font-size: 1rem;
+  overflow: hidden;
+}
+.ln-overlay::backdrop { background: rgb(9 34 28 / .58); }
+.ln-sheet {
+  --ln-pad: clamp(14px, 5vw, 24px);
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - max(12px, env(safe-area-inset-top)));
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.ln-sheet .ln-header, .ln-context, .ln-row, .ln-alert, .ln-info, .ln-saved {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.ln-sheet .ln-header {
+  flex: none;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+}
+.ln-sheet .ln-header :is(h2, strong) { margin: 0; font-size: 1.25rem; line-height: 1.4; color: inherit; }
+.ln-header > svg { width: 40px; height: 40px; padding: 10px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); }
+.ln-header > :last-child { margin-left: auto; }
+.ln-sheet .ln-context {
+  flex: none;
+  justify-content: space-between;
+  background: var(--ln-tint);
+  padding: 14px var(--ln-pad);
+}
+.ln-sheet .ln-body, .ln-sheet .ln-footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 12px;
+  padding: 18px var(--ln-pad);
+  color: var(--text);
+  background: var(--surface);
+}
+.ln-sheet .ln-body { min-height: min(10rem, 35dvh); overflow: auto; }
+.ln-sheet .ln-footer { flex: none; gap: 6px; padding-block: 4px 12px; }
+@media (min-width: 768px) {
+  dialog.ln-overlay { inset: 0 0 0 auto; width: min(32rem, 100%); height: 100dvh; border-radius: 0; }
+  .ln-sheet { height: 100%; max-height: none; padding-top: env(safe-area-inset-top); }
+  .ln-sheet .ln-header { padding: 12px 20px; }
+  .ln-sheet .ln-body { flex: 1; }
+  .ln-sheet .ln-footer { border-top: 1px solid var(--line); padding-block: 16px; }
+}
+
+/* Allow the full form to scroll when zoom or the keyboard leaves little room. */
+@media (max-height: 600px) {
+  .ln-sheet .ln-body { flex: none; min-height: 0; overflow: visible; }
+}
+.ln-sheet :is(p, h3) { margin: 0; color: inherit; }
+.ln-sheet .ln-label, .ln-sheet h3 { font-size: 1rem; font-weight: 700; }
+.ln-sheet .ln-label { display: flex; align-items: center; gap: 8px; }
+.ln-sheet textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 8rem;
+  margin: 0;
+  padding: 12px;
+  font-size: max(16px, 1rem);
+  font-weight: 400;
+  line-height: 1.55;
+  resize: vertical;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+}
+.ln-sheet textarea::placeholder { color: var(--text-muted); }
+.ln-sheet .ln-saved { color: var(--brand); font-weight: 600; font-size: .94rem; }
+.ln-sheet .ln-hint, .ln-sheet small { color: var(--text-muted); font-size: .94rem; }
+.ln-sheet .ln-hint { font-size: 1rem; }
+.ln-sheet .ln-alert, .ln-sheet .ln-info {
+  padding: 12px 14px;
+  border-radius: var(--radius-lg);
+  background: var(--canvas);
+  color: var(--text);
+}
+.ln-sheet .ln-alert, .ln-body > .ln-info:first-child { background: var(--warning-soft); color: var(--warning); }
+.ln-sheet > .ln-alert { flex: none; border-radius: 0; padding-inline: var(--ln-pad); }
+.ln-body [role="alert"] { padding: 12px; border-radius: var(--radius-md); color: var(--danger); background: var(--danger-soft); }
+.ln-row { justify-content: space-between; flex-wrap: wrap; }
+.ln-card {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--ln-tint);
+}
+.ln-sheet .ln-card p { margin-top: 8px; font-size: 1rem; line-height: 1.55; white-space: pre-wrap; }
+
+:is(.ln-bar, .ln-sheet) button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--brand);
+  background: transparent;
+  cursor: pointer;
+}
+:is(.ln-bar, .ln-sheet) svg { flex: none; }
+:is(.ln-bar, .ln-sheet) .ln-primary { min-height: 48px; background: var(--brand); color: var(--on-brand, white); }
+:is(.ln-bar, .ln-sheet) .ln-secondary { border-color: var(--line-strong); background: var(--surface); }
+:is(.ln-bar, .ln-sheet) .ln-switch { flex: none; padding-inline: 2px; font-size: .94rem; gap: 4px; }
+.ln-sheet .ln-icon {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--brand);
+  background: var(--canvas);
+}
+.ln-sheet .ln-header button.ln-icon:first-child { font-size: 1.6rem; line-height: 1; }
+.ln-alert .ln-secondary { margin-left: auto; flex: none; color: inherit; background: transparent; border-color: currentColor; }
+.ln-sheet .ln-item { justify-content: space-between; border-color: var(--line); padding: 14px; }
+.ln-sheet .ln-item:is([aria-current=true], [aria-pressed=true]) { background: var(--ln-tint); border-color: var(--brand); }
+:is(.ln-bar, .ln-sheet) button:disabled { cursor: default; opacity: .55; }
+:is(.ln-bar, .ln-sheet) :focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+@media (hover: hover) {
+  :is(.ln-bar, .ln-sheet) button:hover:enabled { background: var(--brand-soft); color: var(--brand); }
+  :is(.ln-bar, .ln-sheet) .ln-primary:hover:enabled { background: color-mix(in srgb, var(--brand) 85%, var(--text)); color: var(--on-brand, white); }
+}
+@media (max-width: 374px) {
+  .cc-summary .ln-bar { padding: 10px; column-gap: 4px; }
+  .ln-bar .ln-status.live::before { margin-inline: 1px 6px; }
+  .ln-actions button { padding-inline: 4px; gap: 4px; font-size: .94rem; }
+  .ln-sheet .ln-alert { flex-wrap: wrap; }
+}
